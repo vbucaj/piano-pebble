@@ -46,6 +46,6 @@ export async function serverScan(canvas, signal, progress) {
     throw Error(
       "The server couldn’t finish the scan. Try a smaller section or scan on this device.",
     );
-  const { xml } = await response.json();
-  return transcribe(xml);
+  const { xml, sheet } = await response.json();
+  return transcribe(xml, sheet);
 }

@@ -1,0 +1,63 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { parseExercise } from "../src/notation.js";
+import { locateNotes, staffPosition } from "../src/sheet/locations.js";
+import { staffMarkup, rhythmName } from "../src/sheet/staff.js";
+
+function system(top, notes) {
+  return [{ top, bottom: top + 120, space: 10, notes }];
+}
+
+test("Middle C sits on the ledger line outside either staff", () => {
+  assert.equal(staffPosition(60, false), -1);
+  assert.equal(staffPosition(60, true), 11);
+  assert.equal(staffPosition(67, false), 3);
+  assert.equal(staffPosition(55, true), 8);
+});
+
+test("Printed notes follow attacks in reading order, including a held bass note and a rest", () => {
+  const events = parseExercise("LC3+E4 ~LC3+F4 -:2 | C4:2");
+  const sheet = [
+    system(250, [[50, 300, -1]]),
+    system(50, [
+      [140, 85, 2],
+      [80, 90, 1],
+      [81, 155, 4],
+    ]),
+  ];
+  const positions = locateNotes(events, sheet);
+  assert.deepEqual(
+    positions.map((s) => s.points.map((p) => p.x)),
+    [[81, 80], [81, 140], [], [50]],
+  );
+  assert.equal(positions[1].points[0].held, true);
+  assert.equal(positions[1].points[0].left, true);
+  assert.equal(positions[3].line, 1);
+});
+
+test("An extra attack, missing chord member or pitch mismatch disables photo tracking", () => {
+  const sheet = [
+    system(0, [
+      [50, 50, -1],
+      [90, 30, 3],
+    ]),
+  ];
+  for (const text of ["C4", "C4 G4+C4", "G4 C4", "C4 G4 C4"])
+    assert.equal(locateNotes(parseExercise(text), sheet), null);
+  assert.equal(locateNotes(parseExercise("C4"), null), null);
+});
+
+test("A quarter and a half on the same key have distinct heads and durations", () => {
+  assert.equal(rhythmName(1), "Quarter");
+  assert.equal(rhythmName(2), "Half");
+  const { html } = staffMarkup(parseExercise("C4 C4:2"), 0, 2);
+  assert.deepEqual(
+    [...html.matchAll(/<ellipse .*?cy="(.*?)".*?fill="(.*?)"/g)].map((m) =>
+      m.slice(1),
+    ),
+    [
+      ["74", "currentColor"],
+      ["74", "white"],
+    ],
+  );
+});

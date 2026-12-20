@@ -194,7 +194,15 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
       busy(false);
       $("notes").value = text;
       progress("Check the notes before playing.", 1);
-      if (hosted) openScan(result);
+      if (hosted)
+        openScan({
+          ...result,
+          page: {
+            width: canvas.width,
+            height: canvas.height,
+            locations: result.locations,
+          },
+        });
     } catch (error) {
       if (signal.aborted) return;
       busy(false);

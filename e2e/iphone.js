@@ -56,6 +56,10 @@ try {
   assert.deepEqual(uploads, ["/api/scan"]);
   assert.deepEqual(models, []);
   assert.equal(await page.textContent("#side"), "Both hands");
+  await page.tap("#sheetToggle");
+  assert.equal(await page.textContent("#sheetSource"), "Show staff");
+  assert.equal(await page.locator(".photoSpot.current").count(), 2);
+  await page.tap("#sheetToggle");
   await page.tap("#play");
   await page.waitForFunction(
     () => Number(document.querySelector("#seek").value) > 0,
@@ -96,6 +100,17 @@ try {
     "E4:3 | -:3 | F4:3",
   );
   assert.match(await page.textContent("#warning"), /timing in measure 2/);
+  // An older reader can return only MusicXML. Follow the reconstructed staff.
+  await page.tap("#sheetToggle");
+  assert.equal(await page.textContent("#sheetSource"), "Show photo");
+  assert.equal(
+    await page.textContent("#durationLabel"),
+    "Dotted half note · 3 beats",
+  );
+  await page.tap("#sheetSource");
+  assert.ok(await page.isVisible("#mapNote"));
+  assert.equal(await page.locator(".photoSpot").count(), 0);
+  await page.tap("#sheetToggle");
   await page.tap("#edit");
   await page.tap("#save");
   await page.waitForFunction(

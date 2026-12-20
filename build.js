@@ -1,3 +1,5 @@
+import { execFileSync } from "node:child_process";
+import { prepareReader } from "./reader/prepare.js";
 import { build } from "esbuild";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 const {
@@ -28,7 +30,8 @@ const css =
   (await readFile("src/styles.css", "utf8")).replace(
     "nunito.woff2",
     "data:font/woff2;base64," + font,
-  );
+  ) +
+  (await readFile("src/sheet/style.css", "utf8"));
 const result = html
   .replace(/<link[^>]*styles\.css[^>]*>/, () => "<style>" + css + "</style>")
   .replace(
@@ -51,12 +54,20 @@ for (const file of await readdir(ort))
 // Load HEIF support only for photos the native decoder cannot open.
 await cp("node_modules/heic-to/dist/csp/heic-to.js", "dist/heic.js");
 await cp("node_modules/heic-to/LICENSE", "dist/heic-license.txt");
-// A separate, unmodified homr entry point for the optional CPU reader.
-// Its original sources and license ship alongside the browser worker.
-await build({
-  entryPoints: ["node_modules/@qbm5/homr-ts/src/index.ts"],
-  outfile: "dist/engine/reader.mjs",
-  platform: "node",
-  format: "esm",
-  bundle: true,
-});
+await prepareReader();
+await import("./dist/engine/build.mjs");
+execFileSync(
+  "tar",
+  [
+    "-czf",
+    "source.tar.gz",
+    "src",
+    "build.mjs",
+    "package.json",
+    "LICENSE",
+    "LICENSE_EXCEPTION.md",
+    "NOTICE.md",
+    "licenses",
+  ],
+  { cwd: "dist/engine", stdio: "inherit" },
+);

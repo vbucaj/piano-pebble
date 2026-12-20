@@ -29,6 +29,9 @@ try {
       assert.ok(await page.isHidden(key), key);
     assert.equal(await page.inputValue("#notes"), "");
     assert.equal(await page.textContent("#answer"), "");
+    assert.equal(await page.getAttribute("#sheetImage", "href"), null);
+    assert.equal(await page.locator("#sheetDrawing *").count(), 0);
+    assert.ok(await page.isHidden("#worksheet"));
     assert.equal(await page.locator("audio").getAttribute("src"), null);
     assert.equal(await page.locator("#piano .key").count(), 0);
     assert.equal(await page.locator('#library option[value="-1"]').count(), 0);
@@ -58,6 +61,9 @@ try {
     fileURLToPath(new URL("./dancing-kites.png", import.meta.url)),
   );
   if (phone) await tap("#fastScan");
+  await tap("#sheetToggle");
+  await tap("#sheetSource");
+  assert.ok(await page.getAttribute("#sheetImage", "href"));
   await tap("#next");
   await tap("#ask");
   await tap("#savePlan");

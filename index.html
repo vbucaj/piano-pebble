@@ -97,6 +97,15 @@
                   aria-atomic="true"
                 ></div>
                 <button
+                  id="sheetToggle"
+                  aria-controls="worksheet"
+                  aria-pressed="false"
+                  aria-label="Show sheet with piano"
+                  title="Show sheet with piano"
+                >
+                  <span data-i="music"></span>Sheet
+                </button>
+                <button
                   id="expand"
                   class="icon"
                   data-i="expand"
@@ -104,6 +113,24 @@
                   aria-label="Full screen"
                 ></button>
               </div>
+              <section id="worksheet" aria-label="Follow the worksheet" hidden>
+                <div class="row">
+                  <b id="measureLabel"></b
+                  ><button id="sheetSource" class="link" hidden></button>
+                </div>
+                <svg id="sheetPage">
+                  <image id="sheetImage" />
+                  <g id="sheetDrawing"></g>
+                </svg>
+                <small id="mapNote" hidden
+                  >Photo for reference · Follow notes on the staff</small
+                >
+                <div class="row">
+                  <strong id="pitchLabel"></strong
+                  ><span id="durationLabel"></span>
+                </div>
+                <div id="holdTrack"><div id="holdFill"></div></div>
+              </section>
               <svg id="piano" viewBox="0 0 740 314"></svg>
             </section>
             <div id="rotateHint">
@@ -498,8 +525,8 @@
           Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0.
           The separate homr-ts reader runs on your device by default. You can
           also choose to scan on the PianoPebble server.
-          <a href="https://github.com/qbm5/homr-ts/tree/v0.2.1"
-            >Worker source</a
+          <a href="./engine/source.tar.gz" download
+            >Download adapted reader source</a
           >
           · <a href="./engine/NOTICE.md">Notices</a>
         </p>
