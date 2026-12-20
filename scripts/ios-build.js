@@ -13,7 +13,7 @@ export function apiOrigin(value = "") {
     url.hash
   )
     throw Error(
-      "PIANO_IOS_API_ORIGIN must be an HTTPS origin without credentials, path, query or fragment.",
+      "The iPhone server address must be an HTTPS origin without credentials, path, query or fragment.",
     );
   return url.origin;
 }

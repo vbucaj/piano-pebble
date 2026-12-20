@@ -30,3 +30,4 @@ jobs:
             -derivedDataPath "$RUNNER_TEMP/PianoPebble" CODE_SIGNING_ALLOWED=NO build
       - run: npx playwright install webkit
       - run: npm run e2e:ios
+      - run: npm run e2e:tutor

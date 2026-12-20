@@ -794,6 +794,24 @@ input[type="range"] {
   font-size: 13px;
   line-height: 1.4;
 }
+#familyAccess {
+  display: block;
+  text-align: left;
+  background: #f5f2ff;
+  padding: 14px;
+  margin-top: 12px;
+  border-radius: 16px;
+  font-size: 15px;
+}
+#tutorCode {
+  display: block;
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid #b4a7dc;
+  margin: 6px 0;
+  font-size: 16px;
+  padding: 10px;
+}
 #generate {
   margin-top: 4px;
   font-size: 15px;

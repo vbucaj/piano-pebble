@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: piano-pebble-tutor
+    runtime: node
+    plan: free
+    autoDeployTrigger: "off"
+    buildCommand: node --test tests/private-tutor.test.js tests/tutor.test.js
+    startCommand: node server/tutor-service.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: HOST
+        value: 0.0.0.0
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: PIANO_TUTOR_CODES
+        generateValue: true
+      - key: PIANO_TUTOR_DAILY_LIMIT
+        value: "20"

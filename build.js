@@ -1,62 +1,10 @@
 import { execFileSync } from "node:child_process";
 import { prepareReader } from "./reader/prepare.js";
-import { build } from "esbuild";
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { apiOrigin, packageIOS } from "./scripts/ios-build.js";
+import { renderClient } from "./scripts/client.js";
+import { mkdir, writeFile } from "node:fs/promises";
+import { packageIOS } from "./scripts/ios-build.js";
 
-async function client(ios = false) {
-  const {
-    outputFiles: [bundle],
-  } = await build({
-    entryPoints: ["src/main.js"],
-    conditions: ios ? ["piano-ios"] : [],
-    define: ios
-      ? {
-          __PIANO_API_ORIGIN__: JSON.stringify(
-            apiOrigin(process.env.PIANO_IOS_API_ORIGIN),
-          ),
-        }
-      : {},
-    loader: { ".bin": "binary" },
-    bundle: true,
-    write: false,
-    format: "iife",
-    target: "es2022",
-  });
-  return bundle.text;
-}
-const fontRoot = "node_modules/@fontsource-variable/nunito/";
-const font = await readFile(
-  fontRoot + "files/nunito-latin-wght-normal.woff2",
-  "base64",
-);
-const license = await readFile(fontRoot + "LICENSE", "utf8");
-const art = await readFile("src/pebble.svg", "base64");
-const html = (await readFile("index.html", "utf8")).replaceAll(
-  "src/pebble.svg",
-  "data:image/svg+xml;base64," + art,
-);
-const css =
-  "/* " +
-  license +
-  " */\n" +
-  (await readFile("src/styles.css", "utf8")).replace(
-    "nunito.woff2",
-    "data:font/woff2;base64," + font,
-  ) +
-  (await readFile("src/sheet/style.css", "utf8"));
-function render(bundle, styles = css) {
-  return html
-    .replace(
-      /<link[^>]*styles\.css[^>]*>/,
-      () => "<style>" + styles + "</style>",
-    )
-    .replace(
-      /<script[^>]*main\.js[^>]*><\/script>/,
-      () => "<script>" + bundle + "</script>",
-    );
-}
-const result = render(await client());
+const result = await renderClient();
 await mkdir("dist", { recursive: true });
 await writeFile("dist/PianoPebble.html", result);
 import { cp, readdir } from "node:fs/promises";
@@ -92,15 +40,5 @@ execFileSync(
 );
 
 if (process.argv.includes("--ios")) {
-  const styles = css + (await readFile("src/platform/ios.css", "utf8"));
-  const mobile = render(await client(true), styles)
-    .replace("initial-scale=1", "initial-scale=1,viewport-fit=cover")
-    .replace(
-      "The first on-device scan downloads about 185 MB.",
-      "The reader is included. Your photo stays on this iPhone.",
-    )
-    .replace("in this browser only", "on this iPhone only")
-    .replace("Clearing site data", "Deleting PianoPebble")
-    .replace("your browser’s voice service", "your iPhone’s voice service");
-  await packageIOS(mobile);
+  await packageIOS(await renderClient(true));
 }
