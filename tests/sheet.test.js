@@ -3,7 +3,8 @@ import test from "node:test";
 import { parseExercise } from "../src/notation.js";
 import { photoMarkup } from "../src/sheet/page.js";
 import { locateNotes, staffPosition } from "../src/sheet/locations.js";
-import { staffMarkup, rhythmName } from "../src/sheet/staff.js";
+import { buildLesson } from "../src/lessons.js";
+import { staffPage, rhythmName } from "../src/sheet/staff.js";
 
 function system(top, notes) {
   return [{ top, bottom: top + 120, space: 10, notes }];
@@ -51,7 +52,7 @@ test("An extra attack, missing chord member or pitch mismatch disables photo tra
 test("A quarter and a half on the same key have distinct heads and durations", () => {
   assert.equal(rhythmName(1), "Quarter");
   assert.equal(rhythmName(2), "Half");
-  const { html } = staffMarkup(parseExercise("C4 C4:2"), 0, 2);
+  const { html } = staffPage(parseExercise("C4 C4:2"));
   assert.deepEqual(
     [...html.matchAll(/<ellipse .*?cy="(.*?)".*?fill="(.*?)"/g)].map((m) =>
       m.slice(1),
@@ -86,4 +87,25 @@ test("After cropping, both lines and their markers stay on the full page", () =>
   assert.equal(page.html.match(/class="measureGuide"/g).length, 2);
   assert.equal(page.html.match(/class="playhead"/g).length, 4);
   assert.match(page.html, /data-jump="2" [^>]+cx="45" cy="220"/);
+});
+
+test("The complete parade reflows at bar boundaries while keeping every step in order", () => {
+  const song = buildLesson(4);
+  const portrait = staffPage(song);
+  const wide = staffPage(song, 518 / 208);
+  assert.equal(portrait.html.match(/class="staffLine"/g).length, 4);
+  assert.equal(wide.html.match(/class="staffLine"/g).length, 2);
+  for (const page of [portrait, wide]) {
+    const steps = [...page.html.matchAll(/data-jump="(\d+)"/g)].map(
+      (m) => +m[1],
+    );
+    assert.deepEqual(
+      steps,
+      song.map((_, i) => i),
+    );
+    assert.equal(page.html.match(/class="staffMeasure"/g).length, 16);
+  }
+  assert.ok(
+    +wide.viewBox.split(" ")[3] < +portrait.viewBox.split(" ")[3] * 0.5,
+  );
 });
