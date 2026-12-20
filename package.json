@@ -1,0 +1,15 @@
+{
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "prettier": "3.10.3"
+  },
+  "name": "piano-pebble",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "build": "node build.js",
+    "format": "prettier --write .",
+    "check": "prettier --check . && npm test && npm run build"
+  },
+  "private": true
+}

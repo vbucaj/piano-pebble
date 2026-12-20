@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>PianoPebble · Piano practice</title>
+  <link rel="stylesheet" href="src/styles.css" />
+  <body>
+    <header>
+      <div class="brand">
+        <svg width="42" height="42" viewBox="0 0 42 42">
+          <rect width="42" height="42" rx="13" fill="#6949df" />
+          <path d="M8 11H34V29Q34 32 31 32H11Q8 32 8 29Z" fill="white" />
+          <path d="M17 10V32M25 10V32" stroke="#6949df" stroke-width="1.6" />
+          <path d="M17 10V23M25 10V23" stroke="#6949df" stroke-width="5" /></svg
+        >PianoPebble
+      </div>
+      <button class="upload" id="add">
+        <span data-i="camera"></span>Add lesson photo
+      </button>
+    </header>
+    <main>
+      <div class="picker">
+        <select id="library" aria-label="Choose a lesson"></select
+        ><select id="bars" aria-label="Start at measure"></select
+        ><button id="edit" class="link">
+          <span data-i="edit"></span>New exercise
+        </button>
+      </div>
+      <div class="row title">
+        <div class="row" style="flex-wrap: wrap; justify-content: start">
+          <h1 id="title">Mary Had a Little Lamb</h1>
+          <span class="tag" id="sample">Sample lesson</span>
+        </div>
+      </div>
+      <section class="sheet">
+        <details hidden id="original">
+          <summary>View lesson photo</summary>
+          <img id="photo" />
+        </details>
+        <div class="row">
+          <div class="caption">
+            <span data-i="music"></span><span id="section"></span>
+          </div>
+          <span class="muted">Tap a note to hear it</span>
+        </div>
+        <div class="score" id="score"></div>
+        <div class="controls">
+          <div class="progress">
+            <span id="count"></span
+            ><input
+              id="seek"
+              type="range"
+              min="0"
+              value="0"
+              aria-label="Lesson position"
+            />
+          </div>
+          <div class="transport">
+            <button id="prev" aria-label="Previous note" data-i="prev"></button
+            ><button id="play" class="primary"></button
+            ><button id="next" aria-label="Next note" data-i="next"></button>
+          </div>
+          <div class="tools">
+            <button
+              class="icon"
+              id="loop"
+              data-i="loop"
+              aria-label="Repeat lesson"
+              title="Repeat lesson"
+            ></button
+            ><button class="icon" id="sound" aria-label="Toggle sound"></button
+            ><select id="speed" aria-label="Playback speed">
+              <option value=".5">0.5×</option>
+              <option value=".75">0.75×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.25">1.25×</option>
+            </select>
+          </div>
+        </div>
+      </section>
+      <div class="bottom">
+        <section class="stage">
+          <div class="row">
+            <div class="caption">
+              <span data-i="hand"></span><span id="side"></span>
+            </div>
+            <span class="muted" id="volumeCue"></span>
+          </div>
+          <svg id="piano" viewBox="0 0 740 314"></svg>
+        </section>
+        <section class="coach">
+          <div class="row">
+            <span class="eyebrow" id="step"></span
+            ><button
+              id="read"
+              class="link"
+              title="Read this step aloud"
+              aria-label="Read this step aloud"
+              data-i="volume"
+            ></button>
+          </div>
+          <h2 id="action"></h2>
+          <p id="guide"></p>
+          <div class="tip">
+            <svg viewBox="0 0 90 100">
+              <g
+                stroke="#382a39"
+                stroke-width="3"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M32 81v10l-8 3m30-13v10l8 3" fill="none" />
+                <path
+                  fill="#ffbd39"
+                  d="M20 51Q-6 44 7 65L25 76M63 55Q91 26 84 52Q81 66 60 71"
+                />
+                <path
+                  fill="#ffcf55"
+                  d="M38 22Q24 9 36 8L46 17Q54 2 58 11L51 21Q74 26 71 66Q70 86 42 86T15 62Q15 26 38 22Z"
+                />
+                <ellipse
+                  fill="#fff3d1"
+                  stroke="none"
+                  cx="43"
+                  cy="69"
+                  rx="19"
+                  ry="14"
+                />
+                <path d="M37 48l9-5 8 5-8 6Z" fill="#ff8755" />
+                <path d="M32 39v4m26-4v4" stroke-width="5" />
+                <path stroke="#ff9667" stroke-width="5" d="M24 49h5m33 0h4" />
+              </g></svg
+            ><b>Parent tip</b><span id="hint"></span>
+          </div>
+        </section>
+      </div>
+    </main>
+    <dialog id="modal">
+      <div class="row">
+        <h2 style="margin: 0">Review your lesson</h2>
+        <button class="icon" id="closeDialog" aria-label="Close">✕</button>
+      </div>
+      <p>
+        Take a photo of one book page, then check the suggested lesson. For
+        other music, crop to one straight treble staff with simple quarter or
+        half notes from middle C to G.
+      </p>
+      <label class="upload"
+        >Choose or take photo<input
+          type="file"
+          accept="image/*"
+          id="file"
+          hidden
+      /></label>
+      <p id="statusText">Photos stay on this device.</p>
+      <img id="preview" />
+      <div>
+        <label for="mode">Lesson</label>
+        <select id="mode"></select>
+      </div>
+      <div id="manual">
+        <label for="notes"><b>Notes in playing order</b></label
+        ><br /><small
+          >Use C D E F G. Add a number for longer notes, like G2 for two beats.
+          Leave out rests and chords.</small
+        ><textarea id="notes" spellcheck="false"></textarea>
+      </div>
+      <div id="error" role="alert"></div>
+      <div class="row">
+        <button id="reset">Try a sample</button
+        ><button id="save" class="primary">Start lesson</button>
+      </div>
+    </dialog>
+    <script type="module" src="src/main.js"></script>
+  </body>
+</html>

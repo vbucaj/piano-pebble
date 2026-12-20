@@ -1,0 +1,24 @@
+export const $ = (id) => document.getElementById(id);
+const paths = {
+  camera: "M3 7h4l2-3h6l2 3h4v13H3Z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
+  edit: "M4 16 16 4l4 4L8 20H4Zm10-10 4 4",
+  music:
+    "M9 18V5l11-2v13M9 9l11-2M9 18a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0M20 16a3 2.5 0 1 1-6 0 3 2.5 0 1 1 6 0",
+  prev: "M6 5v14M18 5 9 12l9 7Z",
+  next: "M18 5v14M6 5l9 7-9 7Z",
+  play: "M6 4 19 12 6 20Z",
+  pause: "M7 5h3v14H7Zm7 0h3v14h-3Z",
+  loop: "M17 2l4 4-4 4M21 6H7q-4 0-4 5m4 11-4-4 4-4m-4 4h14q4 0 4-5",
+  volume: "M3 9h4l5-4v14l-5-4H3Zm13 0q3 3 0 6m3-9q6 6 0 12",
+  mute: "M3 9h4l5-4v14l-5-4H3Zm13 1 5 5m0-5-5 5",
+  hand: "M7 13V5a1.6 1.6 0 0 1 3.2 0v6-8a1.6 1.6 0 0 1 3.2 0v8-6a1.6 1.6 0 0 1 3.2 0v7-4a1.6 1.6 0 0 1 3.2 0v7q0 7-7 7-4 0-6-3L3 13q-1-4 2-2Z",
+};
+export function icon(k) {
+  return (
+    '<svg width="21" height="21" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" fill="' +
+    (["play", "pause", "prev", "next"].includes(k) ? "currentColor" : "none") +
+    '" d="' +
+    paths[k] +
+    '"/></svg>'
+  );
+}
