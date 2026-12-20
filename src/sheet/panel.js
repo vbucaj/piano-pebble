@@ -1,38 +1,7 @@
 import { $ } from "../ui.js";
 import { noteName } from "../notation.js";
-import { rhythmName, staffMarkup } from "./staff.js";
-
-function photoExcerpt(locations, first, end, width, height) {
-  const slice = locations.slice(first, end);
-  const points = slice.flatMap((p) => p.points);
-  if (!points.length) return null;
-  const space = Math.max(...points.map((p) => p.space));
-  const left = Math.max(0, Math.min(...points.map((p) => p.x)) - 3 * space);
-  const right = Math.min(
-    width,
-    Math.max(...points.map((p) => p.x)) + 3 * space,
-  );
-  const top = Math.max(
-    0,
-    Math.min(...slice.map((p) => p.top), ...points.map((p) => p.y)) - 2 * space,
-  );
-  const bottom = Math.min(
-    height,
-    Math.max(...slice.map((p) => p.bottom), ...points.map((p) => p.y)) +
-      2 * space,
-  );
-  let html = "";
-  // The SVG may reveal adjacent measures on a wide screen. Make their
-  // visible notes tappable too, without drawing targets on other systems.
-  for (const [index, step] of locations.entries()) {
-    if (step.line !== slice[0].line) continue;
-    for (const p of step.points) {
-      const r = p.space;
-      html += `<ellipse data-jump="${index}" data-hand="${p.left ? "left" : "right"}" class="photoSpot" cx="${p.x}" cy="${p.y}" rx="${1.1 * r}" ry="${0.88 * r}" stroke-width="${0.15 * r}" ${p.held ? 'pointer-events="none"' : ""}/>`;
-    }
-  }
-  return { viewBox: `${left} ${top} ${right - left} ${bottom - top}`, html };
-}
+import { rhythmName, staffPage } from "./staff.js";
+import { photoMarkup } from "./page.js";
 
 export function setupSheet(jump) {
   const panel = $("worksheet"),
@@ -44,8 +13,8 @@ export function setupSheet(jump) {
     pos,
     photo,
     usePhoto,
-    start,
-    stop,
+    highlights,
+    active = [],
     fraction = 0;
   function tick(value) {
     fraction = Math.max(0, Math.min(value, 1));
@@ -53,32 +22,19 @@ export function setupSheet(jump) {
       $("holdFill").style.transform = "scaleX(" + fraction + ")";
   }
   function draw() {
-    const event = song[pos];
-    let first = pos,
-      last = pos + 1;
-    const linked = usePhoto && photo?.locations;
-    const same = (i) =>
-      song[i]?.bar === event.bar &&
-      (!linked || linked[i].line === linked[pos].line);
-    while (same(first - 1)) first--;
-    while (same(last)) last++;
-    // Page at measure boundaries, keeping long measures legible on phones.
-    first += Math.floor((pos - first) / 6) * 6;
-    last = Math.min(last, first + 6);
-    start = first;
-    stop = last;
-    const excerpt =
-      linked && photoExcerpt(linked, first, last, photo.width, photo.height);
-    const untracked = usePhoto && !excerpt;
-    const staff = !usePhoto && staffMarkup(song, first, last);
-    const view = excerpt || staff;
+    const view = usePhoto ? photoMarkup(song, photo) : staffPage(song);
     image.style.display = usePhoto ? "" : "none";
-    page.setAttribute(
-      "viewBox",
-      view?.viewBox || `0 0 ${photo.width} ${photo.height}`,
-    );
-    drawing.innerHTML = view?.html || "";
-    $("mapNote").hidden = !untracked;
+    page.setAttribute("viewBox", view.viewBox);
+    drawing.innerHTML = view.html;
+    // Index the whole page once. During playback only the previous and
+    // current beat change, including any notes held across steps.
+    highlights = song.map(() => []);
+    for (const el of drawing.querySelectorAll("[data-jump],[data-from]")) {
+      const { jump, from, through } = el.dataset;
+      for (let i = +(jump ?? from); i <= +(jump ?? through); i++)
+        highlights[i].push(el);
+    }
+    $("mapNote").hidden = !usePhoto || !!photo.locations;
     $("sheetSource").textContent = usePhoto ? "Show staff" : "Show photo";
     page.setAttribute(
       "aria-label",
@@ -89,21 +45,14 @@ export function setupSheet(jump) {
     if (pos !== index) fraction = 0;
     pos = index;
     if (panel.hidden || !song) return;
-    if (start == null || pos < start || pos >= stop) draw();
-    drawing
-      .querySelectorAll("[data-jump]")
-      .forEach((el) =>
-        el.classList.toggle("current", +el.dataset.jump === pos),
-      );
-    drawing
-      .querySelectorAll("[data-from]")
-      .forEach((el) =>
-        el.classList.toggle(
-          "current",
-          +el.dataset.from <= pos && +el.dataset.through >= pos,
-        ),
-      );
+    if (!highlights) draw();
+    for (const el of active) el.classList.remove("current");
+    active = highlights[pos];
+    for (const el of active) el.classList.add("current");
     const { keys, bar, beat, b } = song[pos];
+    const line = usePhoto && photo.locations?.[pos]?.line;
+    $("lineLabel").textContent =
+      typeof line === "number" ? "Line " + (line + 1) : "";
     $("measureLabel").textContent = `Measure ${bar} · Beat ${beat}`;
     const rhythm = rhythmName(b);
     const mixed = keys.some(
@@ -136,7 +85,8 @@ export function setupSheet(jump) {
   };
   $("sheetSource").onclick = () => {
     usePhoto = !usePhoto;
-    start = null;
+    highlights = null;
+    active = [];
     follow(pos);
   };
   page.addEventListener("click", (e) => {
@@ -146,9 +96,11 @@ export function setupSheet(jump) {
   return {
     load(events, source) {
       song = events;
-      pos = start = null;
+      pos = null;
+      highlights = null;
+      active = [];
       photo = source;
-      usePhoto = !!photo?.locations;
+      usePhoto = !!photo;
       $("sheetSource").hidden = !photo;
       drawing.replaceChildren();
       if (photo) {
@@ -158,7 +110,8 @@ export function setupSheet(jump) {
       } else image.removeAttribute("href");
       if (!events) {
         if (!panel.hidden) toggle.click();
-        $("pitchLabel").textContent =
+        $("lineLabel").textContent =
+          $("pitchLabel").textContent =
           $("durationLabel").textContent =
           $("measureLabel").textContent =
             "";

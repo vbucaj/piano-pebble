@@ -2,12 +2,14 @@ import { $ } from "./ui.js";
 import { whiteIndex, noteName } from "./notation.js";
 import { planHands, interpolate, transition } from "./motion.js";
 
-let hands,
+let layout,
+  hands,
   faces,
   pressed = new Set();
 const purple = "#6542d8",
   teal = "#007d74";
 export function clearPiano() {
+  layout?.disconnect();
   hands = [];
   faces?.clear();
   pressed.clear();
@@ -32,7 +34,7 @@ export function piano(song, octaves, range = song) {
     blacks = "";
   for (let m = 21; m <= 108; m++) {
     const cx = x(m);
-    if (cx < 47 || cx > width - 47) continue;
+
     const black = !Number.isInteger(whiteIndex(m));
     const key = `<g class="key${black ? " accidental" : octaves ? " octave" : ""}" data-midi="${m}">`;
     if (black) {
@@ -49,7 +51,7 @@ export function piano(song, octaves, range = song) {
   $("piano").setAttribute("viewBox", "0 0 " + width + " 314");
   $("piano").innerHTML =
     defs +
-    `<rect x="16" y="12" width="${width - 32}" height="223" rx="15" fill="#292639"/>${whites}${blacks}${hands.map(handMarkup).join("")}`;
+    `<rect id="pianoCase" x="16" y="12" width="${width - 32}" height="223" rx="15" fill="#292639"/>${whites}${blacks}${hands.map(handMarkup).join("")}`;
   pressed.clear();
   faces = new Map(
     [...$("piano").querySelectorAll(".key")].map((el) => {
@@ -65,6 +67,40 @@ export function piano(song, octaves, range = song) {
       ];
     }),
   );
+  // On a short landscape screen expand the range on both sides rather
+  // than stretching the hands. The lesson keeps its original coordinates.
+  const svg = $("piano");
+  function fitKeyboard() {
+    const compact =
+      document.documentElement.classList.contains("pianoMode") &&
+      $("player").classList.contains("withSheet") &&
+      matchMedia("(orientation: landscape)").matches;
+    const ratio =
+      compact && svg.clientHeight ? svg.clientWidth / svg.clientHeight : 0;
+    const extra = Math.max(0, Math.floor((ratio * 252 - width) / 46));
+    const before = Math.min(
+      Math.max(0, first - whiteIndex(21)),
+      Math.ceil(extra / 2),
+    );
+    const after = Math.min(
+      Math.max(0, whiteIndex(108) - first - count + 1),
+      extra - before,
+    );
+    const start = -46 * before;
+    const span = width + (before + after) * 46;
+    const height = compact ? Math.max(245, Math.min(314, span / ratio)) : 314;
+    svg.setAttribute("viewBox", `${start} 0 ${span} ${height}`);
+    $("pianoCase").setAttribute("x", start + 16);
+    $("pianoCase").setAttribute("width", span - 32);
+    for (const [m, { el }] of faces) {
+      const cx = x(m) - start;
+      el.style.display = cx < 47 || cx > span - 47 ? "none" : "";
+    }
+  }
+  layout?.disconnect();
+  layout = new ResizeObserver(fitKeyboard);
+  layout.observe(svg);
+  fitKeyboard();
   for (const hand of hands) {
     hand.node = $(hand.left ? "lh" : "rh");
     hand.outline = hand.node.querySelector("path");

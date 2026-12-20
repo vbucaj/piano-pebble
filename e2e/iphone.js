@@ -100,16 +100,19 @@ try {
     "E4:3 | -:3 | F4:3",
   );
   assert.match(await page.textContent("#warning"), /timing in measure 2/);
-  // An older reader can return only MusicXML. Follow the reconstructed staff.
+  // The reader only received the crop. Keep the whole original for reference
+  // even if an older reader returns just MusicXML without note positions.
   await page.tap("#sheetToggle");
-  assert.equal(await page.textContent("#sheetSource"), "Show photo");
+  assert.equal(await page.textContent("#sheetSource"), "Show staff");
+  assert.equal(+(await page.getAttribute("#sheetImage", "height")), fullHeight);
   assert.equal(
     await page.textContent("#durationLabel"),
     "Dotted half note · 3 beats",
   );
-  await page.tap("#sheetSource");
   assert.ok(await page.isVisible("#mapNote"));
   assert.equal(await page.locator(".photoSpot").count(), 0);
+  await page.tap("#sheetSource");
+  assert.equal(await page.locator(".beatColumn").count(), 3);
   await page.tap("#sheetToggle");
   await page.tap("#edit");
   await page.tap("#save");

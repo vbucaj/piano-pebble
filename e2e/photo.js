@@ -54,6 +54,12 @@ try {
   assert.equal(await page.textContent("#side"), "Both hands");
   await page.click("#sheetToggle");
   assert.equal(await page.textContent("#sheetSource"), "Show staff");
+  assert.equal(
+    await page.getAttribute("#sheetPage", "viewBox"),
+    "0 0 2080 1000",
+  );
+  assert.equal(await page.textContent("#lineLabel"), "Line 1");
+  assert.equal(await page.getAttribute(".playhead.current", "data-from"), "0");
   const spots = page.locator(".photoSpot.current");
   assert.equal(await spots.count(), 2);
   const firstNote = page.locator('.photoSpot.current[data-hand="right"]');
@@ -93,6 +99,13 @@ try {
   assert.equal(await page.locator("audio").evaluate((a) => a.muted), false);
   await page.click("#play");
   assert.equal(await page.locator("audio").evaluate((a) => a.paused), true);
+  await page.click('.photoSpot[data-jump="10"]');
+  assert.equal(
+    await page.getAttribute("#sheetPage", "viewBox"),
+    "0 0 2080 1000",
+  );
+  assert.equal(await page.getAttribute(".playhead.current", "data-from"), "10");
+  assert.equal(await page.textContent("#measureLabel"), "Measure 4 · Beat 1");
   // Seek to the exact step before exercising the tutor on a real scan.
   await page.locator("#seek").evaluate((input) => {
     input.value = "1";

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { parseExercise } from "../src/notation.js";
+import { photoMarkup } from "../src/sheet/page.js";
 import { locateNotes, staffPosition } from "../src/sheet/locations.js";
 import { staffMarkup, rhythmName } from "../src/sheet/staff.js";
 
@@ -60,4 +61,29 @@ test("A quarter and a half on the same key have distinct heads and durations", (
       ["74", "white"],
     ],
   );
+});
+
+test("After cropping, both lines and their markers stay on the full page", () => {
+  const song = parseExercise("C4 G4 | E4 F4");
+  const locations = locateNotes(song, [
+    system(10, [
+      [30, 60, -1],
+      [80, 40, 3],
+    ]),
+    system(180, [
+      [45, 220, 1],
+      [100, 215, 2],
+    ]),
+  ]);
+  const page = photoMarkup(song, {
+    width: 400,
+    height: 540,
+    offset: 95,
+    locations,
+  });
+  assert.equal(page.viewBox, "0 0 400 540");
+  assert.match(page.html, /translate\(0 95\)/);
+  assert.equal(page.html.match(/class="measureGuide"/g).length, 2);
+  assert.equal(page.html.match(/class="playhead"/g).length, 4);
+  assert.match(page.html, /data-jump="2" [^>]+cx="45" cy="220"/);
 });
