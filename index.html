@@ -84,16 +84,31 @@
           </p>
         </div>
         <div class="bottom">
-          <div class="player">
+          <div class="player" id="player">
             <section class="stage">
               <div class="row">
                 <div class="caption">
                   <span data-i="hand"></span><span id="side"></span>
                 </div>
                 <span class="muted" id="volumeCue"></span>
+                <div
+                  id="nowPlaying"
+                  aria-live="polite"
+                  aria-atomic="true"
+                ></div>
+                <button
+                  id="expand"
+                  class="icon"
+                  data-i="expand"
+                  title="Full screen"
+                  aria-label="Full screen"
+                ></button>
               </div>
               <svg id="piano" viewBox="0 0 740 314"></svg>
             </section>
+            <div id="rotateHint">
+              Turn your phone sideways for a larger piano.
+            </div>
             <div class="controls">
               <div class="transport">
                 <button

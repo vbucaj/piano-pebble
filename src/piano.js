@@ -34,11 +34,11 @@ export function piano(song, octaves, range = song) {
     const cx = x(m);
     if (cx < 47 || cx > width - 47) continue;
     const black = !Number.isInteger(whiteIndex(m));
-    const key = '<g class="key" data-midi="' + m + '">';
+    const key = `<g class="key${black ? " accidental" : octaves ? " octave" : ""}" data-midi="${m}">`;
     if (black) {
       blacks +=
         key +
-        `<rect x="${cx - 12}" y="26" width="24" height="98" rx="5" fill="#12111e"/><rect class="face" x="${cx - 10}" y="25" width="20" height="91" rx="4" fill="url(#black)"/></g>`;
+        `<rect x="${cx - 12}" y="26" width="24" height="98" rx="5" fill="#12111e"/><rect class="face" x="${cx - 10}" y="25" width="20" height="91" rx="4" fill="url(#black)"/><text x="${cx}" y="53" text-anchor="middle">${noteName(m).slice(0, -1)}</text></g>`;
     } else {
       whites +=
         key +
@@ -57,6 +57,7 @@ export function piano(song, octaves, range = song) {
       return [
         +el.dataset.midi,
         {
+          el,
           face,
           fill: face.getAttribute("fill"),
           height: +face.getAttribute("height"),
@@ -123,8 +124,13 @@ export function draw(index, elapsed, duration, nextIndex, progress = 1) {
     for (const f of pose.fingers) if (f.key) active.set(f.key.m, f);
   }
   for (const m of new Set([...pressed, ...active.keys()])) {
-    const { face, fill, height } = faces.get(m),
+    const { el, face, fill, height } = faces.get(m),
       finger = active.get(m);
+    const side = finger ? (finger.key.left ? "left" : "right") : undefined;
+    if (el.dataset.hand !== side) {
+      if (side) el.dataset.hand = side;
+      else delete el.dataset.hand;
+    }
     face.setAttribute(
       "fill",
       finger ? (finger.key.left ? "#79e2cf" : "#b4a1ff") : fill,
