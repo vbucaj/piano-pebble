@@ -1,3 +1,4 @@
+import { checkOrigin } from "./ios.js";
 import { askOpenAI } from "./openai.js";
 
 const within = (n, min, max) => Number.isFinite(n) && n >= min && n <= max;
@@ -69,6 +70,7 @@ export function tutorRoute({
   let pending = 0,
     requests = [];
   return async (req, res) => {
+    if (!checkOrigin(req, res)) return;
     function reply(code, data = {}) {
       res.writeHead(code, {
         "Content-Type": "application/json",
@@ -80,11 +82,6 @@ export function tutorRoute({
     if (req.method === "GET") return reply(200, { available: !!key });
     if (req.method !== "POST") return reply(405);
     if (!key) return reply(503);
-    if (
-      req.headers["sec-fetch-site"] &&
-      req.headers["sec-fetch-site"] !== "same-origin"
-    )
-      return reply(403);
     if (req.headers["content-type"] !== "application/json") return reply(415);
     let context;
     try {

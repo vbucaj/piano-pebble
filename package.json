@@ -1,5 +1,6 @@
 {
   "devDependencies": {
+    "@capacitor/cli": "8.7.1",
     "@fontsource-variable/nunito": "5.3.1",
     "@qbm5/homr-ts": "0.2.1",
     "esbuild": "0.28.2",
@@ -22,11 +23,23 @@
     "e2e:profiles": "node e2e/profiles.js",
     "e2e:guest": "node e2e/guest.js",
     "e2e:fullscreen": "node e2e/fullscreen.js",
-    "e2e:sheet": "node e2e/sheet.js"
+    "e2e:sheet": "node e2e/sheet.js",
+    "ios:sync": "node build.js --ios && cap sync ios",
+    "ios:open": "npm run ios:sync && cap open ios",
+    "e2e:ios": "node e2e/ios.js"
   },
   "private": true,
   "dependencies": {
+    "@capacitor/camera": "8.2.8",
+    "@capacitor/core": "8.7.1",
+    "@capacitor/ios": "8.7.1",
     "heic-to": "1.6.7",
     "onnxruntime-node": "1.27.0"
+  },
+  "imports": {
+    "#platform": {
+      "piano-ios": "./src/platform/ios.js",
+      "default": "./src/platform/web.js"
+    }
   }
 }

@@ -1,3 +1,4 @@
+import { checkOrigin } from "./ios.js";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { gunzip } from "node:zlib";
@@ -58,6 +59,7 @@ function readPage(pixels, width, height, signal) {
 export function scanRoute(reader = readPage, enabled = available) {
   let running = false;
   return async (req, res) => {
+    if (!checkOrigin(req, res)) return;
     function send(status, body = {}) {
       if (res.destroyed) return;
       res.writeHead(status, {
@@ -70,11 +72,6 @@ export function scanRoute(reader = readPage, enabled = available) {
     if (req.method === "GET") return send(200, { available: enabled() });
     if (req.method !== "POST") return send(405);
     if (!enabled()) return send(503);
-    if (
-      req.headers["sec-fetch-site"] &&
-      req.headers["sec-fetch-site"] !== "same-origin"
-    )
-      return send(403);
     if (req.headers["content-type"] !== "application/octet-stream")
       return send(415);
     const width = Number(req.headers["x-page-width"]),

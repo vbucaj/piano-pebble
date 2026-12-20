@@ -1,3 +1,4 @@
+import { nativeIOS } from "#platform";
 import { setupSheet } from "./sheet/panel.js";
 import { setupPianoView } from "./piano-view.js";
 import { setupProfiles } from "./profiles.js";
@@ -556,3 +557,12 @@ document.addEventListener("drop", (e) => {
 });
 volume();
 screen(true);
+
+if (nativeIOS) {
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && song) {
+      pause();
+      window.speechSynthesis?.cancel();
+    }
+  });
+}

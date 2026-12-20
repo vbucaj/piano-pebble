@@ -1,3 +1,4 @@
+import { apiUrl } from "#platform";
 import { transcribe } from "./musicxml.js";
 export async function serverScan(canvas, signal, progress) {
   const { width, height } = canvas;
@@ -24,7 +25,9 @@ export async function serverScan(canvas, signal, progress) {
   progress("Reading the photo on the PianoPebble server…");
   let response;
   try {
-    response = await fetch("/api/scan", {
+    const endpoint = apiUrl("/api/scan");
+    if (!endpoint) throw Error("Server scans disabled");
+    response = await fetch(endpoint, {
       method: "POST",
       headers,
       body,

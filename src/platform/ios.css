@@ -1,0 +1,23 @@
+/* Full-screen playback has its own safe area in styles.css. */
+body {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-tap-highlight-color: transparent;
+}
+dialog {
+  max-height: calc(
+    100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px
+  );
+  max-width: calc(
+    100vw - env(safe-area-inset-right) - env(safe-area-inset-left) - 20px
+  );
+}
+#pickerError:not(:empty) {
+  display: block;
+  margin-top: 12px;
+  color: #9a332b;
+}
+button,
+.key {
+  touch-action: manipulation;
+}
