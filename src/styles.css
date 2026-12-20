@@ -818,3 +818,48 @@ input[type="range"] {
     font-size: 15px;
   }
 }
+#serverChoice {
+  display: flex;
+  gap: 9px;
+  font-size: 15px;
+  align-items: center;
+  justify-content: center;
+  font-weight: 750;
+  margin: 22px 0 0;
+  cursor: pointer;
+}
+#serverChoice input {
+  accent-color: var(--purple);
+  width: 19px;
+  height: 19px;
+  flex-shrink: 0;
+}
+#serverChoice:not([hidden]) + #downloadInfo {
+  margin-top: 7px;
+}
+#alternative {
+  background: #f3efff;
+  border-radius: 16px;
+  padding: 12px 15px;
+  text-align: center;
+  margin: 10px 0 15px;
+}
+#switchScan {
+  color: #5435b3;
+  background: white;
+  padding: 10px 16px;
+}
+#scanNotice {
+  display: block;
+  margin-top: 8px;
+  line-height: 1.4;
+}
+#editorActions {
+  flex-wrap: wrap;
+}
+#retry:not([hidden]) + #replace {
+  flex: 1;
+}
+#retry {
+  flex: 1;
+}

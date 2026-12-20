@@ -2,6 +2,7 @@ import { createServer } from "node:http";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { resolve, sep, extname } from "node:path";
+import { scanRoute } from "./server/scan.js";
 import { tutorRoute } from "./server/tutor.js";
 if (process.loadEnvFile) {
   try {
@@ -11,6 +12,7 @@ if (process.loadEnvFile) {
   }
 }
 const tutor = tutorRoute();
+const scan = scanRoute();
 const root = resolve("dist");
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -23,6 +25,7 @@ const types = {
 createServer(async (req, res) => {
   try {
     const path = new URL(req.url, "http://localhost").pathname;
+    if (path === "/api/scan") return await scan(req, res);
     if (path === "/api/tutor") return await tutor(req, res);
     const file = resolve(root, "." + (path === "/" ? "/index.html" : path));
     if (!file.startsWith(root + sep) || !["GET", "HEAD"].includes(req.method))

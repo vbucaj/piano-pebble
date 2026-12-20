@@ -16,8 +16,12 @@
     "check": "prettier --check . && npm test && npm run build",
     "models": "homr-ts-models --dest dist/models",
     "start": "node serve.js",
-    "e2e": "node e2e/photo.js",
+    "e2e": "node e2e/photo.js && node e2e/camera.js",
     "preview": "HOST=0.0.0.0 PORT=3000 node serve.js"
   },
-  "private": true
+  "private": true,
+  "dependencies": {
+    "heic-to": "1.6.7",
+    "onnxruntime-node": "1.27.0"
+  }
 }

@@ -1,3 +1,4 @@
+import { png } from "./photo.js";
 import { $ } from "./ui.js";
 // Crop by height so families can keep the student system and leave out
 // the teacher's score. Coordinates remain relative to the visible photo.
@@ -31,5 +32,5 @@ export function cropPhoto() {
   canvas.width = im.naturalWidth;
   canvas.height = (im.naturalHeight * +$("bottomCut").value) / 100 - start;
   canvas.getContext("2d").drawImage(im, 0, -start);
-  return new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+  return png(canvas);
 }

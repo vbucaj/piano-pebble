@@ -47,3 +47,16 @@ const ort = "node_modules/onnxruntime-web/dist/";
 for (const file of await readdir(ort))
   if (/^ort-wasm-simd-threaded(\.jsep)?\.(mjs|wasm)$/.test(file))
     await cp(ort + file, "dist/ort/" + file);
+
+// Load HEIF support only for photos the native decoder cannot open.
+await cp("node_modules/heic-to/dist/csp/heic-to.js", "dist/heic.js");
+await cp("node_modules/heic-to/LICENSE", "dist/heic-license.txt");
+// A separate, unmodified homr entry point for the optional CPU reader.
+// Its original sources and license ship alongside the browser worker.
+await build({
+  entryPoints: ["node_modules/@qbm5/homr-ts/src/index.ts"],
+  outfile: "dist/engine/reader.mjs",
+  platform: "node",
+  format: "esm",
+  bundle: true,
+});

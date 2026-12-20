@@ -1,0 +1,177 @@
+import { $ } from "./ui.js";
+import { photoCanvas, png } from "./photo.js";
+import { cropPhoto } from "./crop.js";
+import { scan } from "./scanner.js";
+import { cancelScan, recognize } from "./recognizer.js";
+import { serverScan } from "./server-scan.js";
+
+const hosted = ["http:", "https:"].includes(location.protocol);
+const serverNotice =
+  "Sends this page to the PianoPebble server for this scan only. No photo is saved or sent to OpenAI.";
+
+export function setupPhotos({ busy, openEdit, setPhoto, commitLesson }) {
+  let current,
+    canvas,
+    usingServer = false,
+    serverAvailable = false;
+  const modal = $("modal");
+  const toggle = $("serverMode");
+  function describe() {
+    $("downloadInfo").textContent = !hosted
+      ? "Offline quick scan reads one treble row from middle C to G. Open the web app for full-page recognition."
+      : toggle.checked
+        ? serverNotice
+        : "Your photo stays on this device. The first scan downloads about 185 MB.";
+  }
+  toggle.onchange = describe;
+  describe();
+  if (hosted)
+    fetch("/api/scan")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((status) => {
+        serverAvailable = status?.available === true;
+        $("serverChoice").hidden = !serverAvailable;
+        if (canvas && modal.open && (current || !$("retry").hidden))
+          alternative();
+      })
+      .catch(() => {});
+
+  $("source").onclose = () => {
+    toggle.checked = false;
+    describe();
+  };
+  function pick(input, dialog) {
+    // Inputs outside an open modal are inert on some mobile browsers.
+    dialog.append(input);
+    input.value = "";
+    input.click();
+  }
+  $("capture").onclick = () => pick($("camera"), $("source"));
+  $("choose").onclick = () => pick($("file"), $("source"));
+  $("replace").onclick = () => pick($("file"), modal);
+  for (const input of [$("file"), $("camera")]) {
+    input.onchange = () => {
+      const file = input.files[0];
+      if (file) load(file, $("source").open && toggle.checked);
+      input.value = "";
+    };
+  }
+  function stop() {
+    current?.abort();
+    current = null;
+    cancelScan();
+  }
+  modal.onclose = () => {
+    if (modal.open) return;
+    stop();
+    canvas = null;
+    usingServer = false;
+    busy(false);
+  };
+  function progress(message, fraction) {
+    $("statusText").textContent = message;
+    if (fraction == null) $("meter").removeAttribute("value");
+    else $("meter").value = fraction;
+  }
+  function alternative() {
+    $("alternative").hidden = !serverAvailable || !canvas;
+    $("switchScan").textContent = usingServer
+      ? "Scan on this device instead"
+      : "Scan on server instead";
+    $("scanNotice").textContent = usingServer
+      ? "The first scan on this device downloads about 185 MB."
+      : serverNotice;
+  }
+  async function load(file, onServer = false) {
+    stop();
+    $("source").close();
+    $("explain").close();
+    toggle.checked = false;
+    describe();
+    if (!modal.open) openEdit(true);
+    current = new AbortController();
+    const { signal } = current;
+    usingServer = onServer;
+    if (file) {
+      canvas = null;
+      setPhoto("");
+    }
+    $("error").textContent = "";
+    $("notes").value = "";
+    busy(true);
+    modal.scrollTop = 0;
+    progress("Opening the photo…", 0.01);
+    try {
+      if (file) {
+        const next = await photoCanvas(file);
+        if (signal.aborted) return;
+        const preview = next.toDataURL("image/jpeg", 0.94);
+        if (preview === "data:,")
+          throw Error("Try a smaller picture of one exercise.");
+        canvas = next;
+        setPhoto(preview);
+      }
+      if (
+        canvas.width < 140 ||
+        canvas.height < 48 ||
+        canvas.height > 2.5 * canvas.width
+      )
+        throw Error("Use a wider photo that shows the entire line of music.");
+      alternative();
+      let text;
+      if (usingServer) {
+        progress("Preparing a grayscale copy…");
+        text = await serverScan(canvas, signal, progress);
+      } else if (hosted) {
+        progress("Preparing the music reader…", 0.02);
+        const blob = await png(canvas);
+        if (signal.aborted) return;
+        text = await recognize(blob, progress);
+      } else {
+        text = scan(canvas).replace(
+          /([C-G])(2?)/g,
+          (_, k, b) => k + "4" + (b ? ":2" : ""),
+        );
+      }
+      if (signal.aborted) return;
+      if (!text)
+        throw Error(
+          "No clear notes found. Include the clefs at the start of the music.",
+        );
+      busy(false);
+      $("notes").value = text;
+      progress("Check the notes before playing.", 1);
+      if (hosted) commitLesson();
+    } catch (error) {
+      if (signal.aborted) return;
+      busy(false);
+      $("error").textContent = error.message || "Please try another photo.";
+      $("editor").hidden = true;
+      $("save").hidden = true;
+      $("modalTitle").textContent = canvas
+        ? "Let’s try that page again"
+        : "Couldn’t open the photo";
+      $("statusText").textContent = canvas
+        ? "Your photo is ready. Try again or crop it to just the music."
+        : "Choose a photo from your library or try taking a new one.";
+      $("retry").hidden = !canvas;
+      $("retry").textContent = usingServer ? "Retry server scan" : "Retry scan";
+      $("replace").classList.toggle("primary", !canvas);
+      alternative();
+    } finally {
+      if (!signal.aborted) current = null;
+    }
+  }
+  $("retry").onclick = () => load(null, usingServer);
+  $("switchScan").onclick = () => load(null, !usingServer);
+  $("rescan").onclick = async () => {
+    try {
+      const blob = await cropPhoto();
+      if (modal.open && !current) load(blob, usingServer);
+    } catch {
+      $("error").textContent =
+        "Couldn't crop this photo. Try choosing it again.";
+    }
+  };
+  return (file) => load(file);
+}

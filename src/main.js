@@ -1,6 +1,6 @@
 import { setupTutor } from "./tutor/panel.js";
 import { practiceEvents } from "./tutor/context.js";
-import { resetCrop, cropPhoto } from "./crop.js";
+import { resetCrop } from "./crop.js";
 import { $, icon } from "./ui.js";
 import { books, buildLesson } from "./lessons.js";
 import { coach } from "./coach.js";
@@ -8,9 +8,8 @@ import { leadIn } from "./render-audio.js";
 import { piano, draw, beginMotion } from "./piano.js";
 import { renderScore } from "./score.js";
 import { silence, playAudio, mute } from "./audio.js";
-import { scan } from "./scanner.js";
+import { setupPhotos } from "./photo-flow.js";
 import { parseExercise } from "./notation.js";
-import { recognize, cancelScan } from "./recognizer.js";
 import { practiceStrip, explain } from "./practice.js";
 document
   .querySelectorAll("[data-i]")
@@ -199,8 +198,7 @@ if (!window.speechSynthesis) $("read").hidden = true;
 for (let [i, [title]] of books.entries()) {
   $("library").add(new Option(title, i));
 }
-let stored = "",
-  generation = 0;
+let stored = "";
 $("library").onchange = () => loadLesson(+$("library").value);
 $("bars").onchange = () =>
   jump(song.findIndex((e) => e.bar === +$("bars").value));
@@ -331,14 +329,7 @@ $("newPhoto").onclick = $("add").onclick = () => {
   window.speechSynthesis?.cancel();
   $("source").showModal();
 };
-$("choose").onclick = $("replace").onclick = () => $("file").click();
-$("capture").onclick = () => $("camera").click();
 $("closeDialog").onclick = () => $("modal").close();
-$("modal").onclose = () => {
-  generation++;
-  cancelScan();
-  busy(false);
-};
 function commitLesson() {
   const input = $("notes").value.trim();
   let events;
@@ -360,6 +351,8 @@ function busy(yes) {
   $("modalTitle").textContent = yes
     ? "Reading your music…"
     : "Review your lesson";
+  $("alternative").hidden = true;
+  $("retry").hidden = true;
   $("editor").hidden = yes;
   $("editorActions").hidden = yes;
   $("save").hidden = false;
@@ -370,101 +363,20 @@ function busy(yes) {
   resetCrop(!yes && !!draft);
   $("replace").disabled = yes;
 }
-$("rescan").onclick = async () => {
-  const ticket = generation;
-  const blob = await cropPhoto();
-  if (ticket === generation) importPhoto(blob);
-};
-function progress(message, fraction) {
-  $("statusText").textContent = message;
-  $("meter").value = fraction;
-}
-const hosted = ["http:", "https:"].includes(location.protocol);
-$("downloadInfo").textContent = hosted
-  ? "The first full scan downloads about 185 MB. Your photo stays on this device."
-  : "Offline quick scan reads one treble row from middle C to G. Open the web app for full-page recognition.";
-async function importPhoto(file) {
-  if (!file) return;
-  $("source").close();
-  $("explain").close();
-  if (!$("modal").open) openEdit(true);
-  const ticket = ++generation;
-  draft = "";
-  $("preview").hidden = true;
-  $("error").textContent = "";
-  $("notes").value = "";
-  busy(true);
-  progress("Preparing the photo…", 0.01);
-  try {
-    const bitmap = await createImageBitmap(file);
-    if (ticket !== generation) {
-      bitmap.close();
-      return;
-    }
-    const canvas = document.createElement("canvas");
-    const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
-    canvas.width = Math.round(bitmap.width * scale);
-    canvas.height = Math.round(bitmap.height * scale);
-    const g = canvas.getContext("2d");
-    g.fillStyle = "white";
-    g.fillRect(0, 0, canvas.width, canvas.height);
-    g.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    draft = canvas.toDataURL("image/jpeg", 0.94);
-    $("preview").src = draft;
-    $("preview").hidden = false;
-    let text;
-    if (hosted) {
-      const blob = await new Promise((resolve) =>
-        canvas.toBlob(resolve, "image/png"),
-      );
-      if (ticket !== generation) return;
-      text = await recognize(blob, progress);
-    } else {
-      text = scan(canvas).replace(
-        /([C-G])(2?)/g,
-        (_, k, b) => k + "4" + (b ? ":2" : ""),
-      );
-    }
-    if (ticket !== generation) return;
-    if (!text) throw Error("No clear notes found.");
-    $("notes").value = text;
-    progress("Check the notes before playing.", 1);
-    if (hosted) commitLesson();
-  } catch (error) {
-    if (ticket !== generation || error.name === "AbortError") return;
-    $("error").textContent = draft
-      ? error.message
-      : "Choose a JPEG or PNG image.";
-  } finally {
-    if (ticket === generation) {
-      busy(false);
-      if (!$("notes").value) {
-        $("modalTitle").textContent = "Let’s try another photo";
-        $("editor").hidden = true;
-        $("save").hidden = true;
-        $("replace").classList.add("primary");
-        const readerIssue = /reader|engine|timed out/i.test(
-          $("error").textContent,
-        );
-        if (readerIssue) $("modalTitle").textContent = "The reader isn’t ready";
-        $("statusText").textContent = readerIssue
-          ? "Check your connection and try again, or close this window to try a sample lesson."
-          : "Move closer and make sure the whole exercise is in focus.";
-      }
-    }
-  }
-}
-for (const input of [$("file"), $("camera")])
-  input.onchange = () => {
-    const file = input.files[0];
-    input.value = "";
-    importPhoto(file);
-  };
+const importPhoto = setupPhotos({
+  busy,
+  openEdit,
+  commitLesson,
+  setPhoto(value) {
+    draft = value;
+    $("preview").src = value || "data:,";
+    $("preview").hidden = !value;
+  },
+});
 document.addEventListener("dragover", (e) => e.preventDefault());
 document.addEventListener("drop", (e) => {
   e.preventDefault();
-  if ($("save").disabled) return;
+  if ($("save").disabled || !e.dataTransfer.files.length) return;
   $("tutor").close();
   endPractice();
   importPhoto(e.dataTransfer.files[0]);

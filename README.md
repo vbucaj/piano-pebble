@@ -7,15 +7,23 @@ Turn a photo of printed piano music into guided practice. Select **Add a photo**
 Use Node.js 22 or later, npm and Python 3. The initial model setup needs internet access and about 250 MB of storage for the recognition assets.
 
 ```sh
-npm ci
+ONNXRUNTIME_NODE_INSTALL=skip npm ci
 npm run models
 npm run check
 npm start
 ```
 
-Open http://127.0.0.1:3000 in a modern browser. The server only serves files from dist. For mobile devices, serve the built dist directory over HTTPS. The server supplies isolation headers to enable multithreaded WebAssembly where supported. The full reader requires a web origin. Opening the HTML directly runs a lightweight fallback for a single treble row of simple middle C through G notes.
+Open http://127.0.0.1:3000 in a modern browser. For mobile devices, use HTTPS with the Node server. The install flag skips extra GPU downloads. The CPU runtime ships with the npm package on supported platforms. The server supplies isolation headers to enable multithreaded WebAssembly where supported. The full reader requires a web origin. Opening the HTML directly runs a lightweight fallback for a single treble row of simple middle C through G notes.
 
-The app runs recognition in a separate browser worker. The browser downloads approximately 185 MB on the first full scan. Model files are cached when available. Photos stay in memory on the device. The optional spoken prompts use the browser's speech service.
+## Taking a photo
+
+Use **Add a photo** and include the clefs and all five staff lines. JPEG and PNG use the browser's image decoder. The hosted app also loads a HEIC decoder on demand for browsers without native HEIC support. The reader limits the long edge to 2,400 pixels and shows the picture as soon as it opens.
+
+- **On this device** is the default. Recognition runs in a separate browser worker. The first scan downloads about 185 MB of model and runtime files. Models are cached when available. The photo stays on the device.
+- **Scan on server** skips that download. Turn it on for a single picture or choose **Scan on server instead** from an active or failed local scan. The browser sends a grayscale copy of the selected page or crop to this server without the filename or camera metadata. The image may still contain visible handwriting. The reader processes it in memory, returns MusicXML and exits. It doesn't save the photo or send it to OpenAI. The player uses the same editable notes and animation for both paths.
+- If the page is hard to read, use **Crop out other exercises** and rescan a single student line. A server retry for the same page or crop uses the server again. New photos default to the device.
+
+The optional server reader needs the Node app, the model files and onnxruntime-node. Set `PIANO_SERVER_SCAN=off` to disable it. `POST /api/scan` accepts one bounded raster at a time, optionally gzip compressed, and stops the worker on disconnect or after 90 seconds. Keep request body logging disabled in any reverse proxy. A static host supports the browser reader only. The optional spoken prompts use the browser's speech service.
 
 ## Ask Pebble
 
@@ -27,7 +35,7 @@ From a lesson, select **Ask Pebble** to pause on the current step. **Lesson** in
 2. Optionally set `OPENAI_MODEL` to a Responses model with strict Structured Outputs. The default is `gpt-5.4`. Restart the Node server with `npm start` after configuration changes. Static exports use the built-in guide only.
 3. Open **Ask Pebble** and select **Get AI tips** to make a billable request. A successful response shows **AI tips by OpenAI**. If a call fails or times out, the built-in tips and practice player remain available. Successful tips are reused in browser memory for the same lesson and step.
 
-The browser checks availability with `GET /api/tutor` (configuration only, no key validation or lesson data). Only tapping **Get AI tips** sends a `POST`. The server forwards a summary of music patterns and up to 24 steps from the current measure, including note values, suggested fingers, hands, durations and holds. Photos, filenames, audio, names and free text are excluded. Speech uses the browser’s own voice service, which may run remotely depending on the device.
+The browser checks availability with `GET /api/tutor` (configuration only, no key validation or lesson data). Only tapping **Get AI tips** posts to the tutor endpoint. The server forwards a summary of music patterns and up to 24 steps from the current measure, including note values, suggested fingers, hands, durations and holds. Photos, filenames, audio, names and free text are excluded. Speech uses the browser’s own voice service, which may run remotely depending on the device.
 
 The server requests structured advice through the OpenAI Responses API with `store: false` and screens generated text with the Moderation API. It limits accepted plans to the current excerpt, available hands, half or three-quarter speed and one to three rounds. Model output can be wrong. Actual playback always uses the local score.
 
@@ -46,8 +54,9 @@ LC3+E4 ~LC3+F4 G4:2 | C4+E4+G4:2 -:2
 ## Development
 
 - `npm run check` verifies formatting, runs Node tests and bundles the web app. Use `npm run format` to format source.
-- Run `npx playwright install chromium` once or point CHROMIUM_PATH at a local Chromium executable. With the full reader running on port 3000, `npm run e2e` uploads the original Dancing Kites test image, compares the transcription with expected notes and exercises the mobile player, including its audio signal, mute control and tutor practice. Tests simulate OpenAI responses and never require a key.
+- Run `npx playwright install chromium` once or point CHROMIUM_PATH at a local Chromium executable. With the full reader running on port 3000, `npm run e2e` uploads the original Dancing Kites test image, compares the transcription with expected notes and exercises the mobile player, including its audio signal, mute control and tutor practice. The camera tests also exercise HEIC decoding, a blocked model download, explicit server scan opt-in and recovery on the same photo. Tests simulate OpenAI responses and never require a key.
 - `src/tutor/` builds the music context, on-device advice, tutor panel and practice excerpts. `server/tutor.js` validates requests and `server/openai.js` handles the OpenAI APIs.
+- `src/photo-flow.js` manages scan attempts, `src/photo.js` decodes images and `server/scan.js` launches the optional CPU reader in `server/read-page.js`.
 - `src/recognizer.js` calls the unmodified homr-ts worker. `src/musicxml.js` combines timed voices and `src/notation.js` validates editable steps and assigns fingers.
 - `src/render-audio.js` mixes sampled piano notes into a passage. `src/audio.js` plays it and sends media timestamps to `src/main.js`. Both sample and photo lessons use `src/motion.js` and `src/piano.js` to animate the hands and keys. `src/crop.js` and `src/scanner.js` handle cropping and the limited offline fallback.
 - The optional examples use `src/lessons.js`, `src/piano.js`, `src/score.js` and `src/coach.js`. The reader never matches photos against these examples. Keep the book transcriptions private unless you have distribution rights.
@@ -56,4 +65,6 @@ LC3+E4 ~LC3+F4 G4:2 | C4+E4+G4:2 -:2
 
 Piano sounds use [Salamander Grand Piano by Alexander Holm](assets/README.md) under CC BY 3.0, trimmed and resampled for offline use.
 
-Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0. The standalone [homr-ts worker](https://github.com/qbm5/homr-ts/tree/v0.2.1) is served separately with its source, notices, license and app permission in dist/engine. homr model weights by the homr contributors, https://github.com/liebharc/homr, licensed under CC BY-SA 4.0. The decoder_loop.onnx variant was adapted by [homr-ts](https://github.com/qbm5/homr-ts) under the same license. See dist/models/MODELS-NOTICE.txt and dist/engine/NOTICE.md.
+HEIC support uses [heic-to 1.6.7](https://github.com/hoppergee/heic-to) and [libheif 1.23.7](https://github.com/strukturag/libheif) under the LGPL. The standalone decoder module and license are served at `/heic.js` and `/heic-license.txt`. The HEIC test fixture is a re-encoding of the original Dancing Kites music in this repository.
+
+Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0. The server reader entry point is bundled directly from the same unmodified homr-ts sources as the browser worker. The standalone [homr-ts worker](https://github.com/qbm5/homr-ts/tree/v0.2.1) is served separately with its source, notices, license and app permission in dist/engine. homr model weights by the homr contributors, https://github.com/liebharc/homr, licensed under CC BY-SA 4.0. The decoder_loop.onnx variant was adapted by [homr-ts](https://github.com/qbm5/homr-ts) under the same license. See dist/models/MODELS-NOTICE.txt and dist/engine/NOTICE.md.

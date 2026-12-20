@@ -134,7 +134,7 @@ export function setupTutor({ getLesson, practice }) {
       });
       if (response.ok && (await response.json()).available && !signal.aborted) {
         status.textContent =
-          "Built-in guide · AI tips send music details to OpenAI. Your photo stays here.";
+          "Built-in guide · AI tips send music details to OpenAI. Your photo is excluded.";
         generate.hidden = false;
       }
     } catch {
