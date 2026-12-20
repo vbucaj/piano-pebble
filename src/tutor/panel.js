@@ -11,7 +11,7 @@ const endpoint = "/api/tutor";
 const cache = new WeakMap();
 const dialog = $("tutor");
 
-export function setupTutor({ getLesson, practice }) {
+export function setupTutor({ getLesson, practice, save }) {
   let lesson, context, topic, advice, controller;
   const buttons = [...$("topics").querySelectorAll("button")];
   $("bird").append(document.querySelector(".tip svg").cloneNode(true));
@@ -90,6 +90,14 @@ export function setupTutor({ getLesson, practice }) {
     };
     speech.speak(u);
   };
+  $("savePlan").onclick = () => {
+    stop();
+    save(advice);
+  };
+  function resetSave() {
+    $("planLabel").textContent = "Save practice plan";
+    $("savePlan").disabled = false;
+  }
   $("tryTask").onclick = () => {
     dialog.close();
     practice(advice);
@@ -102,11 +110,13 @@ export function setupTutor({ getLesson, practice }) {
   };
   function showAI(value) {
     advice = value;
+    resetSave();
     generate.hidden = true;
     status.textContent = "AI tips by OpenAI · Check the notes with a grown-up.";
     render();
   }
   $("ask").onclick = async () => {
+    resetSave();
     lesson = getLesson();
     const { song, pos } = lesson;
     context = contextFor(song, pos);

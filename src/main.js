@@ -1,3 +1,4 @@
+import { setupProfiles } from "./profiles.js";
 import { setupTutor } from "./tutor/panel.js";
 import { practiceEvents } from "./tutor/context.js";
 import { resetCrop } from "./crop.js";
@@ -74,6 +75,7 @@ function followScore() {
 $("showScore").ontoggle = followScore;
 let ended = false;
 function pause() {
+  profiles.sync();
   playing = false;
   silence();
   $("play").innerHTML = icon("play") + (ended ? "Replay" : "Play");
@@ -149,6 +151,7 @@ function jump(i) {
   pause();
   window.speechSynthesis?.cancel();
   pos = i;
+  profiles.sync();
   show();
   playFromPosition(true);
 }
@@ -165,6 +168,7 @@ function startPlayback() {
 }
 $("play").onclick = () => (playing ? pause() : startPlayback());
 $("speed").onchange = () => {
+  profiles.sync();
   if (playing) playFromPosition();
 };
 $("prev").onclick = () => jump(pos - 1);
@@ -219,7 +223,7 @@ $("library").onchange = () => loadLesson(+$("library").value);
 $("bars").onchange = () =>
   jump(song.findIndex((e) => e.bar === +$("bars").value));
 function screen(home) {
-  $("welcome").hidden = !home;
+  profiles.screen(home);
   $("lesson").hidden = home;
   $("home").hidden = home;
   $("help").hidden = !home;
@@ -239,6 +243,7 @@ function endPractice() {
   window.speechSynthesis?.cancel();
   ({ song, pos, ended } = drill);
   drill = null;
+  profiles.drilling(null);
   $("lesson").classList.remove("practicing");
   $("leaveDrill").hidden = true;
   pause();
@@ -248,38 +253,83 @@ $("leaveDrill").onclick = () => {
   endPractice();
   $("ask").focus({ preventScroll: true });
 };
+function startPractice(plan, focus = pos, planId) {
+  drill = { song, pos, ended, plan, round: 1 };
+  song = practiceEvents(song, focus, plan);
+  pos = 0;
+  ended = false;
+  $("lesson").classList.add("practicing");
+  profiles.drilling(planId);
+  $("leaveDrill").hidden = false;
+  drawLesson();
+  startPlayback();
+  $("play").focus({ preventScroll: true });
+  $("lesson").scrollIntoView({ block: "start" });
+}
+function snapshot() {
+  if (!song) return null;
+  const base = drill || { song, pos, ended };
+  return {
+    book,
+    text: book === -1 ? stored : "",
+    notice: book === -1 ? scanNotice : "",
+    title: $("title").textContent,
+    progress: {
+      pos: base.pos,
+      bar: base.song[base.pos].bar,
+      count: base.song.length,
+      ended: base.ended,
+      speed: $("speed").value,
+    },
+  };
+}
+function clearLearner() {
+  endPractice();
+  pause();
+  song = null;
+  draft = saved = stored = scanNotice = "";
+  $("photo").src = $("preview").src = "data:,";
+  $("notes").value = "";
+  $("library").querySelector('[value="-1"]')?.remove();
+  $("speed").value = "1";
+  if (repeat) $("loop").click();
+  screen(true);
+}
+const profiles = setupProfiles({
+  snapshot,
+  reset: clearLearner,
+  stop: pause,
+  run: startPractice,
+  restore(item, events) {
+    if (item.book === -1) {
+      draft = "";
+      openScan({ text: item.text, events, notice: item.notice }, item);
+    } else loadLesson(item.book, events, item);
+  },
+});
 setupTutor({
   getLesson() {
     pause();
     window.speechSynthesis?.cancel();
     return { song, pos };
   },
-  practice(plan) {
-    drill = { song, pos, ended, plan, round: 1 };
-    song = practiceEvents(song, pos, plan);
-    pos = 0;
-    ended = false;
-    $("lesson").classList.add("practicing");
-    $("leaveDrill").hidden = false;
-    drawLesson();
-    startPlayback();
-    $("play").focus({ preventScroll: true });
-    $("lesson").scrollIntoView({ block: "start" });
-  },
+  practice: startPractice,
+  save: profiles.save,
 });
-function loadLesson(id, events) {
+function loadLesson(id, events, resume) {
   endPractice();
-  ended = false;
+  pause();
+  ended = resume?.ended ?? false;
   $("modal").close();
   $("explain").close();
   screen(false);
   $("original").open = false;
   $("showScore").open = false;
   $("settings").open = false;
-  pause();
   window.speechSynthesis?.cancel();
   book = id;
-  pos = 0;
+  pos = resume?.pos ?? 0;
+  if (resume) $("speed").value = resume.speed;
   beatTime = [600, 750, 640, 580, 640, 850][id] || 720;
   song = events || (id === -1 ? parseExercise(stored) : buildLesson(id));
   $("original").hidden = id !== -1 || !saved;
@@ -298,6 +348,7 @@ function loadLesson(id, events) {
     (saved
       ? "Check the scan against your photo. Finger numbers are suggestions. "
       : "Finger numbers are suggestions. ");
+  profiles.bind();
   drawLesson();
   $("title").focus({ preventScroll: true });
 }
@@ -326,7 +377,7 @@ $("home").onclick = () => {
   pause();
   window.speechSynthesis?.cancel();
   screen(true);
-  $("add").focus({ preventScroll: true });
+  ($("desk").hidden ? $("add") : $("another")).focus({ preventScroll: true });
 };
 $("resume").onclick = () => {
   screen(false);
@@ -349,14 +400,14 @@ $("newPhoto").onclick = $("add").onclick = () => {
   $("source").showModal();
 };
 $("closeDialog").onclick = () => $("modal").close();
-function openScan({ text, events, notice }) {
+function openScan({ text, events, notice }, resume) {
   if (!$("library").querySelector('[value="-1"]'))
     $("library").add(new Option("My lesson", -1));
   stored = text;
   saved = draft;
   scanNotice = notice;
   $("notes").value = text;
-  loadLesson(-1, events);
+  loadLesson(-1, events, resume);
 }
 
 function startEdit(repair = false) {
@@ -431,7 +482,8 @@ const importPhoto = setupPhotos({
 document.addEventListener("dragover", (e) => e.preventDefault());
 document.addEventListener("drop", (e) => {
   e.preventDefault();
-  if ($("save").disabled || !e.dataTransfer.files.length) return;
+  if ($("account").open || $("save").disabled || !e.dataTransfer.files.length)
+    return;
   $("tutor").close();
   endPractice();
   importPhoto(e.dataTransfer.files[0]);

@@ -1,5 +1,8 @@
 export const $ = (id) => document.getElementById(id);
 const paths = {
+  person: "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0",
+  bookmark: "M6 4q0-1 1-1h10q1 0 1 1v17l-6-4-6 4Z",
+  check: "M4 12l5 5L20 6",
   spark: "M9 3Q10 11 17 12Q10 13 9 21Q8 13 1 12Q8 11 9 3ZM19 2V8M16 5H22",
   upload: "M12 16V3M6 9l6-6 6 6M4 15v5h16v-5",
   camera: "M3 7h4l2-3h6l2 3h4v13H3Z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0",

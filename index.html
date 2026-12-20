@@ -16,13 +16,44 @@
           <path d="M17 10V23M25 10V23" stroke="#6949df" stroke-width="5" /></svg
         >PianoPebble
       </div>
-      <button class="link" id="help">
-        <span aria-hidden="true">?</span>How it works
-      </button>
-      <button class="link" id="home" hidden>← Home</button>
+      <nav aria-label="Piano practice">
+        <button class="link" id="help" aria-label="How it works">
+          <span aria-hidden="true">?</span><b>How it works</b>
+        </button>
+        <button class="link" id="home" hidden>← Home</button>
+        <button id="profiles" aria-haspopup="dialog">
+          <span data-i="person"></span><b id="profileLabel">Profiles</b>
+        </button>
+        <button id="keep" hidden>
+          <span data-i="bookmark"></span><b id="keepLabel">Save lesson</b>
+        </button>
+      </nav>
     </header>
     <main>
+      <div id="storageAlert" hidden role="alert"></div>
+      <section id="desk" hidden>
+        <div class="greeting">
+          <img src="src/pebble.svg" alt="" />
+          <div>
+            <span class="eyebrow">My piano practice</span>
+            <h1 id="hello"></h1>
+          </div>
+        </div>
+        <div class="row" id="deskActions">
+          <button class="primary" id="another">
+            <span data-i="camera"></span>Add a photo
+          </button>
+          <button class="link" id="example">Try a sample</button>
+        </div>
+        <button id="continueLesson" hidden>Resume unsaved lesson</button>
+        <div id="shelfTabs" role="group" aria-label="My practice">
+          <button id="lessonsTab">My lessons</button>
+          <button id="plansTab">Practice plan</button>
+        </div>
+        <div id="shelf"></div>
+      </section>
       <section id="welcome">
+        <span id="firstHello" class="eyebrow" hidden></span>
         <img class="mascot" alt="" src="src/pebble.svg" />
         <h1>Learn piano <span>from a photo</span></h1>
         <p>
@@ -131,6 +162,7 @@
             <button id="ask" aria-haspopup="dialog">
               <span data-i="spark"></span>Ask Pebble
             </button>
+            <button id="completePlan" hidden>Mark as practiced</button>
             <button id="leaveDrill" hidden>← Back to lesson</button>
           </section>
         </div>
@@ -185,6 +217,33 @@
         </button>
       </section>
     </main>
+    <dialog id="account" aria-labelledby="accountTitle">
+      <div class="row">
+        <h2 id="accountTitle">Who’s practicing?</h2>
+        <button class="icon" data-dismiss aria-label="Close profiles">✕</button>
+      </div>
+      <p id="accountInfo"></p>
+      <div id="people"></div>
+      <form id="accountForm" hidden>
+        <label for="entry" id="entryLabel">Nickname</label>
+        <input
+          id="entry"
+          type="text"
+          autocomplete="off"
+          required
+          pattern=".*\S.*"
+        />
+        <button class="primary" id="confirmEntry">Create profile</button>
+      </form>
+      <button id="newProfile" class="primary">Create profile</button>
+      <button id="guest" class="link">Practice as a guest</button>
+      <button id="removeItem" class="link" hidden></button>
+      <div id="accountError" role="alert"></div>
+      <small
+        >Saved in this browser only. Anyone using it can switch profiles.
+        Clearing site data removes your saved practice.</small
+      >
+    </dialog>
     <dialog id="tutor" aria-labelledby="tutorTitle">
       <div class="row">
         <div class="brand">
@@ -226,6 +285,10 @@
       </div>
       <button class="primary" id="tryTask">
         <span data-i="play"></span>Show me slowly
+      </button>
+      <button id="savePlan" class="link">
+        <span data-i="bookmark"></span
+        ><span id="planLabel">Save practice plan</span>
       </button>
       <div class="tutorSource">
         <small id="tutorStatus" role="status"></small>

@@ -17,7 +17,7 @@ const font = await readFile(
 );
 const license = await readFile(fontRoot + "LICENSE", "utf8");
 const art = await readFile("src/pebble.svg", "base64");
-const html = (await readFile("index.html", "utf8")).replace(
+const html = (await readFile("index.html", "utf8")).replaceAll(
   "src/pebble.svg",
   "data:image/svg+xml;base64," + art,
 );

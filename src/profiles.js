@@ -1,0 +1,525 @@
+import { $, icon } from "./ui.js";
+import { journal, journalKey } from "./journal.js";
+import { buildLesson } from "./lessons.js";
+import { parseExercise } from "./notation.js";
+import { contextFor } from "./tutor/context.js";
+import { localAdvice } from "./tutor/local.js";
+
+function element(tag, text, cls) {
+  const el = document.createElement(tag);
+  if (text) el.textContent = text;
+  if (cls) el.className = cls;
+  return el;
+}
+function button(text, action, cls) {
+  const b = element("button", text, cls);
+  b.onclick = action;
+  return b;
+}
+const music = (item) =>
+  item.book === -1 ? parseExercise(item.text) : buildLesson(item.book);
+const ordered = (person) =>
+  [...person.lessons].sort((a, b) => b.updated - a.updated);
+const unavailable =
+  "Couldn’t save in this browser. Check site storage or free up space. You can still play as a guest.";
+
+export function setupProfiles({ snapshot, restore, reset, stop, run }) {
+  const modal = $("account");
+  let store,
+    plans = false,
+    home = true,
+    currentId,
+    lastProgress,
+    playingPlan;
+  try {
+    store = journal(localStorage);
+  } catch {
+    /* Guest playback stays available. */
+  }
+  const person = () => store?.active();
+  const current = () => store?.lesson(currentId);
+
+  function failed() {
+    if (modal.open) $("accountError").textContent = unavailable;
+    else {
+      $("storageAlert").hidden = false;
+      $("storageAlert").textContent = unavailable;
+      if ($("tutor").open)
+        $("planLabel").textContent = "Couldn’t save. Check browser storage.";
+    }
+  }
+  function attempt(action) {
+    try {
+      if (!store) throw Error();
+      action();
+      $("storageAlert").hidden = true;
+    } catch {
+      failed();
+    }
+  }
+  function sync() {
+    if (!current() || playingPlan) return;
+    const progress = snapshot()?.progress;
+    if (!progress || JSON.stringify(progress) === lastProgress) return;
+    attempt(() => {
+      store.progress(currentId, progress);
+      lastProgress = JSON.stringify(progress);
+    });
+  }
+  window.addEventListener("pagehide", sync);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) sync();
+  });
+  window.addEventListener("storage", (event) => {
+    if (event.key !== journalKey && event.key !== null) return;
+    attempt(() => {
+      const before = person();
+      store.refresh();
+      if (before && !person()) {
+        modal.close();
+        switchHome();
+      } else if (home) render();
+    });
+  });
+  function displaySaved() {
+    const saved = current();
+    $("keepLabel").textContent = saved ? "Saved" : "Save lesson";
+    $("keep").firstElementChild.innerHTML = icon(saved ? "check" : "bookmark");
+    if (saved) $("title").textContent = saved.title;
+    $("keep").title = saved ? "Manage saved lesson" : "Save lesson";
+  }
+  function bind() {
+    const data = snapshot();
+    currentId = data && store?.find(data)?.id;
+    lastProgress = JSON.stringify(data?.progress);
+    displaySaved();
+  }
+  function switchHome() {
+    plans = false;
+    currentId = playingPlan = null;
+    reset();
+  }
+  function screen(isHome) {
+    home = isHome;
+    $("profiles").hidden = !home;
+    $("keep").hidden = home;
+    render();
+  }
+  function render() {
+    const active = person();
+    $("profileLabel").textContent = active?.name || "Profiles";
+    const showDesk = home && !!active?.lessons.length;
+    $("welcome").hidden = !home || showDesk;
+    $("desk").hidden = !showDesk;
+    $("firstHello").hidden = !active;
+    if (!showDesk) $("shelf").replaceChildren();
+    if (!active) return;
+    $("firstHello").textContent = "Hi, " + active.name + "!";
+    if (!showDesk) return;
+    $("hello").textContent = "Hi, " + active.name + "!";
+    $("continueLesson").hidden = !snapshot() || !!current();
+    $("lessonsTab").setAttribute("aria-pressed", !plans);
+    $("plansTab").setAttribute("aria-pressed", plans);
+    const list = $("shelf");
+    list.replaceChildren();
+    const lessons = ordered(active);
+    if (!plans) {
+      for (const item of lessons) {
+        const row = element("div", "", "practiceRow");
+        const open = button("", () => openItem(item), "resumePiece");
+        const info = element("div");
+        const desc = item.ended
+          ? "Finished · Play again"
+          : "Measure " +
+            item.bar +
+            " · Step " +
+            (item.pos + 1) +
+            " of " +
+            item.count;
+        info.append(element("b", item.title), element("small", desc));
+        const meter = element("progress");
+        meter.max = item.count;
+        meter.value = item.pos + 1;
+        info.append(meter);
+        const badge = element("span", "", "pieceBadge");
+        badge.innerHTML = icon(item.ended ? "check" : "music");
+        open.append(badge, info);
+        const edit = button("•••", () => manage(item), "icon");
+        edit.setAttribute("aria-label", "Manage " + item.title);
+        row.append(open, edit);
+        list.append(row);
+      }
+      return;
+    }
+    const tasks = lessons.flatMap((item) =>
+      item.plans.map((plan) => ({ item, plan })),
+    );
+    const done = tasks.filter((t) => t.plan.done).length;
+    if (tasks.length)
+      list.append(
+        element("b", done + " of " + tasks.length + " practiced", "planCount"),
+      );
+    if (done === tasks.length) {
+      // Start with the last lesson, then find a measure not practiced yet.
+      for (const item of lessons) {
+        const song = music(item);
+        const used = new Set(item.plans.map((p) => p.bar));
+        let pos = item.ended ? 0 : item.pos;
+        if (used.has(song[pos].bar) || !song[pos].keys.length) {
+          pos = song.findIndex((e) => !used.has(e.bar) && e.keys.length);
+        }
+        if (pos < 0) continue;
+        const plan = {
+          pos,
+          bar: song[pos].bar,
+          advice: localAdvice(contextFor(song, pos)),
+        };
+        list.append(planCard(item, plan));
+        break;
+      }
+    }
+    for (const { item, plan } of tasks.sort(
+      (a, b) => Number(a.plan.done) - Number(b.plan.done),
+    ))
+      list.append(planCard(item, plan));
+    list.append(
+      element(
+        "small",
+        "In any lesson, open Ask Pebble to save another exercise.",
+        "planHint",
+      ),
+    );
+  }
+  function openItem(item, plan) {
+    try {
+      restore(item, music(item));
+      if (plan) run(plan.advice, plan.pos, plan.id);
+    } catch {
+      $("storageAlert").hidden = false;
+      $("storageAlert").textContent =
+        "This saved lesson couldn’t open. Try another lesson.";
+    }
+  }
+  function planCard(item, plan) {
+    const card = element(
+      "section",
+      "",
+      "planCard" + (plan.id ? "" : " suggestion"),
+    );
+    const { advice } = plan;
+    const head = element("div", "", "row");
+    head.append(
+      element(
+        "span",
+        !plan.id
+          ? "Pebble suggests"
+          : plan.done
+            ? "✓ Practiced"
+            : "Measure " + plan.bar,
+        "eyebrow",
+      ),
+    );
+    if (plan.id) {
+      const remove = button(
+        "✕",
+        () =>
+          confirmRemove(
+            "Remove exercise?",
+            "Your lesson will stay saved.",
+            () => store.removePlan(item.id, plan.id),
+          ),
+        "icon",
+      );
+      remove.setAttribute("aria-label", "Remove exercise");
+      head.append(remove);
+    }
+    const details = [
+      plan.done || !plan.id ? "Measure " + plan.bar : "",
+      advice.hand === "all" ? "" : advice.hand + " hand",
+      advice.speed === 0.5 ? "Half speed" : "¾ speed",
+      ["", "Once", "Twice", "3 times"][advice.repeats],
+    ]
+      .filter(Boolean)
+      .join(" · ");
+    card.append(
+      head,
+      element("h3", item.title),
+      element("small", details),
+      element("p", advice.exercise),
+    );
+    const tips = element("details");
+    tips.append(
+      element("summary", "Pebble’s tips"),
+      element("p", advice.step),
+      element("b", "Parent tip"),
+      element("p", advice.parent),
+    );
+    card.append(tips);
+    const actions = element("div", "", "row");
+    if (!plan.id) {
+      actions.append(
+        button(
+          "Add to plan",
+          () =>
+            attempt(() => {
+              store.save(item, progressOf(item), plan);
+              render();
+            }),
+          "primary",
+        ),
+      );
+    } else {
+      actions.append(
+        button(
+          plan.done ? "Play again" : "Practice",
+          () => openItem(item, plan),
+          "primary",
+        ),
+        button(
+          plan.done ? "Undo" : "Mark practiced",
+          () =>
+            attempt(() => {
+              store.complete(item.id, plan.id, !plan.done);
+              render();
+            }),
+          "link",
+        ),
+      );
+    }
+    card.append(actions);
+    return card;
+  }
+  function progressOf({ pos, bar, count, speed, ended }) {
+    return { pos, bar, count, speed, ended };
+  }
+  $("lessonsTab").onclick = () => {
+    plans = false;
+    render();
+  };
+  $("plansTab").onclick = () => {
+    plans = true;
+    render();
+  };
+  $("another").onclick = () => $("add").click();
+  $("example").onclick = () => $("demo").click();
+  $("continueLesson").onclick = () => $("resume").click();
+
+  function panel(title, info) {
+    $("accountTitle").textContent = title;
+    $("accountInfo").textContent = info;
+    $("accountError").textContent = "";
+    $("people").replaceChildren();
+    for (const id of ["accountForm", "newProfile", "guest", "removeItem"])
+      $(id).hidden = true;
+    if (!modal.open) modal.showModal();
+    modal.scrollTop = 0;
+  }
+  function form(label, value, submit, save, max = 60) {
+    $("accountForm").hidden = false;
+    $("entryLabel").textContent = label;
+    $("entry").placeholder = label === "Nickname" ? "Maya" : label;
+    $("entry").value = value;
+    $("entry").maxLength = max;
+    $("entry").hidden = !label;
+    $("entry").disabled = !label;
+    $("confirmEntry").textContent = submit;
+    $("accountForm").onsubmit = (e) => {
+      e.preventDefault();
+      attempt(() => save($("entry").value.trim()));
+    };
+    if (label) $("entry").focus();
+    else modal.querySelector("[data-dismiss]").focus();
+  }
+  function confirmRemove(title, info, remove) {
+    panel(title, info);
+    form("", "", "Remove", () => {
+      remove();
+      modal.close();
+      render();
+    });
+  }
+  function profileForm(after, edit) {
+    panel(
+      edit ? "Edit profile" : "Create a profile",
+      "Use a nickname to keep lessons, practice plans and your place in each song.",
+    );
+    form(
+      "Nickname",
+      edit?.name || "",
+      edit ? "Save changes" : "Create profile",
+      (name) => {
+        if (
+          store
+            .people()
+            .some(
+              (p) =>
+                p.id !== edit?.id &&
+                p.name.toLowerCase() === name.toLowerCase(),
+            )
+        ) {
+          $("accountError").textContent =
+            "That nickname is taken. Try a different one.";
+          return;
+        }
+        store.nameProfile(name, edit?.id);
+        if (edit) {
+          modal.close();
+          render();
+        } else after();
+      },
+      24,
+    );
+    if (edit) {
+      $("removeItem").hidden = false;
+      $("removeItem").textContent = "Remove profile";
+      $("removeItem").onclick = () =>
+        confirmRemove(
+          "Remove " + edit.name + "?",
+          "This will delete this learner’s lessons and practice plans from this browser.",
+          () => {
+            const same = person()?.id === edit.id;
+            store.removeProfile(edit.id);
+            if (same) switchHome();
+          },
+        );
+    }
+  }
+  function choose(after) {
+    if (!store?.people().length) return profileForm(after);
+    panel("Who’s practicing?", "Choose a learner or create a new profile.");
+    for (const learner of store.people()) {
+      const row = element("div", "", "row");
+      const pick = button(
+        learner.name,
+        () =>
+          attempt(() => {
+            store.select(learner.id);
+            after();
+          }),
+        "pickLearner",
+      );
+      pick.prepend(
+        element("span", Array.from(learner.name)[0].toUpperCase(), "initial"),
+      );
+      if (learner.id === person()?.id) pick.append(element("small", "Active"));
+      row.append(pick);
+      if (home)
+        row.append(button("Edit", () => profileForm(null, learner), "link"));
+      $("people").append(row);
+    }
+    $("newProfile").hidden = false;
+    $("newProfile").onclick = () => profileForm(after);
+    $("guest").hidden = !home || !person();
+    $("guest").onclick = () =>
+      attempt(() => {
+        store.select(null);
+        modal.close();
+        switchHome();
+      });
+  }
+  $("profiles").onclick = () => {
+    const before = person()?.id;
+    choose(() => {
+      modal.close();
+      if (before !== person()?.id && (before || person()?.lessons.length))
+        switchHome();
+      else {
+        bind();
+        render();
+      }
+    });
+  };
+  function manage(item) {
+    panel("Edit lesson", "Saved for " + person().name + ".");
+    form("Lesson name", item.title, "Save changes", (title) => {
+      store.save({ ...item, title }, progressOf(item));
+      modal.close();
+      displaySaved();
+      render();
+    });
+    $("removeItem").hidden = false;
+    $("removeItem").textContent = "Remove lesson";
+    $("removeItem").onclick = () =>
+      confirmRemove(
+        "Remove lesson?",
+        "This removes “" +
+          item.title +
+          "” and its exercises from your practice plan.",
+        () => {
+          store.removeLesson(item.id);
+          if (item.id === currentId) {
+            currentId = null;
+            if (home) reset();
+            else displaySaved();
+          }
+        },
+      );
+  }
+  function save(advice) {
+    if (!person())
+      return choose(() => {
+        bind();
+        save(advice);
+      });
+    const data = snapshot();
+    const item = current();
+    const plan = advice && {
+      pos: data.progress.pos,
+      bar: data.progress.bar,
+      advice,
+    };
+    function commit(title) {
+      currentId = store.save({ ...data, title }, data.progress, plan);
+      lastProgress = JSON.stringify(data.progress);
+      modal.close();
+      displaySaved();
+      if (plan) {
+        plans = true;
+        $("planLabel").textContent = "Added to practice plan ✓";
+        $("savePlan").disabled = true;
+      } else plans = false;
+    }
+    if (item && plan) return attempt(() => commit(item.title));
+    if (item) {
+      modal.close();
+      return manage(item);
+    }
+    panel(
+      advice ? "Save practice plan" : "Save lesson",
+      "Save " +
+        (advice ? "this exercise and lesson" : "the playable notes") +
+        " for " +
+        person().name +
+        ". The original photo stays out of your library.",
+    );
+    form(
+      "Lesson name",
+      data.title,
+      advice ? "Save lesson and plan" : "Save lesson",
+      commit,
+    );
+    $("entry").select();
+  }
+  $("keep").onclick = () => {
+    stop();
+    save();
+  };
+  function drilling(id) {
+    playingPlan = id;
+    $("keep").hidden = home || id !== null;
+    $("completePlan").hidden = !id;
+    if (id) {
+      const plan = current().plans.find((p) => p.id === id);
+      $("completePlan").textContent = plan.done
+        ? "Practiced ✓"
+        : "Mark as practiced";
+      $("completePlan").disabled = plan.done;
+      $("completePlan").onclick = () =>
+        attempt(() => {
+          store.complete(currentId, id, true);
+          drilling(id);
+        });
+    }
+  }
+  return { bind, screen, sync, save, drilling };
+}

@@ -923,3 +923,323 @@ input[type="range"] {
   text-align: center;
   color: var(--purple);
 }
+
+/* Learners and saved practice */
+header nav {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+#profiles,
+#keep {
+  color: #5432bd;
+  padding: 9px 14px;
+  background: #f1ecff;
+  border: 1px solid #e3dbfc;
+  border-radius: 24px;
+  min-width: 0;
+}
+#profiles b,
+#keep b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 140px;
+}
+#profiles span,
+#keep span {
+  flex: none;
+}
+#firstHello {
+  margin-bottom: 12px;
+}
+#account {
+  width: min(420px, 94%);
+  overflow-wrap: anywhere;
+}
+#account label {
+  font-weight: 800;
+}
+#entry {
+  display: block;
+  margin: 8px 0 16px;
+  width: 100%;
+  padding: 12px;
+  border: 1.5px solid #cac4d9;
+  border-radius: 12px;
+}
+#entry:focus {
+  outline: 2px solid var(--purple);
+}
+#account .primary,
+#removeItem,
+#guest,
+#savePlan,
+#completePlan {
+  width: 100%;
+}
+#removeItem,
+#guest {
+  margin-top: 10px;
+}
+#account > small,
+.planHint {
+  display: block;
+  color: #736c81;
+  line-height: 1.45;
+  margin-top: 20px;
+  font-weight: 600;
+}
+#accountError:not(:empty),
+#storageAlert {
+  color: #962e1b;
+  margin-top: 14px;
+  padding: 12px;
+  background: #ffefe8;
+  border-radius: 14px;
+}
+#removeItem {
+  color: #a13428;
+}
+#people .row {
+  margin-bottom: 12px;
+}
+.pickLearner {
+  justify-content: start;
+  flex: 1;
+  text-align: left;
+  min-width: 0;
+}
+.pickLearner small {
+  margin-left: auto;
+  color: #007864;
+}
+.initial,
+.pieceBadge {
+  background: #f1ebff;
+  color: #5d33bf;
+  display: grid;
+  border-radius: 50%;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  font-weight: 900;
+}
+#savePlan {
+  margin: 0 0 10px;
+}
+#savePlan:disabled,
+#completePlan:disabled {
+  opacity: 1;
+  color: #007763;
+}
+#completePlan {
+  margin-top: 16px;
+  color: var(--purple);
+}
+#desk {
+  max-width: 610px;
+  margin: clamp(20px, 6vh, 65px) auto;
+  overflow-wrap: anywhere;
+}
+.greeting {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.greeting img {
+  width: 32%;
+}
+.greeting h1 {
+  font-size: clamp(32px, 5vw, 47px);
+  margin-top: 5px;
+}
+#deskActions {
+  margin: 26px 0;
+  justify-content: flex-start;
+  gap: 20px;
+}
+#continueLesson {
+  margin-bottom: 18px;
+}
+#shelfTabs {
+  background: #ede8fa;
+  padding: 5px;
+  border-radius: 17px;
+  display: flex;
+  margin-bottom: 18px;
+}
+#shelfTabs button {
+  background: transparent;
+  border: none;
+  color: #615878;
+  flex: 1;
+  padding: 10px 2px;
+  border-radius: 13px;
+}
+#shelfTabs [aria-pressed="true"] {
+  color: #5834c9;
+  background: white;
+  box-shadow: 0 2px 6px #36225d16;
+}
+.practiceRow,
+.planCard {
+  background: white;
+  border-radius: 21px;
+  border: 1px solid var(--line);
+  box-shadow: 0 3px #35216107;
+  margin: 12px 0;
+}
+.practiceRow {
+  display: flex;
+  align-items: center;
+  padding: 0 10px 0 0;
+}
+.resumePiece {
+  background: transparent;
+  border: 0;
+  text-align: left;
+  padding: 18px;
+  flex: 1;
+  justify-content: start;
+  gap: 16px;
+  min-width: 0;
+}
+.resumePiece div {
+  flex: 1;
+  min-width: 0;
+}
+.resumePiece b,
+.planCard h3 {
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: -0.4px;
+}
+.pieceBadge {
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+}
+.practiceRow:nth-of-type(3n + 2) .pieceBadge {
+  background: #d8f6ec;
+  color: #007364;
+}
+.practiceRow:nth-of-type(3n) .pieceBadge {
+  background: #fff0c4;
+  color: #925411;
+}
+#shelf small {
+  display: block;
+  font-size: 14px;
+  font-weight: 650;
+  color: #665e78;
+  margin-top: 4px;
+}
+#shelf progress {
+  width: 100%;
+  height: 7px;
+  display: block;
+  margin-top: 10px;
+  accent-color: #7851e4;
+}
+.planCard {
+  padding: 15px 21px 20px;
+}
+.suggestion {
+  background: #fff6dd;
+  border-color: #f4dfab;
+  padding-top: 22px;
+}
+.suggestion .eyebrow {
+  color: #8b520b;
+}
+.planCard h3 {
+  margin: 5px 0 0;
+}
+.planCard p {
+  margin: 14px 0 18px;
+  line-height: 1.5;
+}
+.planCount {
+  display: block;
+  margin-bottom: 12px;
+  color: #615679;
+}
+@media (max-width: 590px) {
+  header nav {
+    gap: 6px;
+  }
+  #help b {
+    display: none;
+  }
+  #help span {
+    width: 24px;
+    line-height: 20px;
+  }
+  #profiles,
+  #keep {
+    padding: 9px 11px;
+    gap: 5px;
+    font-size: 14px;
+  }
+  #profiles b {
+    max-width: 17vw;
+  }
+  #deskActions {
+    gap: 9px;
+  }
+  #deskActions button {
+    font-size: 15px;
+  }
+  .resumePiece {
+    padding: 15px 12px;
+    gap: 12px;
+  }
+  .resumePiece b {
+    font-size: 18px;
+  }
+  .planCard {
+    padding: 12px 16px 18px;
+  }
+}
+@media (max-width: 420px) {
+  header:has(#keep:not([hidden])) .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  #profiles b {
+    max-width: 22vw;
+  }
+}
+@media (max-width: 360px) {
+  header .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  #profiles b {
+    max-width: 34vw;
+  }
+  #deskActions button {
+    font-size: 14px;
+    padding: 11px 8px;
+  }
+}
+
+.planCard details {
+  margin: 0 0 16px;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+.planCard summary {
+  color: #5a36bf;
+  font-size: 15px;
+  padding: 0;
+}
+#title,
+#firstHello {
+  overflow-wrap: anywhere;
+}
