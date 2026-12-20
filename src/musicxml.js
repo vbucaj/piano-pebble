@@ -1,4 +1,4 @@
-import { fitScannedRests } from "./scan-timing.js";
+import { prepareScan } from "./scan-timing.js";
 import { midi, noteName } from "./notation.js";
 const get = (node, selector) =>
   node.querySelector(selector)?.textContent.trim();
@@ -90,7 +90,7 @@ export function transcribe(xml) {
   });
   if (!measures.some((m) => m.notes.length))
     throw Error("No playable notes found.");
-  return fitScannedRests(
+  return prepareScan(
     lines.join(" |\n"),
     timed.map((b) => b.meter),
   );

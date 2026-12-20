@@ -32,6 +32,7 @@ createServer(async (req, res) => {
       throw Error();
     const info = await stat(file);
     if (!info.isFile()) throw Error();
+    if (extname(file) === ".html") res.setHeader("Cache-Control", "no-store");
     res.writeHead(200, {
       "Content-Type": types[extname(file)] || "text/plain",
       "Content-Length": info.size,

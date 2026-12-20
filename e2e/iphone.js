@@ -6,7 +6,11 @@ const browser = await webkit.launch({
   executablePath: process.env.WEBKIT_PATH,
 });
 try {
-  const page = await browser.newPage(devices["iPhone 15"]);
+  const page = await browser.newPage({
+    ...devices["iPhone 15"],
+    userAgent:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/137.0.7151.107 Mobile/15E148 Safari/604.1",
+  });
   const errors = [],
     uploads = [],
     models = [];
@@ -91,7 +95,7 @@ try {
     (await page.inputValue("#notes")).replace(/\s+/g, " "),
     "E4:3 | -:3 | F4:3",
   );
-  assert.match(await page.textContent("#warning"), /long rest in measure 2/);
+  assert.match(await page.textContent("#warning"), /timing in measure 2/);
   await page.tap("#edit");
   await page.tap("#save");
   await page.waitForFunction(
@@ -103,7 +107,7 @@ try {
   await page.tap("#edit");
   await page.fill("#notes", "LC3+LG3 ~LG3+LD3 ~LG3+LE3:2 | -:64 | G4");
   await page.tap("#save");
-  await page.tap("#fixRest");
+
   await page.waitForFunction(
     () => +document.querySelector("#seek").value > 0,
     null,
@@ -111,6 +115,92 @@ try {
   );
   assert.equal(await page.isVisible("#modal"), false);
   assert.match(await page.inputValue("#notes"), /-:4/);
+  // Bad edits offer recovery on the same screen with no rescan.
+  await page.tap("#edit");
+  await page.fill("#notes", "C4 wrong D4");
+  await page.tap("#save");
+  assert.ok(await page.isDisabled("#save"));
+  assert.ok(await page.isVisible("#error"));
+  await page.tap("#restoreScan");
+  await page.waitForFunction(
+    () => +document.querySelector("#seek").value > 0,
+    null,
+    { timeout: 5000 },
+  );
+  assert.equal(await page.isVisible("#modal"), false);
+  await page.tap("#home");
+  // A reader error in a pitched note used to leave Start stuck in review.
+  await page.route("**/api/scan", (route) =>
+    route.fulfill({
+      json: {
+        xml: xml.replace(
+          "<rest/>",
+          "<pitch><step>G</step><octave>4</octave></pitch>",
+        ),
+      },
+    }),
+  );
+  await capture("png");
+  await page.tap("#fastScan");
+  await page.waitForSelector("#play", { timeout: 8000 });
+  assert.equal(
+    (await page.inputValue("#notes")).replace(/\s+/g, " "),
+    "E4:3 | G4:3 | F4:3",
+  );
+  await page.tap("#play");
+  await page.waitForFunction(
+    () => +document.querySelector("#seek").value > 0,
+    null,
+    { timeout: 5000 },
+  );
+  assert.equal(await page.isVisible("#modal"), false);
+  // A stalled media request from the actual review tap must be retryable.
+  await page.tap("#edit");
+  await page.evaluate(() => {
+    document.querySelector("audio").play = () => new Promise(() => {});
+  });
+  await page.tap("#save");
+  await page.waitForFunction(
+    () =>
+      document
+        .querySelector("#cue")
+        .textContent.includes("Sound couldn’t start"),
+    null,
+    { timeout: 7000 },
+  );
+  const hand = page.locator("#rh path").first();
+  const initial = await hand.getAttribute("d");
+  await page.tap("#play");
+  await page.waitForFunction(
+    () => +document.querySelector("#seek").value > 0,
+    null,
+    { timeout: 6000 },
+  );
+  assert.notEqual(await hand.getAttribute("d"), initial);
+  await page.tap("#home");
+  // Keep the photo and offer a crop instead of an unusable Start button.
+  const impossible = [..."CDEFGAB"]
+    .map(
+      (step, i) =>
+        `<note>${i ? "<chord/>" : ""}<pitch><step>${step}</step><octave>4</octave></pitch><duration>1</duration></note>`,
+    )
+    .join("");
+  await page.route("**/api/scan", (route) =>
+    route.fulfill({
+      json: {
+        xml:
+          "<score-partwise><part><measure>" +
+          impossible +
+          "</measure></part></score-partwise>",
+      },
+    }),
+  );
+  await capture("png");
+  await page.tap("#fastScan");
+  await page.waitForSelector("#retry", { timeout: 8000 });
+  assert.match(await page.textContent("#error"), /crop/);
+  assert.ok(await page.isVisible("#crop"));
+  assert.ok(await page.isHidden("#save"));
   assert.deepEqual(errors, []);
   console.log(
     "WebKit iPhone profile passed camera handoff, photo rotation, cancellation, server and local scans, cropping, long rest recovery and playback.",

@@ -1,5 +1,6 @@
 // A space advances time. A plus sign keeps notes on the same beat.
 // Example: LC3+C4 E4:2 - | G4. The optional ~ continues a held key.
+export const minStepBeats = 0.03;
 export const maxStepBeats = 32;
 const steps = "CDEFGAB";
 const semitones = [0, 2, 4, 5, 7, 9, 11];
@@ -78,8 +79,11 @@ function assignFingers(events, i, anchors) {
         "More than five notes for one hand. Check the chord or crop to the student part.",
       );
     const used = new Set(group.map((k) => k.f).filter(Boolean));
-    if (used.size !== group.filter((k) => k.f).length)
-      throw Error("Use different fingers for simultaneous notes.");
+    if (used.size !== group.filter((k) => k.f).length) {
+      const error = Error("Use different fingers for simultaneous notes.");
+      error.code = "FINGER_CONFLICT";
+      throw error;
+    }
     for (const [i, k] of group.entries()) {
       const before = previous.find((p) => p.left === left && p.m === k.m);
       if (k.held && !before) k.held = false;
@@ -116,9 +120,14 @@ export function parseExercise(text) {
     }
     const [notes, duration = "1", ...extra] = token.split(":");
     const b = Number(duration);
-    if (extra.length || !Number.isFinite(b) || b < 0.03 || b > maxStepBeats) {
+    if (
+      extra.length ||
+      !Number.isFinite(b) ||
+      b < minStepBeats ||
+      b > maxStepBeats
+    ) {
       const error = new Error(
-        `Measure ${bar} has an invalid length in “${token}”. Use 0.03 to ${maxStepBeats} beats per step.`,
+        `Measure ${bar} has an invalid length in “${token}”. Use ${minStepBeats} to ${maxStepBeats} beats per step.`,
       );
       error.token = token;
       throw error;

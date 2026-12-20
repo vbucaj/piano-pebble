@@ -109,6 +109,35 @@ try {
   );
   assert.equal(await page.inputValue("#seek"), step);
   assert.equal((await page.textContent("#play")).trim(), "Play");
+  // Retry while native play() is still blocked, using the alternate clock.
+  await page.click("#play");
+  await page.waitForFunction(
+    (step) => document.querySelector("#seek").value !== step,
+    step,
+    { timeout: 5000 },
+  );
+  await page.click("#home");
+  await page.reload();
+  await page.click("#demo");
+  await page.evaluate(() => {
+    document.querySelector("audio").play = () => new Promise(() => {});
+  });
+  await page.click("#play");
+  await page.waitForFunction(
+    () =>
+      document
+        .querySelector("#cue")
+        .textContent.includes("Sound couldn’t start"),
+    null,
+    { timeout: 7000 },
+  );
+  assert.equal((await page.textContent("#play")).trim(), "Play");
+  await page.click("#play");
+  await page.waitForFunction(
+    () => +document.querySelector("#seek").value > 0,
+    null,
+    { timeout: 5000 },
+  );
   assert.deepEqual(errors, []);
   console.log(
     "Photo recognition, playback, tutor practice, corrections and navigation passed.",

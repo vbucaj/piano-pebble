@@ -15,7 +15,7 @@ const appleMobile =
 const serverNotice =
   "Sends this page to the PianoPebble server for this scan only. No photo is saved or sent to OpenAI.";
 
-export function setupPhotos({ busy, openEdit, setPhoto, commitLesson }) {
+export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
   let current,
     canvas,
     usingServer = false,
@@ -181,10 +181,10 @@ export function setupPhotos({ busy, openEdit, setPhoto, commitLesson }) {
           /([C-G])(2?)/g,
           (_, k, b) => k + "4" + (b ? ":2" : ""),
         );
-        result = { text, adjusted: [] };
+        result = { text };
       }
       if (signal.aborted) return;
-      const { text, adjusted } = result;
+      const { text } = result;
       if (!text)
         throw Error(
           "No clear notes found. Include the clefs at the start of the music.",
@@ -192,7 +192,7 @@ export function setupPhotos({ busy, openEdit, setPhoto, commitLesson }) {
       busy(false);
       $("notes").value = text;
       progress("Check the notes before playing.", 1);
-      if (hosted) commitLesson(adjusted);
+      if (hosted) openScan(result);
     } catch (error) {
       if (signal.aborted) return;
       busy(false);

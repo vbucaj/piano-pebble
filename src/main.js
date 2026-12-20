@@ -9,7 +9,7 @@ import { piano, draw, beginMotion } from "./piano.js";
 import { renderScore } from "./score.js";
 import { silence, playAudio, mute } from "./audio.js";
 import { setupPhotos } from "./photo-flow.js";
-import { fitScannedRests } from "./scan-timing.js";
+import { fitScannedRests, timingNotice } from "./scan-timing.js";
 import { parseExercise } from "./notation.js";
 import { practiceStrip, explain } from "./practice.js";
 document
@@ -38,6 +38,8 @@ function cueForPlayer() {
   }
   if (ended)
     return "You finished the lesson! Play it again or try it on your piano.";
+  if (!playing && book === -1 && saved && !pos)
+    return "Your scan is ready. Tap Play to hear it and follow the hands.";
   return playing ? "Watch the colored keys and listen to the notes." : cue;
 }
 function updateCue() {
@@ -80,7 +82,7 @@ function pause() {
 function soundError() {
   pause();
   $("cue").textContent =
-    "Sound couldn’t start. Check your browser’s audio settings and tap Play again.";
+    "Sound couldn’t start. Tap Play to retry, or use the arrows to step through the lesson.";
 }
 function playFromPosition(single = false) {
   const start = pos;
@@ -90,6 +92,7 @@ function playFromPosition(single = false) {
   const step =
     beatTime / 1000 / (drill?.plan.speed ?? Number($("speed").value));
   const loop = () => (drill ? drill.round < drill.plan.repeats : repeat);
+  let restSeconds;
   beginMotion();
   playAudio(events, step, {
     sync(i, elapsed, duration) {
@@ -98,6 +101,17 @@ function playFromPosition(single = false) {
         pos = current;
         show();
       }
+      if (!single && !song[pos].keys.length && !muted) {
+        const seconds = Math.max(1, Math.ceil(duration - elapsed));
+        if (seconds !== restSeconds) {
+          restSeconds = seconds;
+          $("cue").textContent =
+            "Rest · " +
+            seconds +
+            (seconds === 1 ? " second" : " seconds") +
+            " left";
+        }
+      } else restSeconds = undefined;
       const next = single
         ? null
         : pos + 1 < song.length
@@ -138,8 +152,7 @@ function jump(i) {
   show();
   playFromPosition(true);
 }
-$("play").onclick = () => {
-  if (playing) return pause();
+function startPlayback() {
   window.speechSynthesis?.cancel();
   if (ended) {
     pos = 0;
@@ -149,7 +162,8 @@ $("play").onclick = () => {
   playing = true;
   show();
   playFromPosition();
-};
+}
+$("play").onclick = () => (playing ? pause() : startPlayback());
 $("speed").onchange = () => {
   if (playing) playFromPosition();
 };
@@ -200,7 +214,7 @@ for (let [i, [title]] of books.entries()) {
   $("library").add(new Option(title, i));
 }
 let stored = "",
-  timingNote = "";
+  scanNotice = "";
 $("library").onchange = () => loadLesson(+$("library").value);
 $("bars").onchange = () =>
   jump(song.findIndex((e) => e.bar === +$("bars").value));
@@ -248,7 +262,7 @@ setupTutor({
     $("lesson").classList.add("practicing");
     $("leaveDrill").hidden = false;
     drawLesson();
-    $("play").click();
+    startPlayback();
     $("play").focus({ preventScroll: true });
     $("lesson").scrollIntoView({ block: "start" });
   },
@@ -280,7 +294,7 @@ function loadLesson(id, events) {
     $("bars").add(new Option("Measure " + i, i));
   $("warning").hidden = id !== -1;
   $("warning").firstChild.textContent =
-    timingNote ||
+    scanNotice ||
     (saved
       ? "Check the scan against your photo. Finger numbers are suggestions. "
       : "Finger numbers are suggestions. ");
@@ -297,7 +311,7 @@ function openEdit(fresh) {
   $("statusText").textContent = fresh
     ? "Enter notes here or choose a lesson photo."
     : "Compare these steps with the student part on the page.";
-  if (!fresh && timingNote) $("statusText").textContent = timingNote;
+  if (!fresh && scanNotice) $("statusText").textContent = scanNotice;
   $("notes").value = fresh ? "" : stored;
   busy(false);
   $("modal")
@@ -335,58 +349,59 @@ $("newPhoto").onclick = $("add").onclick = () => {
   $("source").showModal();
 };
 $("closeDialog").onclick = () => $("modal").close();
-function commitLesson(adjusted = [], start = false) {
+function openScan({ text, events, notice }) {
+  if (!$("library").querySelector('[value="-1"]'))
+    $("library").add(new Option("My lesson", -1));
+  stored = text;
+  saved = draft;
+  scanNotice = notice;
+  $("notes").value = text;
+  loadLesson(-1, events);
+}
+
+function startEdit(repair = false) {
   const field = $("notes");
   const input = field.value.trim();
+  const { text, adjusted } =
+    repair || draft ? fitScannedRests(input) : { text: input, adjusted: [] };
   let events;
   try {
-    events = parseExercise(input);
+    events = parseExercise(text);
   } catch (e) {
-    $("error").textContent = e.message;
-    const fix = fitScannedRests(input);
-    if (fix.adjusted.length) {
-      $("error").textContent =
-        "A rest is too long for this measure. You can shorten it automatically or edit the playing order.";
-      $("fixRest").hidden = false;
-    }
+    const canRepair =
+      !draft && !repair && fitScannedRests(input).adjusted.length;
+    $("error").textContent = canRepair
+      ? "A rest is too long. Shorten it automatically or edit the playing order."
+      : e.message;
+    $("save").disabled = true;
+    $("fixRest").hidden = !canRepair;
+    $("restoreScan").hidden = !(draft && draft === saved && stored);
     if (e.token) {
       const from = field.value.indexOf(e.token);
       if (from >= 0) field.setSelectionRange(from, from + e.token.length);
     }
-    $("error").scrollIntoView({ block: "nearest" });
+    $("error").focus({ preventScroll: true });
+    $("error").scrollIntoView({ block: "center" });
     return;
   }
-  if (adjusted.length) {
-    timingNote =
-      adjusted.length === 1
-        ? "We adjusted a long rest in measure " +
-          adjusted[0] +
-          ". Check the timing against your music. "
-        : "We adjusted long rests in " +
-          adjusted.length +
-          " measures. Check the timing against your music. ";
-  } else if (input !== stored || saved !== draft) timingNote = "";
-  if (!$("library").querySelector('[value="-1"]'))
-    $("library").add(new Option("My lesson", -1));
-  stored = input;
-  saved = draft;
-  loadLesson(-1, events);
-  window.scrollTo(0, 0);
-  if (start) $("play").click();
+  const notice =
+    text === stored && draft === saved ? scanNotice : timingNotice(adjusted);
+  openScan({ text, events, notice });
+  startPlayback();
 }
-$("save").onclick = () => commitLesson([], true);
-$("fixRest").onclick = () => {
-  const { text, adjusted } = fitScannedRests($("notes").value);
-  $("notes").value = text;
-  $("fixRest").hidden = true;
-  commitLesson(adjusted, true);
+$("save").onclick = () => startEdit();
+$("fixRest").onclick = () => startEdit(true);
+$("restoreScan").onclick = () => {
+  $("notes").value = stored;
+  startEdit();
 };
 $("notes").oninput = () => {
-  $("fixRest").hidden = true;
+  $("save").disabled = false;
+  $("fixRest").hidden = $("restoreScan").hidden = true;
   $("error").textContent = "";
 };
 function busy(yes) {
-  $("fixRest").hidden = true;
+  $("fixRest").hidden = $("restoreScan").hidden = true;
   $("modalTitle").textContent = yes
     ? "Reading your music…"
     : "Review your lesson";
@@ -406,7 +421,7 @@ function busy(yes) {
 const importPhoto = setupPhotos({
   busy,
   openEdit,
-  commitLesson,
+  openScan,
   setPhoto(value) {
     draft = value;
     $("preview").src = value || "data:,";

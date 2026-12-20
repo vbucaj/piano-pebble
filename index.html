@@ -41,7 +41,7 @@
         <div class="title">
           <span id="sample" class="eyebrow"></span>
           <h1 id="title" tabindex="-1"></h1>
-          <p id="cue">
+          <p id="cue" role="status">
             Press Play to follow along, or use the arrows to go one note at a
             time.
           </p>
@@ -331,7 +331,10 @@
           </p>
         </details>
       </section>
-      <div id="error" role="alert"></div>
+      <div id="error" role="alert" tabindex="-1"></div>
+      <button id="restoreScan" class="primary" hidden>
+        Play without my edits
+      </button>
       <button id="fixRest" class="primary" hidden>
         Fix long rests and start
       </button>

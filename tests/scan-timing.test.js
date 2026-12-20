@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fitScannedRests } from "../src/scan-timing.js";
+import { fitScannedRests, prepareScan } from "../src/scan-timing.js";
 import { parseExercise } from "../src/notation.js";
 
 test("a scanner's 64-beat rest doesn't block the surrounding lesson", () => {
@@ -38,4 +38,27 @@ test("manual validation and correct rhythms stay intact", () => {
     () => parseExercise(fitScannedRests("-:64").text),
     /Add at least one note/,
   );
+});
+
+test("scan preparation validates the whole score, including pitched durations and small gaps", () => {
+  const raw =
+    "LC3+LG3 ~LG3+LD3 ~LG3+LE3:2 | -:64 | C4+E4:64 G4 | -:0.0001 D4 ~D4:0.0001 E4:0.01";
+  const { text, events, notice } = prepareScan(raw, [4, 4, 3, 4]);
+  assert.match(notice, /3 measures/);
+  assert.equal(
+    text.replace(/\s+/g, " "),
+    "LC3+LG3 ~LG3+LD3 ~LG3+LE3:2 | -:4 | C4+E4:2 G4 | D4 E4:0.03",
+  );
+  assert.deepEqual(events, parseExercise(text));
+  assert.equal(events[1].keys[0].held, true);
+  assert.equal(prepareScan(text).notice, "");
+});
+
+test("conflicting reader fingering can be replaced without changing notes", () => {
+  const scan = prepareScan("C4(1)+G4(1) | LC3(2)+D4");
+  assert.match(scan.notice, /finger/);
+  assert.deepEqual(scan.events, parseExercise("C4+G4 | LC3+D4"));
+  assert.throws(() => parseExercise("C4(1)+G4(1)"), /different fingers/);
+  assert.throws(() => prepareScan("C4+D4+E4+F4+G4+A4"), /crop/);
+  assert.throws(() => prepareScan("-:64"), /Add at least one note/);
 });
