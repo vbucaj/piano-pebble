@@ -6,6 +6,12 @@ import { cancelScan, recognize } from "./recognizer.js";
 import { serverScan } from "./server-scan.js";
 
 const hosted = ["http:", "https:"].includes(location.protocol);
+// iPadOS can identify as desktop Safari. Do not start the memory-intensive
+// reader while the system camera is still returning a full-resolution photo.
+const appleMobile =
+  hosted &&
+  (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
 const serverNotice =
   "Sends this page to the PianoPebble server for this scan only. No photo is saved or sent to OpenAI.";
 
@@ -19,9 +25,11 @@ export function setupPhotos({ busy, openEdit, setPhoto, commitLesson }) {
   function describe() {
     $("downloadInfo").textContent = !hosted
       ? "Offline quick scan reads one treble row from middle C to G. Open the web app for full-page recognition."
-      : toggle.checked
-        ? serverNotice
-        : "Your photo stays on this device. The first scan downloads about 185 MB.";
+      : appleMobile
+        ? "After you take a photo, you can rotate it and choose how to scan it."
+        : toggle.checked
+          ? serverNotice
+          : "Your photo stays on this device. The first scan downloads about 185 MB.";
   }
   toggle.onchange = describe;
   describe();
@@ -30,8 +38,9 @@ export function setupPhotos({ busy, openEdit, setPhoto, commitLesson }) {
       .then((r) => (r.ok ? r.json() : null))
       .then((status) => {
         serverAvailable = status?.available === true;
-        $("serverChoice").hidden = !serverAvailable;
-        if (canvas && modal.open && (current || !$("retry").hidden))
+        $("serverChoice").hidden = appleMobile || !serverAvailable;
+        if (!$("scanOptions").hidden) updateOptions();
+        else if (canvas && modal.open && (current || !$("retry").hidden))
           alternative();
       })
       .catch(() => {});
@@ -40,22 +49,37 @@ export function setupPhotos({ busy, openEdit, setPhoto, commitLesson }) {
     toggle.checked = false;
     describe();
   };
-  function pick(input, dialog) {
-    // Inputs outside an open modal are inert on some mobile browsers.
-    dialog.append(input);
-    input.value = "";
-    input.click();
-  }
-  $("capture").onclick = () => pick($("camera"), $("source"));
-  $("choose").onclick = () => pick($("file"), $("source"));
-  $("replace").onclick = () => pick($("file"), modal);
-  for (const input of [$("file"), $("camera")]) {
-    input.onchange = () => {
+  // A real tap lands on the native input inside the active dialog. Keep the
+  // camera file selected until decoding has finished, including on WebKit.
+  for (const input of [$("file"), $("camera"), $("replacement")]) {
+    input.onchange = async () => {
       const file = input.files[0];
-      if (file) load(file, $("source").open && toggle.checked);
-      input.value = "";
+      if (!file) return;
+      try {
+        await load(file, $("source").open && toggle.checked);
+      } finally {
+        if (input.files[0] === file) input.value = "";
+      }
     };
   }
+  function updateOptions() {
+    $("fastOption").hidden = !serverAvailable;
+    $("phoneScan").classList.toggle("primary", !serverAvailable);
+  }
+  $("fastScan").onclick = () => load(null, true);
+  $("phoneScan").onclick = () => load(null, false);
+  $("rotatePage").onclick = () => {
+    const rotated = document.createElement("canvas");
+    rotated.width = canvas.height;
+    rotated.height = canvas.width;
+    const g = rotated.getContext("2d");
+    g.translate(rotated.width, 0);
+    g.rotate(Math.PI / 2);
+    g.drawImage(canvas, 0, 0);
+    canvas.width = canvas.height = 1;
+    canvas = rotated;
+    setPhoto(rotated.toDataURL("image/jpeg", 0.94));
+  };
   function stop() {
     current?.abort();
     current = null;
@@ -64,6 +88,7 @@ export function setupPhotos({ busy, openEdit, setPhoto, commitLesson }) {
   modal.onclose = () => {
     if (modal.open) return;
     stop();
+    if (canvas) canvas.width = canvas.height = 1;
     canvas = null;
     usingServer = false;
     busy(false);
@@ -103,13 +128,22 @@ export function setupPhotos({ busy, openEdit, setPhoto, commitLesson }) {
     progress("Opening the photo…", 0.01);
     try {
       if (file) {
-        const next = await photoCanvas(file);
+        const next = await photoCanvas(file, appleMobile ? 2048 : 2400);
         if (signal.aborted) return;
         const preview = next.toDataURL("image/jpeg", 0.94);
         if (preview === "data:,")
           throw Error("Try a smaller picture of one exercise.");
         canvas = next;
         setPhoto(preview);
+        if (appleMobile && !onServer) {
+          $("meter").hidden = true;
+          $("modalTitle").textContent = "Check your photo";
+          $("statusText").textContent =
+            "Make sure the notes are upright and the whole exercise is visible.";
+          $("scanOptions").hidden = false;
+          updateOptions();
+          return;
+        }
       }
       if (
         canvas.width < 140 ||

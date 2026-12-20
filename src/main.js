@@ -351,6 +351,7 @@ function busy(yes) {
   $("modalTitle").textContent = yes
     ? "Reading your music…"
     : "Review your lesson";
+  $("scanOptions").hidden = true;
   $("alternative").hidden = true;
   $("retry").hidden = true;
   $("editor").hidden = yes;
@@ -361,7 +362,7 @@ function busy(yes) {
   $("notes").disabled = yes;
   $("meter").hidden = !yes;
   resetCrop(!yes && !!draft);
-  $("replace").disabled = yes;
+  $("replacement").disabled = yes;
 }
 const importPhoto = setupPhotos({
   busy,

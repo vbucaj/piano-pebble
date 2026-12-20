@@ -10,8 +10,9 @@ async function decode(file) {
       img.src = url;
     });
     return img;
-  } finally {
+  } catch (error) {
     URL.revokeObjectURL(url);
+    throw error;
   }
 }
 
@@ -41,29 +42,33 @@ async function openPhoto(file) {
     );
   }
 }
-export async function photoCanvas(file) {
+export async function photoCanvas(file, maxEdge = 2400) {
   if (!file.size)
     throw Error(
       "That photo was empty. Take another photo or choose one from your library.",
     );
   const image = await openPhoto(file);
-  const scale = Math.min(
-    1,
-    2400 / Math.max(image.naturalWidth, image.naturalHeight),
-  );
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(image.naturalWidth * scale);
-  canvas.height = Math.round(image.naturalHeight * scale);
-  const g = canvas.getContext("2d", { willReadFrequently: true });
-  if (!g)
-    throw Error(
-      "There’s too little memory for this photo. Try a smaller image.",
+  try {
+    const scale = Math.min(
+      1,
+      maxEdge / Math.max(image.naturalWidth, image.naturalHeight),
     );
-  g.fillStyle = "white";
-  g.fillRect(0, 0, canvas.width, canvas.height);
-  g.drawImage(image, 0, 0, canvas.width, canvas.height);
-  image.removeAttribute("src");
-  return canvas;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(image.naturalWidth * scale);
+    canvas.height = Math.round(image.naturalHeight * scale);
+    const g = canvas.getContext("2d", { willReadFrequently: true });
+    if (!g)
+      throw Error(
+        "There’s too little memory for this photo. Try a smaller image.",
+      );
+    g.fillStyle = "white";
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  } finally {
+    URL.revokeObjectURL(image.src);
+    image.removeAttribute("src");
+  }
 }
 export function png(canvas) {
   return new Promise((resolve, reject) =>

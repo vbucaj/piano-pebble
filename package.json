@@ -17,7 +17,8 @@
     "models": "homr-ts-models --dest dist/models",
     "start": "node serve.js",
     "e2e": "node e2e/photo.js && node e2e/camera.js",
-    "preview": "HOST=0.0.0.0 PORT=3000 node serve.js"
+    "preview": "HOST=0.0.0.0 PORT=3000 node serve.js",
+    "e2e:iphone": "node e2e/iphone.js"
   },
   "private": true,
   "dependencies": {

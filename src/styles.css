@@ -29,6 +29,7 @@ dialog {
   color: inherit;
 }
 button,
+.photoPick,
 select {
   cursor: pointer;
   font-weight: 800;
@@ -212,7 +213,7 @@ dialog p {
 #source {
   width: min(450px, 94%);
 }
-#source > button {
+#source > .photoPick {
   width: 100%;
   padding: 14px;
   min-width: 0;
@@ -862,4 +863,45 @@ input[type="range"] {
 }
 #retry {
   flex: 1;
+}
+
+.photoPick {
+  position: relative;
+  overflow: hidden;
+}
+.photoPick input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+}
+.photoPick:focus-within {
+  outline: 3px solid #9258ff;
+  outline-offset: 4px;
+}
+#scanOptions {
+  text-align: center;
+}
+#scanOptions small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.4;
+  margin: 9px 0 0;
+  text-wrap: balance;
+}
+#fastScan,
+#phoneScan {
+  width: 100%;
+  padding: 13px;
+  font-size: 16px;
+  margin-top: 12px;
+}
+#rotatePage {
+  font-size: 15px;
+}
+#modal:has(#scanOptions:not([hidden])) #preview {
+  max-height: 28svh;
 }

@@ -17,11 +17,13 @@ Open http://127.0.0.1:3000 in a modern browser. For mobile devices, use HTTPS wi
 
 ## Taking a photo
 
-Use **Add a photo** and include the clefs and all five staff lines. JPEG and PNG use the browser's image decoder. The hosted app also loads a HEIC decoder on demand for browsers without native HEIC support. The reader limits the long edge to 2,400 pixels and shows the picture as soon as it opens.
+Use **Add a photo** and include the clefs and all five staff lines. JPEG and PNG use the browser's image decoder. The hosted app also loads a HEIC decoder on demand for browsers without native HEIC support. The reader limits the long edge to 2,048 pixels on iPhone and iPad and 2,400 elsewhere.
 
-- **On this device** is the default. Recognition runs in a separate browser worker. The first scan downloads about 185 MB of model and runtime files. Models are cached when available. The photo stays on the device.
+On iPhone, tap **Take a photo** and then **Use Photo**. Check the preview and use **Rotate photo** if needed. Choose **Scan on server** to avoid loading the recognition models on the phone or **Scan on this device** to keep the photo local. This preview also appears on iPad. Either scan opens the lesson when recognition succeeds. Tap **Play** to watch and hear it.
+
+- **On this device** is the default outside the iPhone and iPad preview. Recognition runs in a separate browser worker. The first scan downloads about 185 MB of model and runtime files. Models are cached when available. The photo stays on the device.
 - **Scan on server** skips that download. Turn it on for a single picture or choose **Scan on server instead** from an active or failed local scan. The browser sends a grayscale copy of the selected page or crop to this server without the filename or camera metadata. The image may still contain visible handwriting. The reader processes it in memory, returns MusicXML and exits. It doesn't save the photo or send it to OpenAI. The player uses the same editable notes and animation for both paths.
-- If the page is hard to read, use **Crop out other exercises** and rescan a single student line. A server retry for the same page or crop uses the server again. New photos default to the device.
+- If the page is hard to read, use **Crop out other exercises** and rescan a single student line. A server retry for the same page or crop uses the server again. New photos require a new choice before any server upload.
 
 The optional server reader needs the Node app, the model files and onnxruntime-node. Set `PIANO_SERVER_SCAN=off` to disable it. `POST /api/scan` accepts one bounded raster at a time, optionally gzip compressed, and stops the worker on disconnect or after 90 seconds. Keep request body logging disabled in any reverse proxy. A static host supports the browser reader only. The optional spoken prompts use the browser's speech service.
 
@@ -56,6 +58,7 @@ LC3+E4 ~LC3+F4 G4:2 | C4+E4+G4:2 -:2
 - `npm run check` verifies formatting, runs Node tests and bundles the web app. Use `npm run format` to format source.
 - Run `npx playwright install chromium` once or point CHROMIUM_PATH at a local Chromium executable. With the full reader running on port 3000, `npm run e2e` uploads the original Dancing Kites test image, compares the transcription with expected notes and exercises the mobile player, including its audio signal, mute control and tutor practice. The camera tests also exercise HEIC decoding, a blocked model download, explicit server scan opt-in and recovery on the same photo. Tests simulate OpenAI responses and never require a key.
 - `src/tutor/` builds the music context, on-device advice, tutor panel and practice excerpts. `server/tutor.js` validates requests and `server/openai.js` handles the OpenAI APIs.
+- With a local server running on port 3000, use `npx playwright install webkit` and `npm run e2e:iphone` to check native file input, rotation, consent, both recognition paths and playback. The WebKit iPhone profile simulates file selection and cannot test physical iOS camera permissions.
 - `src/photo-flow.js` manages scan attempts, `src/photo.js` decodes images and `server/scan.js` launches the optional CPU reader in `server/read-page.js`.
 - `src/recognizer.js` calls the unmodified homr-ts worker. `src/musicxml.js` combines timed voices and `src/notation.js` validates editable steps and assigns fingers.
 - `src/render-audio.js` mixes sampled piano notes into a passage. `src/audio.js` plays it and sends media timestamps to `src/main.js`. Both sample and photo lessons use `src/motion.js` and `src/piano.js` to animate the hands and keys. `src/crop.js` and `src/scanner.js` handle cropping and the limited offline fallback.

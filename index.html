@@ -21,14 +21,6 @@
       </button>
       <button class="link" id="home" hidden>← Home</button>
     </header>
-    <input type="file" accept="image/*" id="file" hidden />
-    <input
-      type="file"
-      accept="image/*"
-      capture="environment"
-      id="camera"
-      hidden
-    />
     <main>
       <section id="welcome">
         <img class="mascot" alt="" src="src/pebble.svg" />
@@ -249,10 +241,25 @@
         Fit one exercise in the photo. Keep the page flat and include the
         symbols at the start of each line.
       </p>
-      <button class="primary big" id="capture">
+      <label class="primary big photoPick" id="capture">
         <span data-i="camera"></span>Take a photo
-      </button>
-      <button id="choose"><span data-i="upload"></span>Choose a photo</button>
+        <input
+          type="file"
+          accept="image/*"
+          capture="environment"
+          id="camera"
+          aria-label="Take a photo"
+        />
+      </label>
+      <label class="photoPick" id="choose"
+        ><span data-i="upload"></span>Choose a photo
+        <input
+          type="file"
+          accept="image/*"
+          id="file"
+          aria-label="Choose a photo"
+        />
+      </label>
       <label id="serverChoice" hidden
         ><input
           id="serverMode"
@@ -271,6 +278,20 @@
       <progress id="meter" max="1" value="0" hidden></progress>
       <div class="photoFrame">
         <img id="preview" alt="Your selected lesson" hidden />
+      </div>
+      <div id="scanOptions" hidden>
+        <button id="rotatePage" class="link">↻ Rotate photo</button>
+        <div id="fastOption" hidden>
+          <button class="primary" id="fastScan" aria-describedby="fastNotice">
+            Scan on server
+          </button>
+          <small id="fastNotice"
+            >Sends a grayscale copy to PianoPebble for this scan only. No photo
+            is saved or sent to OpenAI.</small
+          >
+        </div>
+        <button id="phoneScan">Scan on this device</button>
+        <small>The first on-device scan downloads about 185 MB.</small>
       </div>
       <div id="crop" hidden>
         <details>
@@ -313,8 +334,14 @@
       </div>
       <div class="row" id="editorActions">
         <button id="retry" class="primary" hidden>Retry scan</button>
-        <button id="replace">Choose photo</button
-        ><button id="save" class="primary">Start lesson</button>
+        <label id="replace" class="photoPick"
+          >Choose photo<input
+            id="replacement"
+            type="file"
+            accept="image/*"
+            aria-label="Choose another photo"
+        /></label>
+        <button id="save" class="primary">Start lesson</button>
       </div>
     </dialog>
     <dialog id="explain" aria-labelledby="helpTitle">
