@@ -18,6 +18,7 @@ const serverNotice =
 export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
   let current,
     canvas,
+    crop,
     usingServer = false,
     serverAvailable = false;
   const modal = $("modal");
@@ -66,14 +67,13 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
     $("fastOption").hidden = !serverAvailable;
     $("phoneScan").classList.toggle("primary", !serverAvailable);
   }
-  function scanPreview(server) {
+  function scanPreview(server, source = canvas) {
     try {
-      const selection = cropPhoto(canvas);
-      if (selection !== canvas) {
-        const preview = selection.toDataURL("image/jpeg", 0.94);
-        canvas = selection;
-        setPhoto(preview);
-      }
+      // Keep the upright page in the existing preview. Only its selected
+      // pixels go to the reader. Map detections back to that full page.
+      const selection = cropPhoto(source);
+      canvas = selection.canvas;
+      crop = { offset: selection.offset, height: selection.height };
       load(null, server);
     } catch {
       $("error").textContent = "Couldn’t crop the page. Try a larger section.";
@@ -102,6 +102,7 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
   function clearPhoto() {
     stop();
     if (canvas) canvas.width = canvas.height = 1;
+    crop = null;
     canvas = null;
     usingServer = false;
     busy(false);
@@ -134,6 +135,7 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
     const { signal } = current;
     usingServer = onServer;
     if (file) {
+      crop = null;
       canvas = null;
       setPhoto("");
     }
@@ -199,7 +201,8 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
           ...result,
           page: {
             width: canvas.width,
-            height: canvas.height,
+            height: crop?.height ?? canvas.height,
+            offset: crop?.offset ?? 0,
             locations: result.locations,
           },
         });
@@ -225,14 +228,8 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
   }
   $("retry").onclick = () => load(null, usingServer);
   $("switchScan").onclick = () => load(null, !usingServer);
-  $("rescan").onclick = async () => {
-    try {
-      const blob = await png(cropPhoto($("preview")));
-      if (modal.open && !current) load(blob, usingServer);
-    } catch {
-      $("error").textContent =
-        "Couldn't crop this photo. Try choosing it again.";
-    }
+  $("rescan").onclick = () => {
+    if (modal.open && !current) scanPreview(usingServer, $("preview"));
   };
   return { importPhoto: (file) => load(file), clearPhoto };
 }

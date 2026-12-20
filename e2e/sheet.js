@@ -53,15 +53,36 @@ try {
   await page.setViewportSize({ width: 844, height: 390 });
   await page.waitForFunction(
     () =>
-      document.querySelector("#worksheet").getBoundingClientRect().right <=
-      document.querySelector("#piano").getBoundingClientRect().left + 1,
+      document.querySelector("#worksheet").getBoundingClientRect().bottom <=
+      document.querySelector("#piano").getBoundingClientRect().top + 1,
   );
   assert.ok((await page.locator("#sheetPage").boundingBox()).height > 100);
+  const viewBox = await page.getAttribute("#sheetPage", "viewBox");
+  assert.equal(await page.locator(".beatColumn").count(), 5);
   assert.equal(await page.inputValue("#seek"), "1");
+  const checkKeyboard = async () => {
+    await page.waitForFunction(() => {
+      const rect = (id) => document.getElementById(id).getBoundingClientRect();
+      const keys = rect("pianoCase");
+      return (
+        keys.width > innerWidth * 0.9 &&
+        rect("worksheet").bottom <= keys.top &&
+        keys.bottom <= innerHeight + 1
+      );
+    });
+  };
+  await checkKeyboard();
+  await page.setViewportSize({ width: 812, height: 282 });
+  await checkKeyboard();
   await tap("#next");
   assert.equal(await label(), "Rest · 1 beat");
   await tap("#next");
   assert.equal(await page.textContent("#measureLabel"), "Measure 2 · Beat 1");
+  assert.equal(await page.getAttribute("#sheetPage", "viewBox"), viewBox);
+  assert.equal(
+    await page.getAttribute(".staffMeasure.current", "data-from"),
+    "3",
+  );
   await tap("#next");
   assert.equal(
     await page.locator("#sheetDrawing [data-hand].current").count(),

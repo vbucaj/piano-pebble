@@ -64,7 +64,31 @@ function note(n, x, top, b, up, stem) {
   return html;
 }
 
-// Render a compact excerpt from the same pitched events as the player.
+// Give the entire exercise a fixed layout. Break lines at measure boundaries.
+export function staffPage(song) {
+  const starts = song.flatMap((e, i) =>
+    i === 0 || song[i - 1].bar !== e.bar ? [i] : [],
+  );
+  const perLine = starts.length === 4 ? 2 : 4;
+  const lines = [];
+  let width = 0,
+    height = 0;
+  for (let i = 0; i < starts.length; i += perLine) {
+    const row = staffMarkup(
+      song,
+      starts[i],
+      starts[i + perLine] ?? song.length,
+    );
+    const [, min, w, h] = row.viewBox.split(" ").map(Number);
+    width = Math.max(width, w);
+    lines.push(
+      `<g transform="translate(0 ${height - min + 12})">${row.html}</g>`,
+    );
+    height += h + 16;
+  }
+  return { viewBox: `0 0 ${width} ${height}`, html: lines.join("") };
+}
+
 // A sustained key gets one head at its attack, even as the other hand moves.
 export function staffMarkup(song, first, end) {
   const excerpt = song.slice(first, end);
@@ -88,6 +112,14 @@ export function staffMarkup(song, first, end) {
     heads = "";
   for (let i = first; i < end; i++) {
     const event = song[i];
+    if (i === first || event.bar !== song[i - 1].bar) {
+      const edge = x(i) - step / 2;
+      if (i !== first) base += line(edge, 24, edge, low + 40, 1.5);
+      let last = i;
+      while (last + 1 < end && song[last + 1].bar === event.bar) last++;
+      targets += `<rect class="staffMeasure" data-from="${i}" data-through="${last}" x="${edge}" y="${min}" width="${(last - i + 1) * step}" height="${max - min}" rx="6" pointer-events="none"/>`;
+      base += `<text x="${edge + 2}" y="${min - 1}" font-size="15" font-weight="bold" fill="#62567e">${event.bar}</text>`;
+    }
     targets += `<rect class="beatColumn" data-jump="${i}" x="${x(i) - step / 2}" y="${min + 2}" width="${step}" height="${max - min - 4}" rx="9"/>`;
     if (!event.keys.length)
       heads += `<g data-from="${i}" data-through="${i}" fill="currentColor">${rest(x(i), 24, event.b)}</g>`;

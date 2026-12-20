@@ -4,9 +4,9 @@ Turn a photo of printed piano music into guided practice. Select **Add a photo**
 
 ## Follow the worksheet
 
-Tap **Sheet** above the keys, then **Play**. The music sits above the piano in portrait or beside it in full-screen landscape. Follow the measure and beat, match each highlighted note to its key, or tap a note to hear that step again. For example, a filled quarter note on middle C lasts one beat. A hollow half note with a stem on the same line lasts two. The bar under the notes fills as you hold the key.
+Tap **Sheet** above the keys, then **Play**. The whole worksheet stays above the piano, even when you turn your phone sideways in full screen. The keyboard spans the width of the display. Follow the measure and beat, match each highlighted note to its key, or tap a note to hear that step again. For example, a filled quarter note on middle C lasts one beat. A hollow half note with a stem on the same line lasts two. The bar under the notes fills as you hold the key.
 
-When the scanner can match the notes to the photo, colored rings follow the printed music. **Show staff** switches to a simplified version drawn from the playable notes. If there is no reliable match or you change the transcription, the app starts with that staff. You can still select **Show photo** for reference while the photo is available. Crop to the student part for best results. Photos are never added to saved lessons, so reopening a saved scan uses the staff.
+When the scanner matches the music to the photo, a yellow band shows the current line, an outline marks the measure and a purple pointer moves from note to note. Teal and purple rings match the hands on the piano. Cropping a scan keeps the complete upright photo visible on your device while only the selection goes to the reader. **Show staff** switches to a simplified version drawn from the playable notes. If there is no reliable match or you change the transcription, the full photo stays available for reference without a pointer. Tap **Show staff** to follow the playable notes instead. Crop to the student part for best results. Photos are never added to saved lessons, so reopening a saved scan uses the staff.
 
 ## Full-screen piano
 

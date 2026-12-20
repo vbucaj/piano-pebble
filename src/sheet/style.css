@@ -55,7 +55,7 @@
 #sheetPage {
   display: block;
   width: 100%;
-  height: clamp(130px, 21svh, 196px);
+  height: clamp(170px, 29svh, 320px);
   min-height: 0;
   overflow: hidden;
   color: #312a47;
@@ -65,8 +65,36 @@
   cursor: pointer;
   fill: transparent;
 }
+#lineLabel:not(:empty) {
+  display: inline-block;
+  background: #eee9ff;
+  color: #4f30af;
+  font-weight: 900;
+  padding: 4px 8px;
+  border-radius: 8px;
+  margin-right: 6px;
+}
+#sheetDrawing .measureGuide:not(.current),
+#sheetDrawing .playhead:not(.current) {
+  display: none;
+}
+#sheetDrawing .playhead {
+  fill: #5422d1;
+}
+#sheetDrawing .playhead path:first-child {
+  stroke: #612cde;
+  stroke-opacity: 0.62;
+}
+#sheetDrawing .staffMeasure {
+  fill: transparent;
+}
+#sheetDrawing .staffMeasure.current {
+  fill: #fff1b8;
+}
 #sheetDrawing .beatColumn.current {
-  fill: #eee8ff;
+  fill: #d8ceff;
+  stroke: #6336d2;
+  stroke-width: 2;
 }
 #sheetDrawing [data-hand="right"] {
   --ink: #623bd3;
@@ -81,6 +109,8 @@
   fill: var(--ink);
   fill-opacity: 0.22;
   stroke: var(--ink);
+  vector-effect: non-scaling-stroke;
+  stroke-width: 2px;
 }
 #mapNote {
   color: #625a72;
@@ -133,7 +163,7 @@
 }
 @media (orientation: portrait) {
   .pianoMode #player.withSheet {
-    grid-template-rows: minmax(44px, 1fr) auto minmax(0, auto) auto auto 1fr;
+    grid-template-rows: 44px auto minmax(0, 1fr) minmax(0, auto) auto;
     row-gap: 4px;
   }
   .pianoMode .withSheet #rotateHint {
@@ -147,6 +177,12 @@
   }
   .pianoMode #worksheet {
     align-self: stretch;
+  }
+  .pianoMode #sheetPage {
+    flex: 1;
+  }
+  .pianoMode #player.withSheet #piano {
+    max-height: 30dvh;
   }
 }
 @media (orientation: landscape) {
@@ -163,22 +199,63 @@
   .pianoMode #expand {
     grid-area: 1/5;
   }
+  .pianoMode #player.withSheet {
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr);
+  }
   .pianoMode #player.withSheet #piano {
-    width: 56%;
+    grid-area: 3/1/4/-1;
+    width: 100%;
     height: 100%;
-    justify-self: end;
-    align-self: center;
+    align-self: start;
   }
   .pianoMode #worksheet {
     grid-area: 2/1/3/-1;
     align-self: stretch;
-    justify-self: start;
-    width: 43%;
-    margin: 8px 0 8px 6px;
-    max-height: 490px;
+    margin: 4px 0 0;
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(112px, 18%) minmax(0, 1fr) minmax(112px, 18%);
+    grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+    padding: 5px 8px;
   }
   .pianoMode #sheetPage {
-    flex: 1;
+    grid-area: 1/2/4/3;
+    height: 100%;
+    min-width: 0;
+  }
+  .pianoMode #worksheet .row {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+  }
+  .pianoMode #worksheet .row:first-child {
+    grid-area: 1/1/4/2;
+  }
+  .pianoMode #worksheet .row:has(#pitchLabel) {
+    grid-area: 1/3/3/4;
+    align-self: end;
+  }
+  .pianoMode #worksheet #mapNote {
+    grid-area: 3/3;
+    font-size: 11px;
+    line-height: 1.1;
+  }
+  .pianoMode #worksheet #holdTrack {
+    grid-area: 3/3;
+    margin: 5px 8%;
+    align-self: start;
+  }
+  .pianoMode #worksheet:has(#mapNote:not([hidden])) #holdTrack {
+    display: none;
+  }
+  .pianoMode #lineLabel:not(:empty) {
+    margin: 0 0 6px;
+  }
+  .pianoMode #measureLabel {
+    display: block;
+  }
+  .pianoMode #durationLabel {
+    text-align: center;
   }
   .pianoMode .quiet #sheetToggle:not(:focus-visible) {
     opacity: 0;
@@ -214,5 +291,116 @@
   }
   .pianoMode #worksheet {
     margin-left: 0;
+  }
+}
+
+/* Use the margins of the music stand for transport and fingering.
+   The middle column is reserved for the entire page at every step. */
+@media (orientation: landscape) and (min-height: 255px) and (min-width: 540px) {
+  @supports (grid-template-rows: subgrid) {
+    .pianoMode #player.withSheet {
+      --margin: max(154px, 25%);
+      grid-template-columns: var(--margin) minmax(0, 1fr) var(--margin);
+      grid-template-rows: 48px minmax(0, 1fr) 44px minmax(0, 46%);
+    }
+    .pianoMode #player.withSheet #worksheet {
+      grid-area: 1/1/4/-1;
+      grid-template-columns: subgrid;
+      grid-template-rows: subgrid;
+      margin: 0;
+      padding: 0;
+      gap: 0;
+    }
+    .pianoMode #player.withSheet #sheetPage {
+      padding: 3px 0;
+    }
+    .pianoMode #player.withSheet #piano {
+      grid-area: 4/1/5/-1;
+    }
+    .pianoMode
+      #player.withSheet
+      :is(.transport, #sheetToggle, #sound, #expand, #nowPlaying) {
+      z-index: 1;
+    }
+    .pianoMode #player.withSheet .transport {
+      justify-self: center;
+    }
+    .pianoMode #player.withSheet :is(#sheetToggle, #sound, #expand) {
+      grid-area: 1/3;
+      justify-self: center;
+    }
+    .pianoMode #player.withSheet #sheetToggle {
+      transform: translateX(-50px);
+      font-size: 0;
+      gap: 0;
+      width: 44px;
+    }
+    .pianoMode #player.withSheet #expand {
+      transform: translateX(50px);
+    }
+    @media (min-width: 810px) {
+      .pianoMode #player.withSheet #sheetToggle {
+        font-size: 15px;
+        gap: 6px;
+        width: 90px;
+      }
+      .pianoMode #player.withSheet #sound {
+        transform: translateX(23px);
+      }
+      .pianoMode #player.withSheet #expand {
+        transform: translateX(73px);
+      }
+    }
+    .pianoMode #player.withSheet #nowPlaying {
+      grid-area: 2/3;
+      gap: 4px;
+    }
+    .pianoMode #player.withSheet #worksheet .row:first-child {
+      grid-area: 2/1/4/2;
+    }
+    .pianoMode #player.withSheet #worksheet #pitchLabel {
+      display: none;
+    }
+    .pianoMode #player.withSheet #worksheet .row:has(#pitchLabel) {
+      grid-area: 3/3;
+      align-self: start;
+    }
+    .pianoMode #player.withSheet #holdTrack {
+      align-self: end;
+      margin: 0 10% 8px;
+    }
+    .pianoMode #player.withSheet #mapNote {
+      grid-area: 3/1;
+      align-self: center;
+    }
+    .pianoMode
+      #player.withSheet
+      #worksheet:has(#mapNote:not([hidden]))
+      .row:first-child {
+      grid-area: 2/1;
+    }
+    .pianoMode
+      #player.withSheet
+      #worksheet:has(#mapNote:not([hidden]))
+      #holdTrack {
+      display: block;
+    }
+    .pianoMode #player.withSheet .noteTag {
+      font-size: 14px;
+      padding: 4px 8px;
+      gap: 4px;
+    }
+    .pianoMode #player.withSheet .noteTag span {
+      display: none;
+    }
+    .pianoMode #player.withSheet .chord .noteTag {
+      font-size: 12px;
+      padding: 3px 5px;
+    }
+    .pianoMode
+      #player.withSheet
+      button:not(.primary):not(.link):not([aria-pressed="true"]) {
+      background: #f4f1ff;
+    }
   }
 }

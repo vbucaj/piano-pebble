@@ -25,12 +25,12 @@ $("bottomCut").oninput = () => {
   update();
 };
 export function cropPhoto(im) {
-  if ($("rescan").disabled) return im;
+  if ($("rescan").disabled) return { canvas: im, offset: 0, height: im.height };
   const canvas = document.createElement("canvas");
   const height = im.naturalHeight || im.height;
   const start = Math.round((height * +$("topCut").value) / 100);
   canvas.width = im.naturalWidth || im.width;
   canvas.height = Math.round((height * +$("bottomCut").value) / 100) - start;
   canvas.getContext("2d").drawImage(im, 0, -start);
-  return canvas;
+  return { canvas, offset: start, height };
 }
