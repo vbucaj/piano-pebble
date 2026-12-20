@@ -57,7 +57,6 @@ try {
       document.querySelector("#piano").getBoundingClientRect().top + 1,
   );
   assert.ok((await page.locator("#sheetPage").boundingBox()).height > 100);
-  const viewBox = await page.getAttribute("#sheetPage", "viewBox");
   assert.equal(await page.locator(".beatColumn").count(), 5);
   assert.equal(await page.inputValue("#seek"), "1");
   const checkKeyboard = async () => {
@@ -74,8 +73,10 @@ try {
   await checkKeyboard();
   await page.setViewportSize({ width: 812, height: 282 });
   await checkKeyboard();
+  const keyboardHeight = (await piano.boundingBox()).height;
   await tap("#next");
   assert.equal(await label(), "Rest · 1 beat");
+  const viewBox = await page.getAttribute("#sheetPage", "viewBox");
   await tap("#next");
   assert.equal(await page.textContent("#measureLabel"), "Measure 2 · Beat 1");
   assert.equal(await page.getAttribute("#sheetPage", "viewBox"), viewBox);
@@ -93,6 +94,47 @@ try {
   assert.ok(await panel.isHidden());
   assert.equal(await page.inputValue("#seek"), "4");
   await tap("#expand");
+  // A long two-handed score should fill the available width while the
+  // keyboard keeps the same height as a short lesson.
+  await tap("#settings summary");
+  await page.selectOption("#library", "4");
+  await tap("#sheetToggle");
+  await tap("#expand");
+  await checkKeyboard();
+  await page.waitForFunction(
+    () => document.querySelectorAll(".staffLine").length === 2,
+  );
+  assert.equal(await page.locator(".staffMeasure").count(), 16);
+  assert.equal(await page.locator(".beatColumn").count(), 44);
+  const drawn = await page.locator("#sheetDrawing").boundingBox();
+  const available = await page.locator("#sheetPage").boundingBox();
+  assert.ok(drawn.width > available.width * 0.94 && drawn.width > 450);
+  assert.equal((await piano.boundingBox()).height, keyboardHeight);
+  await tap('.beatColumn[data-jump="22"]');
+  assert.equal(await page.textContent("#measureLabel"), "Measure 9 · Beat 1");
+  await tap("#play");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.waitForFunction(
+    () => document.querySelectorAll(".staffLine").length === 4,
+  );
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.waitForFunction(
+    () => document.querySelectorAll(".staffLine").length === 2,
+  );
+  await checkKeyboard();
+  await page.waitForFunction(() => +document.querySelector("#seek").value > 22);
+  assert.ok(
+    await page.evaluate(
+      () =>
+        document.querySelector(".beatColumn.current").dataset.jump ===
+        document.querySelector("#seek").value,
+    ),
+  );
+  assert.ok(
+    (await page.locator("#sheetDrawing ellipse").first().boundingBox()).width >
+      7,
+  );
+  assert.ok((await page.locator("#pianoCase").boundingBox()).height > 155);
   assert.deepEqual(errors, []);
   console.log(
     "Sheet controls, note timing, tap to play, rotation, rests and sustained notes passed.",

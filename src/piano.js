@@ -10,6 +10,7 @@ const purple = "#6542d8",
   teal = "#007d74";
 export function clearPiano() {
   layout?.disconnect();
+  layout = null;
   hands = [];
   faces?.clear();
   pressed.clear();
@@ -98,7 +99,13 @@ export function piano(song, octaves, range = song) {
     }
   }
   layout?.disconnect();
-  layout = new ResizeObserver(fitKeyboard);
+  // Changing the viewBox inside a resize callback can resize the SVG
+  // again in WebKit. Ignore callbacks from a previous lesson.
+  layout = new ResizeObserver((_, observer) =>
+    requestAnimationFrame(() => {
+      if (layout === observer) fitKeyboard();
+    }),
+  );
   layout.observe(svg);
   fitKeyboard();
   for (const hand of hands) {

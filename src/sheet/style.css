@@ -303,6 +303,15 @@
       grid-template-columns: var(--margin) minmax(0, 1fr) var(--margin);
       grid-template-rows: 48px minmax(0, 1fr) 44px minmax(0, 46%);
     }
+    .pianoMode #player.withSheet:has(.staffView) {
+      --margin: clamp(154px, 15vw, 196px);
+    }
+    .pianoMode #player.withSheet #worksheet.staffView #sheetPage {
+      padding: 0;
+    }
+    .staffView .staffLine text {
+      font-weight: 900;
+    }
     .pianoMode #player.withSheet #worksheet {
       grid-area: 1/1/4/-1;
       grid-template-columns: subgrid;
@@ -349,6 +358,19 @@
       }
       .pianoMode #player.withSheet #expand {
         transform: translateX(73px);
+      }
+    }
+    @media (max-width: 1280px) {
+      .pianoMode #player.withSheet:has(.staffView) #sheetToggle {
+        font-size: 0;
+        gap: 0;
+        width: 44px;
+      }
+      .pianoMode #player.withSheet:has(.staffView) #sound {
+        transform: none;
+      }
+      .pianoMode #player.withSheet:has(.staffView) #expand {
+        transform: translateX(50px);
       }
     }
     .pianoMode #player.withSheet #nowPlaying {

@@ -14,6 +14,7 @@ export function setupSheet(jump) {
     photo,
     usePhoto,
     highlights,
+    aspect,
     active = [],
     fraction = 0;
   function tick(value) {
@@ -21,8 +22,32 @@ export function setupSheet(jump) {
     if (!panel.hidden)
       $("holdFill").style.transform = "scaleX(" + fraction + ")";
   }
+  function staffAspect() {
+    return document.documentElement.classList.contains("pianoMode") &&
+      matchMedia("(orientation: landscape)").matches &&
+      page.clientHeight
+      ? page.clientWidth / page.clientHeight
+      : 0;
+  }
+  // Reflow on rotation or browser toolbar changes without restarting audio.
+  function reflow() {
+    if (
+      panel.hidden ||
+      usePhoto ||
+      !song ||
+      pos == null ||
+      aspect === staffAspect()
+    )
+      return;
+    highlights = null;
+    follow(pos);
+  }
+  // WebKit can deliver another resize when the SVG viewBox changes.
+  new ResizeObserver(() => requestAnimationFrame(reflow)).observe(page);
   function draw() {
-    const view = usePhoto ? photoMarkup(song, photo) : staffPage(song);
+    panel.classList.toggle("staffView", !usePhoto);
+    aspect = usePhoto ? 0 : staffAspect();
+    const view = usePhoto ? photoMarkup(song, photo) : staffPage(song, aspect);
     image.style.display = usePhoto ? "" : "none";
     page.setAttribute("viewBox", view.viewBox);
     drawing.innerHTML = view.html;

@@ -19,10 +19,10 @@ export function rhythmName(b) {
 function line(x, y, toX, toY, width = 1) {
   return `<path d="M${x} ${y}L${toX} ${toY}" stroke="currentColor" stroke-width="${width}" />`;
 }
-function staff(left, y, width) {
+function staff(left, y, width, wide) {
   let html = "";
   for (let i = 0; i < 5; i++)
-    html += line(4, y + i * 10, width - 4, y + i * 10, 0.85);
+    html += line(4, y + i * 10, width - 4, y + i * 10, wide ? 1.15 : 0.85);
   // The treble clef curls around the second line. The bass dots flank F.
   const clef = left
     ? '<path d="M10 36Q37 19 28 6Q21 0 16 10C27 6 22 21 15 16Q7 3 23 4C44 4 36 28 10 36"/><circle cx="37" cy="5" r="1.8"/><circle cx="37" cy="15" r="1.8"/>'
@@ -64,48 +64,84 @@ function note(n, x, top, b, up, stem) {
   return html;
 }
 
-// Give the entire exercise a fixed layout. Break lines at measure boundaries.
-export function staffPage(song) {
+// Measure a system without drawing it. A narrow screen needs fewer bars
+// per line. A wide one can trade spare horizontal space for taller notes.
+function systemLayout(song, first, end, wide) {
+  const keys = song.slice(first, end).flatMap((e) => e.keys);
+  const treble = keys.some((k) => !k.left) || !keys.length;
+  const bass = keys.some((k) => k.left);
+  const tops = { false: 24, true: treble ? (wide ? 98 : 106) : 24 };
+  const low = bass ? tops.true : tops.false;
+  const y = (k) => tops[k.left] + 45 - staffPosition(k.m, k.left) * 5;
+  const min = Math.min(wide ? 6 : 0, ...keys.map((k) => y(k) - 35));
+  const max = Math.max(low + (wide ? 53 : 61), ...keys.map((k) => y(k) + 35));
+  // Reserve room for accidentals and adjacent chord heads.
+  const spacing = wide
+    ? keys.some((k) => noteName(k.m).length === 3)
+      ? 42
+      : 32
+    : 50;
+  const width = Math.max(245, 56 + (end - first) * spacing);
+  return { first, end, treble, bass, tops, low, y, min, max, width, wide };
+}
+
+export function staffPage(song, aspect = 0) {
   const starts = song.flatMap((e, i) =>
     i === 0 || song[i - 1].bar !== e.bar ? [i] : [],
   );
-  const perLine = starts.length === 4 ? 2 : 4;
-  const lines = [];
-  let width = 0,
-    height = 0;
-  for (let i = 0; i < starts.length; i += perLine) {
-    const row = staffMarkup(
-      song,
-      starts[i],
-      starts[i + perLine] ?? song.length,
-    );
-    const [, min, w, h] = row.viewBox.split(" ").map(Number);
-    width = Math.max(width, w);
-    lines.push(
-      `<g transform="translate(0 ${height - min + 12})">${row.html}</g>`,
-    );
-    height += h + 16;
+  const standard = starts.length === 4 ? 2 : 4;
+  // Choose the largest uniform scale that fits every measure. Keep the
+  // result independent of the playhead so the staff never jumps on a beat.
+  let best;
+  for (const count of aspect ? [2, 3, 4, 6, 8, 10, 12, 16] : [standard]) {
+    const rows = [];
+    let width = 0,
+      height = 0;
+    for (let i = 0; i < starts.length; i += count) {
+      const row = systemLayout(
+        song,
+        starts[i],
+        starts[i + count] ?? song.length,
+        !!aspect,
+      );
+      width = Math.max(width, row.width);
+      height += row.max - row.min + 16;
+      rows.push(row);
+    }
+    const scale = Math.min(aspect / width, 1 / height);
+    if (!best || scale > best.scale) best = { rows, width, height, scale };
+    if (count >= starts.length) break;
   }
+  const { rows, height } = best;
+  const available = Math.max(best.width, aspect * height);
+  let width = 0;
+  let top = 0;
+  const lines = rows.map((row) => {
+    // Add space between beats, keeping clefs and noteheads proportional.
+    if (aspect)
+      row.width = Math.min(
+        available,
+        Math.max(row.width, 56 + (row.end - row.first) * 74),
+      );
+    width = Math.max(width, row.width);
+    const html = renderSystem(song, row);
+    const offset = top - row.min + (aspect ? 14 : 12);
+    top += row.max - row.min + 16;
+    return `<g class="staffLine" transform="translate(0 ${offset})">${html}</g>`;
+  });
   return { viewBox: `0 0 ${width} ${height}`, html: lines.join("") };
 }
 
 // A sustained key gets one head at its attack, even as the other hand moves.
-export function staffMarkup(song, first, end) {
-  const excerpt = song.slice(first, end);
-  const keys = excerpt.flatMap((e) => e.keys);
-  const treble = keys.some((k) => !k.left) || !keys.length;
-  const bass = keys.some((k) => k.left);
-  const tops = { false: 24, true: treble ? 106 : 24 };
-  const low = bass ? tops.true : tops.false;
-  const y = (k) => tops[k.left] + 45 - staffPosition(k.m, k.left) * 5;
-  const min = Math.min(0, ...keys.map((k) => y(k) - 35));
-  const max = Math.max(low + 61, ...keys.map((k) => y(k) + 35));
-  const width = Math.max(245, 56 + excerpt.length * 50);
-  const step = (width - 54) / excerpt.length;
+function renderSystem(
+  song,
+  { first, end, treble, bass, tops, low, y, min, max, width, wide },
+) {
+  const step = (width - 54) / (end - first);
   const x = (i) => 48 + (i - first + 0.5) * step;
   let base =
-    (treble ? staff(false, 24, width) : "") +
-    (bass ? staff(true, tops.true, width) : "");
+    (treble ? staff(false, 24, width, wide) : "") +
+    (bass ? staff(true, tops.true, width, wide) : "");
   base +=
     line(4, 24, 4, low + 40, 1.6) + line(width - 4, 24, width - 4, low + 40, 2);
   let targets = "",
@@ -155,8 +191,5 @@ export function staffMarkup(song, first, end) {
       }
     }
   }
-  return {
-    viewBox: `0 ${min} ${width} ${max - min}`,
-    html: `${targets}<g pointer-events="none">${base}${heads}</g>`,
-  };
+  return `${targets}<g pointer-events="none">${base}${heads}</g>`;
 }
