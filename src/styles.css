@@ -1262,3 +1262,289 @@ header nav {
   font-size: 14px;
   margin-top: 4px;
 }
+
+/* The same keyboard stays mounted when entering or leaving full screen. */
+#rotateHint,
+#nowPlaying {
+  display: none;
+}
+.stage > .row {
+  padding: 8px 14px 0 20px;
+  gap: 8px;
+}
+#volumeCue {
+  margin-left: auto;
+  text-align: right;
+}
+#expand {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  flex: none;
+  color: #5537bf;
+  background: #ffffffb8;
+  border-radius: 14px;
+}
+#expand svg {
+  width: 24px;
+  height: 24px;
+}
+@media (max-width: 590px) {
+  .stage > .row {
+    padding: 6px 8px 0 14px;
+  }
+  .caption {
+    flex-shrink: 0;
+  }
+}
+.pianoMode,
+.pianoMode body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.pianoMode #player {
+  --left-key: #00786e;
+  --right-key: #603ad8;
+  position: fixed;
+  z-index: 10;
+  inset: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  padding: max(4px, env(safe-area-inset-top))
+    max(6px, env(safe-area-inset-right)) max(0px, env(safe-area-inset-bottom))
+    max(6px, env(safe-area-inset-left));
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  background: #ebe6ff;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 1fr auto auto auto 1fr;
+  align-items: center;
+  justify-items: center;
+  touch-action: manipulation;
+}
+.pianoMode .stage,
+.pianoMode .stage > .row {
+  display: contents;
+}
+.pianoMode .caption,
+.pianoMode #volumeCue {
+  display: none;
+}
+.pianoMode #expand {
+  grid-area: 1/1;
+  justify-self: end;
+  align-self: start;
+}
+.pianoMode #nowPlaying {
+  grid-area: 2/1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  color: #493c72;
+  font-size: 17px;
+  text-align: center;
+  font-weight: 850;
+  max-width: 100%;
+  line-height: 1.15;
+}
+.noteTag {
+  --key-color: #443666;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--key-color);
+  color: white;
+  border-radius: 24px;
+  padding: 6px 12px;
+  font-weight: 800;
+  font-size: 15px;
+}
+.noteTag b {
+  font-weight: 950;
+  font-size: 1.6em;
+}
+.noteTag strong {
+  color: var(--key-color);
+  background: white;
+  width: 1.55em;
+  height: 1.55em;
+  font-weight: 950;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.noteTag.held {
+  box-shadow: inset 0 0 0 3px #ffffff65;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .noteTag:not(.held) {
+    animation: strike 0.17s ease-out;
+  }
+  @keyframes strike {
+    from {
+      transform: scale(0.91);
+    }
+    to {
+      transform: scale(1);
+    }
+  }
+}
+.chord .noteTag,
+.dense .noteTag {
+  gap: 5px;
+  font-size: 13px;
+  padding: 4px 8px;
+}
+.chord .noteTag span,
+.dense .noteTag span {
+  display: none;
+}
+.dense .noteTag b {
+  font-size: 1.15em;
+}
+.pianoMode #piano {
+  grid-area: 3/1;
+  width: 100%;
+  min-height: 0;
+}
+.pianoMode #rotateHint {
+  display: block;
+  grid-area: 1/1;
+  align-self: end;
+  margin: 0 0 20px;
+  max-width: 70%;
+  text-align: center;
+  color: #62567e;
+  font-weight: 700;
+  text-wrap: balance;
+}
+.pianoMode .controls {
+  grid-area: 4/1;
+  width: 100%;
+}
+.pianoMode [data-hand="right"] {
+  --key-color: var(--right-key);
+}
+.pianoMode [data-hand="left"] {
+  --key-color: var(--left-key);
+}
+.pianoMode #player:not(.auditioning) .key[data-hand] .face,
+.pianoMode .key.audition .face {
+  fill: var(--key-color, #443666);
+  stroke: white;
+  stroke-width: 1.8;
+}
+.key.accidental text {
+  display: none;
+}
+.key.accidental {
+  --letter: 13px;
+}
+.key.octave {
+  --letter: 16px;
+}
+.pianoMode #player:not(.auditioning) .key[data-hand] text,
+.pianoMode .key.audition text {
+  display: block;
+  fill: white;
+  font-weight: 950;
+  font-size: var(--letter, 18px);
+}
+.pianoMode #player:not(.auditioning) .key[data-hand] circle,
+.pianoMode .key.audition circle {
+  fill: white;
+}
+.pianoMode .auditioning .key:not(.audition) .face {
+  fill: url(#ivory);
+}
+.pianoMode .auditioning .key.accidental:not(.audition) .face {
+  fill: url(#black);
+}
+.pianoMode .auditioning .tipNumber {
+  opacity: 0.4;
+}
+@media (orientation: landscape) {
+  .pianoMode #player {
+    grid-template-columns: auto minmax(0, 1fr) 44px 44px;
+    grid-template-rows: auto minmax(0, 1fr);
+    column-gap: 6px;
+  }
+  .pianoMode #piano {
+    grid-area: 2/1/3/-1;
+    height: 100%;
+  }
+  .pianoMode #nowPlaying {
+    grid-area: 1/2;
+    padding: 2px 0;
+  }
+  .pianoMode #rotateHint,
+  .pianoMode .progress {
+    display: none;
+  }
+  .pianoMode .controls {
+    display: contents;
+  }
+  .pianoMode #expand {
+    grid-area: 1/4;
+    align-self: center;
+  }
+  .pianoMode #sound {
+    grid-area: 1/3;
+  }
+  .pianoMode .transport {
+    grid-area: 1/1;
+    gap: 4px;
+  }
+  .pianoMode .transport button,
+  .pianoMode #sound {
+    padding: 0;
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+  }
+  .pianoMode .transport button:not(.primary),
+  .pianoMode #sound:not([aria-pressed="true"]) {
+    background: #ffffffb8;
+    color: #5537bf;
+  }
+  .pianoMode .transport .primary {
+    font-size: 0;
+    gap: 0;
+    box-shadow: none;
+  }
+  .pianoMode .transport,
+  .pianoMode #sound {
+    transition: opacity 0.16s;
+  }
+  .pianoMode .quiet .transport:not(:has(:focus-visible)),
+  .pianoMode .quiet #sound:not(:focus-visible):not([aria-pressed="true"]) {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+@media (max-width: 640px) and (orientation: landscape), (max-width: 360px) {
+  .noteTag {
+    padding: 5px 8px;
+    gap: 5px;
+    font-size: 14px;
+  }
+  .noteTag span {
+    display: none;
+  }
+}
+
+/* Use the space below the palms when landscape browser bars shorten the view. */
+@media (min-aspect-ratio: 12/5) {
+  .pianoMode #piano {
+    height: 118%;
+    align-self: start;
+  }
+}

@@ -1,3 +1,4 @@
+import { setupPianoView } from "./piano-view.js";
 import { setupProfiles } from "./profiles.js";
 import { setupTutor } from "./tutor/panel.js";
 import { practiceEvents } from "./tutor/context.js";
@@ -27,6 +28,7 @@ let drill,
 let book = 0,
   beatTime = 700;
 
+const pianoView = setupPianoView(() => playing);
 const cue =
   "Press Play to follow along, or use the arrows to go one note at a time.";
 function cueForPlayer() {
@@ -48,6 +50,7 @@ function updateCue() {
 }
 function show() {
   updateCue();
+  pianoView.show(song[pos]);
   let { bar, beat } = song[pos];
   if (!$("score").querySelector('[data-note="' + pos + '"]'))
     (drill || book === -1 ? practiceStrip : renderScore)(song, pos, book);
@@ -77,12 +80,15 @@ let ended = false;
 function pause() {
   profiles.sync();
   playing = false;
+  pianoView.clearAudition();
+  pianoView.reveal();
   silence();
   $("play").innerHTML = icon("play") + (ended ? "Replay" : "Play");
   updateCue();
 }
 function soundError() {
   pause();
+  pianoView.error();
   $("cue").textContent =
     "Sound couldn’t start. Tap Play to retry, or use the arrows to step through the lesson.";
 }
@@ -163,10 +169,16 @@ function startPlayback() {
   }
   ended = false;
   playing = true;
+  pianoView.reveal();
   show();
   playFromPosition();
 }
-$("play").onclick = () => (playing ? pause() : startPlayback());
+$("play").onclick = () => {
+  if (!playing) return startPlayback();
+  pause();
+  // Settle a moving hand over the highlighted keys for step-by-step study.
+  draw(pos, 1, 1, null);
+};
 $("speed").onchange = () => {
   profiles.sync();
   if (playing) playFromPosition();
@@ -193,14 +205,21 @@ $("sound").onclick = () => {
   muted = !muted;
   volume();
   updateCue();
-  if (!muted && !playing && !ended) playFromPosition(true);
+  if (!muted && !playing && !ended) {
+    pianoView.clearAudition();
+    playFromPosition(true);
+  }
 };
 $("piano").onpointerdown = (e) => {
+  if (pianoView.watching) return;
   const g = e.target.closest(".key");
   if (!g) return;
   pause();
+  pianoView.preview(g);
   playAudio([{ keys: [{ m: +g.dataset.midi }], b: 1 }], 0.85, {
     failed: soundError,
+    finish: pianoView.clearAudition,
+    interrupted: pianoView.clearAudition,
   });
   g.animate([{ opacity: 0.55 }, { opacity: 1 }], 300);
 };
@@ -223,6 +242,7 @@ $("library").onchange = () => loadLesson(+$("library").value);
 $("bars").onchange = () =>
   jump(song.findIndex((e) => e.bar === +$("bars").value));
 function screen(home) {
+  pianoView.exit();
   profiles.screen(home);
   $("lesson").hidden = home;
   $("home").hidden = home;
@@ -291,6 +311,7 @@ function clearLearner() {
   pause();
   clearRecording();
   clearPhoto();
+  pianoView.show({ keys: [] });
   clearPiano();
   song = null;
   pos = 0;
@@ -516,6 +537,7 @@ document.addEventListener("drop", (e) => {
   e.preventDefault();
   if ($("account").open || $("save").disabled || !e.dataTransfer.files.length)
     return;
+  pianoView.exit();
   $("tutor").close();
   endPractice();
   importPhoto(e.dataTransfer.files[0]);
