@@ -31,6 +31,13 @@ export function silence() {
   }
 }
 
+// Release the last decoded recording on sign-out or guest session end.
+export function clearRecording() {
+  silence();
+  player.removeAttribute("src");
+  player.load();
+}
+
 // A second, explicit tap can unlock Web Audio even when native playback of
 // the WAV failed. Drive the hand animation from whichever clock is audible.
 async function startBuffer(run, wav, ended) {

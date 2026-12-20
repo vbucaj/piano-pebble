@@ -50,7 +50,6 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
   }
   function attempt(action) {
     try {
-      if (!store) throw Error();
       action();
       $("storageAlert").hidden = true;
     } catch {
@@ -58,7 +57,7 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
     }
   }
   function sync() {
-    if (!current() || playingPlan) return;
+    if (!person() || !current() || playingPlan) return;
     const progress = snapshot()?.progress;
     if (!progress || JSON.stringify(progress) === lastProgress) return;
     attempt(() => {
@@ -66,12 +65,18 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
       lastProgress = JSON.stringify(progress);
     });
   }
-  window.addEventListener("pagehide", sync);
+  // Back/forward navigation can freeze the whole JS heap and later restore it.
+  // Clear guest practice before that happens. A camera or tab switch only
+  // changes visibility, so it must not interrupt the current lesson.
+  window.addEventListener("pagehide", (event) => {
+    if (person()) sync();
+    else if (event.persisted) switchHome();
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) sync();
   });
   window.addEventListener("storage", (event) => {
-    if (event.key !== journalKey && event.key !== null) return;
+    if (!store || (event.key !== journalKey && event.key !== null)) return;
     attempt(() => {
       const before = person();
       store.refresh();
@@ -96,7 +101,13 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
   }
   function switchHome() {
     plans = false;
-    currentId = playingPlan = null;
+    currentId = playingPlan = lastProgress = null;
+    $("accountInfo").textContent = $("accountError").textContent = "";
+    $("entry").value = "";
+    $("accountForm").onsubmit = null;
+    $("removeItem").onclick = null;
+    $("newProfile").onclick = null;
+    $("people").replaceChildren();
     reset();
   }
   function screen(isHome) {
@@ -112,8 +123,13 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
     $("welcome").hidden = !home || showDesk;
     $("desk").hidden = !showDesk;
     $("firstHello").hidden = !active;
+    $("guestInfo").hidden = !!active;
+    $("endGuest").hidden = !!active || !snapshot();
     if (!showDesk) $("shelf").replaceChildren();
-    if (!active) return;
+    if (!active) {
+      $("hello").textContent = $("firstHello").textContent = "";
+      return;
+    }
     $("firstHello").textContent = "Hi, " + active.name + "!";
     if (!showDesk) return;
     $("hello").textContent = "Hi, " + active.name + "!";
@@ -341,7 +357,9 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
   function profileForm(after, edit) {
     panel(
       edit ? "Edit profile" : "Create a profile",
-      "Use a nickname to keep lessons, practice plans and your place in each song.",
+      edit
+        ? "Choose a nickname for this learner."
+        : "A profile lets you save lessons and plans. You can also practice as a guest without saving.",
     );
     form(
       "Nickname",
@@ -369,6 +387,7 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
       },
       24,
     );
+    if (!edit) $("guest").hidden = false;
     if (edit) {
       $("removeItem").hidden = false;
       $("removeItem").textContent = "Remove profile";
@@ -409,20 +428,41 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
     }
     $("newProfile").hidden = false;
     $("newProfile").onclick = () => profileForm(after);
-    $("guest").hidden = !home || !person();
-    $("guest").onclick = () =>
-      attempt(() => {
-        store.select(null);
-        modal.close();
-        switchHome();
-      });
+    $("guest").hidden = false;
   }
+  $("guest").onclick = () => {
+    // Declining profile creation never creates a guest record or writes to
+    // storage. Only an existing learner needs to be signed out.
+    modal.close();
+    if (!person()) return;
+    try {
+      store.select(null);
+    } catch {
+      // Storage can become unavailable after opening a profile. Keep this
+      // session separate even when the selection cannot be updated on disk.
+      store = undefined;
+      $("storageAlert").hidden = false;
+      $("storageAlert").textContent =
+        "Guest mode is on. Your profile may reopen next time because browser storage is unavailable.";
+    }
+    switchHome();
+  };
+  $("endGuest").onclick = () => {
+    if (person()) return;
+    panel(
+      "End guest session?",
+      "This clears your photo, lesson and practice progress. Saved profiles stay on this device.",
+    );
+    form("", "", "End session", () => {
+      modal.close();
+      switchHome();
+    });
+  };
   $("profiles").onclick = () => {
     const before = person()?.id;
     choose(() => {
       modal.close();
-      if (before !== person()?.id && (before || person()?.lessons.length))
-        switchHome();
+      if (before !== person()?.id) switchHome();
       else {
         bind();
         render();

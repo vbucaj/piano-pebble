@@ -99,13 +99,15 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
     current = null;
     cancelScan();
   }
-  modal.onclose = () => {
-    if (modal.open) return;
+  function clearPhoto() {
     stop();
     if (canvas) canvas.width = canvas.height = 1;
     canvas = null;
     usingServer = false;
     busy(false);
+  }
+  modal.onclose = () => {
+    if (!modal.open) clearPhoto();
   };
   function progress(message, fraction) {
     $("statusText").textContent = message;
@@ -224,5 +226,5 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
         "Couldn't crop this photo. Try choosing it again.";
     }
   };
-  return (file) => load(file);
+  return { importPhoto: (file) => load(file), clearPhoto };
 }

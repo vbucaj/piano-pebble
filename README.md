@@ -2,6 +2,12 @@
 
 Turn a photo of printed piano music into guided practice. Select **Add a photo** to take a picture or choose one on your device. Select **Try a sample lesson** to explore without a book. Press **Play** or use the arrows for one step at a time. The speaker beside **Play** mutes or restores the piano. Audio uses your device’s media volume. Open **Follow the music** to hear individual notes or **Practice settings** to change lessons, speed or starting measure. Teal means left hand and purple means right hand. A dot marks middle C.
 
+## Guest practice
+
+New visitors start in guest mode. Play a sample, scan a photo or ask Pebble for help without creating a profile. An existing learner can select their nickname and **Continue as guest**. The guest lesson stays in memory, so **Resume lesson** works while the page remains open. **Home → End guest session**, reloading, navigating away or closing the tab ends the session. Switching apps or using the camera keeps it active.
+
+Guest practice writes no photos, notes, tips or progress to the browser’s saved library. Choosing **Save lesson** or **Save practice plan** offers a profile, and **Continue as guest** dismisses the offer. To keep the lesson, explicitly create or select a profile and save it. Optional server scanning and AI tips use the same data handling described below.
+
 ## Learner profiles
 
 Select **Profiles** on the home screen to create a learner with a nickname. You can also start as a guest and choose **Save lesson** from a sample, a scan, or your own exercise. Name the piece to add it to **My lessons**. A saved song remembers your step and playback speed when you pause, leave the lesson or switch away. Changing the playing order creates a new version you can save separately.
@@ -69,7 +75,7 @@ LC3+E4 ~LC3+F4 G4:2 | C4+E4+G4:2 -:2
 
 - `npm run check` verifies formatting, runs Node tests and bundles the web app. Use `npm run format` to format source.
 - Run `npx playwright install chromium` once or point CHROMIUM_PATH at a local Chromium executable. With the full reader running on port 3000, `npm run e2e` uploads the original Dancing Kites test image, compares the transcription with expected notes and exercises the mobile player, including its audio signal, mute control and tutor practice. The camera tests also exercise HEIC decoding, a blocked model download, explicit server scan opt-in and recovery on the same photo. Tests simulate OpenAI responses and never require a key.
-- `src/journal.js` stores learner data. `src/profiles.js` manages the library and practice plan. Run `npm run e2e:profiles` against the running app to test profile switching, saving a scanned exercise, resuming playback and practicing. Set `WEBKIT_PATH` to a Playwright WebKit executable to run the iPhone profile.
+- `src/journal.js` stores learner data. `src/profiles.js` manages the library and practice plan. Run `npm run e2e:guest` to verify guest isolation, session cleanup and playback with storage disabled. Run `npm run e2e:profiles` against the running app to test profile switching, saving a scanned exercise, resuming playback and practicing. Set `WEBKIT_PATH` to a Playwright WebKit executable to run the iPhone profile.
 - `src/tutor/` builds the music context, on-device advice, tutor panel and practice excerpts. `server/tutor.js` validates requests and `server/openai.js` handles the OpenAI APIs.
 - With a local server running on port 3000, use `npx playwright install webkit` and `npm run e2e:iphone` to check native file input, rotation, consent, both recognition paths and playback. The WebKit iPhone profile simulates file selection and cannot test physical iOS camera permissions.
 - `src/photo-flow.js` manages scan attempts, `src/photo.js` decodes images and `server/scan.js` launches the optional CPU reader in `server/read-page.js`.

@@ -178,4 +178,13 @@ export function setupTutor({ getLesson, practice, save }) {
       generate.disabled = false;
     }
   };
+  return function clearTutor() {
+    controller?.abort();
+    stop();
+    if (lesson) cache.delete(lesson.song);
+    lesson = context = advice = controller = null;
+    for (const id of ["answer", "pattern", "exercise", "plan", "where"])
+      $(id).textContent = "";
+    resetSave();
+  };
 }

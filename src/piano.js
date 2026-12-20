@@ -7,6 +7,12 @@ let hands,
   pressed = new Set();
 const purple = "#6542d8",
   teal = "#007d74";
+export function clearPiano() {
+  hands = [];
+  faces?.clear();
+  pressed.clear();
+  $("piano").replaceChildren();
+}
 export function piano(song, octaves, range = song) {
   const notes = range.flatMap((event) =>
     event.keys.map((k) => whiteIndex(k.m)),

@@ -19,7 +19,8 @@
     "e2e": "node e2e/photo.js && node e2e/camera.js",
     "preview": "HOST=0.0.0.0 PORT=3000 node serve.js",
     "e2e:iphone": "node e2e/iphone.js",
-    "e2e:profiles": "node e2e/profiles.js"
+    "e2e:profiles": "node e2e/profiles.js",
+    "e2e:guest": "node e2e/guest.js"
   },
   "private": true,
   "dependencies": {

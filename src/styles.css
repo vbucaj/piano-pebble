@@ -1243,3 +1243,22 @@ header nav {
 #firstHello {
   overflow-wrap: anywhere;
 }
+
+#guestInfo {
+  margin-top: 16px;
+  color: #69627a;
+  font-weight: 600;
+}
+#guestInfo small {
+  display: block;
+  font-size: 14px;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+#guestInfo b {
+  color: #514767;
+}
+#endGuest {
+  font-size: 14px;
+  margin-top: 4px;
+}

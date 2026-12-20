@@ -6,9 +6,9 @@ import { $, icon } from "./ui.js";
 import { books, buildLesson } from "./lessons.js";
 import { coach } from "./coach.js";
 import { leadIn } from "./render-audio.js";
-import { piano, draw, beginMotion } from "./piano.js";
+import { piano, draw, beginMotion, clearPiano } from "./piano.js";
 import { renderScore } from "./score.js";
-import { silence, playAudio, mute } from "./audio.js";
+import { silence, playAudio, mute, clearRecording } from "./audio.js";
 import { setupPhotos } from "./photo-flow.js";
 import { fitScannedRests, timingNotice } from "./scan-timing.js";
 import { parseExercise } from "./notation.js";
@@ -65,7 +65,7 @@ function show() {
   followScore();
 }
 function followScore() {
-  if (!$("showScore").open) return;
+  if (!$("showScore").open || !song) return;
   let box = $("score"),
     r = box.querySelector(".active").getBoundingClientRect(),
     c = box.getBoundingClientRect();
@@ -284,15 +284,47 @@ function snapshot() {
   };
 }
 function clearLearner() {
+  for (const dialog of document.querySelectorAll("dialog[open]"))
+    dialog.close();
+  clearTutor();
   endPractice();
   pause();
+  clearRecording();
+  clearPhoto();
+  clearPiano();
   song = null;
+  pos = 0;
+  ended = false;
+  $("showScore").open = false;
+  $("original").open = false;
+  for (const id of [
+    "score",
+    "step",
+    "side",
+    "sample",
+    "count",
+    "section",
+    "bars",
+    "guide",
+    "hint",
+    "action",
+    "title",
+    "statusText",
+    "error",
+  ])
+    $(id).replaceChildren();
+  for (const id of ["camera", "file", "replacement"]) $(id).value = "";
+  $("seek").value = "0";
+  $("seek").max = "0";
   draft = saved = stored = scanNotice = "";
   $("photo").src = $("preview").src = "data:,";
   $("notes").value = "";
   $("library").querySelector('[value="-1"]')?.remove();
+  $("library").selectedIndex = 0;
   $("speed").value = "1";
   if (repeat) $("loop").click();
+  muted = false;
+  volume();
   screen(true);
 }
 const profiles = setupProfiles({
@@ -307,7 +339,7 @@ const profiles = setupProfiles({
     } else loadLesson(item.book, events, item);
   },
 });
-setupTutor({
+const clearTutor = setupTutor({
   getLesson() {
     pause();
     window.speechSynthesis?.cancel();
@@ -469,7 +501,7 @@ function busy(yes) {
   resetCrop(!yes && !!draft);
   $("replacement").disabled = yes;
 }
-const importPhoto = setupPhotos({
+const { importPhoto, clearPhoto } = setupPhotos({
   busy,
   openEdit,
   openScan,

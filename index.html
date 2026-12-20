@@ -67,6 +67,12 @@
           <span data-i="play"></span>Try a sample lesson
         </button>
         <button class="link" id="resume" hidden>Resume lesson</button>
+        <div id="guestInfo" hidden>
+          <small
+            ><b>Guest mode</b> · Nothing is saved after this session.</small
+          >
+          <button class="link" id="endGuest" hidden>End guest session</button>
+        </div>
       </section>
       <section id="lesson" hidden>
         <div class="title">
@@ -236,12 +242,12 @@
         <button class="primary" id="confirmEntry">Create profile</button>
       </form>
       <button id="newProfile" class="primary">Create profile</button>
-      <button id="guest" class="link">Practice as a guest</button>
+      <button id="guest" class="link">Continue as guest</button>
       <button id="removeItem" class="link" hidden></button>
       <div id="accountError" role="alert"></div>
       <small
-        >Saved in this browser only. Anyone using it can switch profiles.
-        Clearing site data removes your saved practice.</small
+        >Profiles are saved in this browser only. Anyone using it can switch
+        profiles. Clearing site data removes your saved practice.</small
       >
     </dialog>
     <dialog id="tutor" aria-labelledby="tutorTitle">
@@ -307,6 +313,7 @@
       <label class="primary big photoPick" id="capture">
         <span data-i="camera"></span>Take a photo
         <input
+          autocomplete="off"
           type="file"
           accept="image/*"
           capture="environment"
@@ -317,6 +324,7 @@
       <label class="photoPick" id="choose"
         ><span data-i="upload"></span>Choose a photo
         <input
+          autocomplete="off"
           type="file"
           accept="image/*"
           id="file"
@@ -377,6 +385,7 @@
         <label for="notes"><b>Playing order</b></label>
         <textarea
           id="notes"
+          autocomplete="off"
           placeholder="C4 D4 E4:2 | LG3+C4:4"
           spellcheck="false"
         ></textarea>
@@ -410,6 +419,7 @@
         <label id="replace" class="photoPick"
           >Choose photo<input
             id="replacement"
+            autocomplete="off"
             type="file"
             accept="image/*"
             aria-label="Choose another photo"
