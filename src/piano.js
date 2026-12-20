@@ -1,38 +1,127 @@
 import { $ } from "./ui.js";
-const xs = [278, 324, 370, 416, 462],
-  ys = [176, 136, 124, 133, 158];
-export function piano() {
-  let s =
-    '<defs><linearGradient id="black" x2="0" y2="1"><stop stop-color="#161525"/><stop offset="1" stop-color="#414054"/></linearGradient><linearGradient id="skin" x2=".3" y2="1"><stop stop-color="#ffd3a9"/><stop offset="1" stop-color="#efa377"/></linearGradient></defs><rect x="16" y="12" width="708" height="222" rx="15" fill="#292639"/>';
-  for (let i = 0; i < 15; i++) {
-    let x = 25 + i * 46,
-      l = "EFGABCD"[i % 7],
-      m = 52 + 12 * Math.floor(i / 7) + [0, 1, 3, 5, 7, 8, 10][i % 7];
-    s += `<g class="key" data-midi="${m}"><rect x="${x}" y="32" width="44" height="193" rx="6" fill="#c7c4d2"/><rect id="k${m}" x="${x}" y="28" width="44" height="190" rx="5" fill="white"/><text x="${x + 22}" y="${94}" text-anchor="middle" font-weight="bold" fill="#57516c">${l}</text></g>`;
-  }
-  for (let i of [1, 2, 3, 5, 6, 8, 9, 10, 12, 13]) {
-    let x = 58 + i * 46,
-      m = [54, 56, 58, 61, 63, 66, 68, 70, 73, 75][
-        [1, 2, 3, 5, 6, 8, 9, 10, 12, 13].indexOf(i)
-      ];
-    s += `<g class="key" data-midi="${m}"><rect x="${x}" y="26" width="24" height="99" rx="5" fill="#11101e"/><rect x="${x + 2}" y="25" width="20" height="92" rx="4" fill="url(#black)"/></g>`;
-  }
-  $("piano").innerHTML = s + '<g id="hand" pointer-events="none"></g>';
-}
-export function draw(keys, press, book) {
-  let hands = "";
-  for (let left of [true, false]) {
-    let group = keys.filter((a) => a.left === left);
-    if (!group.length) {
-      if (book !== 0) continue;
-      group = [{ x: left ? 278 : 462, f: 3, rest: true }];
+import { whiteIndex, noteName } from "./notation.js";
+import { planHands, interpolate, transition } from "./motion.js";
+
+let hands,
+  faces,
+  pressed = new Set();
+const purple = "#6542d8",
+  teal = "#007d74";
+export function piano(song, octaves) {
+  const notes = song.flatMap((event) => event.keys.map((k) => whiteIndex(k.m)));
+  const lo = Math.floor(Math.min(0, ...notes)) - 3,
+    hi = Math.ceil(Math.max(0, ...notes)) + 3;
+  const count = Math.max(15, hi - lo + 1),
+    first = Math.floor((lo + hi - count + 1) / 2);
+  const width = 46 * count + 50;
+  const x = (m) => 48 + (whiteIndex(m) - first) * 46;
+  const defs = `<defs>
+ <linearGradient id="black" x2="0" y2="1"><stop stop-color="#181724"/><stop offset="1" stop-color="#413d54"/></linearGradient>
+ <linearGradient id="skin" x2=".18" y2="1"><stop stop-color="#ffe0b9"/><stop offset=".6" stop-color="#ffc18d"/><stop offset="1" stop-color="#eea276"/></linearGradient>
+ <linearGradient id="ivory" x2="0" y2="1"><stop stop-color="#dedde8"/><stop offset=".12" stop-color="#fff"/><stop offset="1" stop-color="#fffdfe"/></linearGradient>
+ </defs>`;
+  let whites = "",
+    blacks = "";
+  for (let m = 21; m <= 108; m++) {
+    const cx = x(m);
+    if (cx < 47 || cx > width - 47) continue;
+    const black = !Number.isInteger(whiteIndex(m));
+    const key = '<g class="key" data-midi="' + m + '">';
+    if (black) {
+      blacks +=
+        key +
+        `<rect x="${cx - 12}" y="26" width="24" height="98" rx="5" fill="#12111e"/><rect class="face" x="${cx - 10}" y="25" width="20" height="91" rx="4" fill="url(#black)"/></g>`;
+    } else {
+      whites +=
+        key +
+        `<rect x="${cx - 22}" y="27" width="44" height="199" rx="6" fill="#bbb7c9"/><rect class="face" x="${cx - 22}" y="25" width="44" height="193" rx="5" fill="url(#ivory)"/><text x="${cx}" y="76" font-size="15" font-weight="bold" text-anchor="middle" fill="#514765">${octaves ? noteName(m) : noteName(m)[0]}</text>${m === 60 ? '<circle cx="' + cx + '" cy="93" r="3.5" fill="#7049dc"/>' : ""}</g>`;
     }
-    let scale = book === 0 ? 0.74 : book === 4 && left ? 0.82 : 1,
-      sign = left ? -1 : 1;
-    let offset = group[0].x - sign * scale * xs[group[0].f - 1];
-    let active = (i) => group.some((k) => !k.rest && k.f === i + 1);
-    let y = ys.map((v, i) => v - (active(i) ? press : 0));
-    hands += `<g transform="translate(${offset} 0) scale(${sign * scale} 1)" style="filter:drop-shadow(3px 6px 4px #42254135)"><path fill="url(#skin)" stroke="#c97853" stroke-width="2.5" d="M353 330L350 291Q349 272 324 249L266 190Q249 166 276 ${y[0] - 13}Q287 ${y[0] - 15} 297 182L314 198L306 ${y[1]}a18 18 0 0 1 36 0L348 183L352 ${y[2]}a18 18 0 0 1 36 0L391 181L398 ${y[3]}a18 18 0 0 1 36 0L429 194L446 ${y[4]}a16 16 0 0 1 32 7L457 245Q448 269 447 291L450 330"/><path fill="${left ? "#38ada0" : "#8972ee"}" stroke="#5540ad" stroke-width="3" d="M336 325L336 294Q336 284 346 284H453Q463 284 463 294V325"/><path stroke="#ae9aff" stroke-width="5" d="M342 298H457"/>${xs.map((x, i) => `<circle cx="${x}" cy="${y[i] + 3}" r="14" fill="${active(i) ? (left ? "#008579" : "#6342dc") : "#fff5e6"}"/><text transform="translate(${x} 0) scale(${sign} 1)" x="0" y="${y[i] + 9}" font-size="17" font-weight="bold" text-anchor="middle" fill="${active(i) ? "white" : "#76452d"}">${i + 1}</text>`).join("")}</g>`;
   }
-  $("hand").innerHTML = hands;
+  hands = planHands(song, x);
+  $("piano").setAttribute("viewBox", "0 0 " + width + " 314");
+  $("piano").innerHTML =
+    defs +
+    `<rect x="16" y="12" width="${width - 32}" height="223" rx="15" fill="#292639"/>${whites}${blacks}${hands.map(handMarkup).join("")}`;
+  pressed.clear();
+  faces = new Map(
+    [...$("piano").querySelectorAll(".key")].map((el) => {
+      const face = el.querySelector(".face");
+      return [
+        +el.dataset.midi,
+        {
+          face,
+          fill: face.getAttribute("fill"),
+          height: +face.getAttribute("height"),
+        },
+      ];
+    }),
+  );
+  for (const hand of hands) {
+    hand.node = $(hand.left ? "lh" : "rh");
+    hand.outline = hand.node.querySelector("path");
+    hand.tips = [...hand.node.querySelectorAll(".tipNumber")];
+  }
+}
+function handMarkup({ left }) {
+  const color = left ? teal : purple;
+  return `<g id="${left ? "lh" : "rh"}" pointer-events="none" style="filter:drop-shadow(2px 5px 3px #3d21422b)">
+ <path fill="url(#skin)" stroke="#bd744b" stroke-linejoin="round" stroke-width="2.2"/>
+ <rect x="-49" y="66" width="103" height="95" rx="12" fill="${left ? "#43b9a7" : "#9982f4"}" stroke="${color}" stroke-width="2.5"/>
+ <path d="M-43 78H48" stroke="white" stroke-width="4" opacity=".38"/>
+ ${[1, 2, 3, 4, 5].map((n) => `<g class="tipNumber"><circle r="13.5"/><text y="6" text-anchor="middle" font-size="17" font-weight="900">${n}</text></g>`).join("")}</g>`;
+}
+function paintHand({ node, outline, tips }, pose) {
+  const { center, y, roll, fingers, left } = pose;
+  const sign = left ? -1 : 1;
+  node.setAttribute("transform", `translate(${center} ${y}) scale(${sign} 1)`);
+  const points = fingers.map((f, i) => {
+    const x = (f.x - center) * sign,
+      v = f.y - y;
+    const tip = tips[i];
+    tip.setAttribute("transform", `translate(${x} ${v + 2}) scale(${sign} 1)`);
+    tip.firstChild.setAttribute(
+      "fill",
+      f.key ? (left ? teal : purple) : "#fff5df",
+    );
+    tip.lastChild.setAttribute("fill", f.key ? "white" : "#844725");
+    return { x, v, r: [18, 17, 17, 16, 15][i] + f.down * 0.8 };
+  });
+  // One joined contour from the thumb across each fingertip and back to
+  // the wrist. The knuckles rotate slightly as weight transfers to a finger.
+  const thumb = points[0];
+  let path = `M-40 110 L-40 75 Q-41 52 -69 30 L${thumb.x - 12} ${thumb.v + 14}
+ C${thumb.x - 37} ${thumb.v - 10} ${thumb.x - 3} ${thumb.v - 33} ${thumb.x + 14} ${thumb.v - 9}
+ Q${thumb.x + 21} ${thumb.v} -59 ${-17 + roll * 2}`;
+  for (let i = 1; i < 5; i++) {
+    const { x, v, r } = points[i];
+    const base = [0, -44, -10, 22, 51][i];
+    const web = [0, -27, -30, -19][i] + roll * (2 - i);
+    path += ` Q${base - 17} ${v * 0.52} ${x - r} ${v} C${x - r} ${v - r * 1.32} ${x + r} ${v - r * 1.32} ${x + r} ${v}`;
+    if (i < 4) path += ` Q${base + 19} ${v * 0.5} ${base + 17} ${web}`;
+    else path += ` Q70 18 56 37 Q42 53 43 77 L43 110Z`;
+  }
+  outline.setAttribute("d", path);
+}
+export function beginMotion() {
+  for (const hand of hands) hand.start = hand.last;
+}
+export function draw(index, elapsed, duration, nextIndex, progress = 1) {
+  const active = new Map();
+  for (const hand of hands) {
+    const pose = interpolate(hand, index, elapsed, duration, nextIndex);
+    if (hand.start && progress < 1) transition(hand.start, pose, progress);
+    hand.last = pose;
+    paintHand(hand, pose);
+    for (const f of pose.fingers) if (f.key) active.set(f.key.m, f);
+  }
+  for (const m of new Set([...pressed, ...active.keys()])) {
+    const { face, fill, height } = faces.get(m),
+      finger = active.get(m);
+    face.setAttribute(
+      "fill",
+      finger ? (finger.key.left ? "#79e2cf" : "#b4a1ff") : fill,
+    );
+    face.setAttribute("height", height + 6 * (finger?.down || 0));
+  }
+  pressed = new Set(active.keys());
 }

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH,
+  ignoreDefaultArgs: ["--mute-audio"],
 });
 try {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
@@ -47,7 +48,34 @@ try {
   await page.waitForFunction(() =>
     document.querySelector("#guide").textContent.includes("F4"),
   );
+  // Inspect the media signal while a recognized lesson is playing.
+  const peak = await page.evaluate(async () => {
+    const audio = document.querySelector("audio");
+    if (audio.paused || audio.muted) return 0;
+    const ctx = new AudioContext();
+    await ctx.resume();
+    const stream = audio.captureStream();
+    const source = ctx.createMediaStreamSource(stream);
+    const analyser = ctx.createAnalyser();
+    source.connect(analyser);
+    const samples = new Float32Array(analyser.fftSize);
+    let peak = 0;
+    for (let i = 0; i < 12; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+      analyser.getFloatTimeDomainData(samples);
+      peak = Math.max(peak, ...samples.map(Math.abs));
+    }
+    stream.getTracks().forEach((track) => track.stop());
+    await ctx.close();
+    return peak;
+  });
+  assert.ok(peak > 0.005, "Expected a piano signal during playback");
+  await page.click("#sound");
+  assert.equal(await page.locator("audio").evaluate((a) => a.muted), true);
+  await page.click("#sound");
+  assert.equal(await page.locator("audio").evaluate((a) => a.muted), false);
   await page.click("#play");
+  assert.equal(await page.locator("audio").evaluate((a) => a.paused), true);
   await page.click("#edit");
   await page.fill("#notes", "C4+E4:2 -:2 | F#4 ~F#4+LA3 A4 B4");
   await page.click("#save");
@@ -55,6 +83,18 @@ try {
   assert.match(await page.textContent("#guide"), /Lift your fingers/);
   await page.click("#next");
   assert.match(await page.textContent("#guide"), /F#4/);
+  // A browser refusal should leave the lesson at its current step and explain why.
+  await page.evaluate(() => {
+    document.querySelector("audio").play = () =>
+      Promise.reject(new DOMException("Blocked", "NotAllowedError"));
+  });
+  const step = await page.inputValue("#seek");
+  await page.click("#play");
+  await page.waitForFunction(() =>
+    document.querySelector("#cue").textContent.includes("Sound couldn’t start"),
+  );
+  assert.equal(await page.inputValue("#seek"), step);
+  assert.equal((await page.textContent("#play")).trim(), "Play");
   assert.deepEqual(errors, []);
   console.log(
     "Photo recognition, playback, corrections and navigation passed.",

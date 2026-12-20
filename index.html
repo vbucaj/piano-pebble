@@ -79,6 +79,7 @@
                   data-i="next"
                 ></button>
               </div>
+              <button class="icon" id="sound" aria-label="Mute piano"></button>
               <div class="progress">
                 <span id="count"></span
                 ><input
@@ -167,11 +168,6 @@
                     data-i="loop"
                     aria-label="Repeat lesson"
                     title="Repeat lesson"
-                  ></button
-                  ><button
-                    class="icon"
-                    id="sound"
-                    aria-label="Toggle sound"
                   ></button
                   ><select id="speed" aria-label="Playback speed">
                     <option value=".5">Half speed</option>
@@ -280,7 +276,15 @@
       <button class="primary" id="helpDemo">Try a sample lesson</button>
       <button class="link" id="manual">Enter notes by hand</button>
       <details>
-        <summary>About the music reader</summary>
+        <summary>About the music and sound</summary>
+        <p>
+          Piano recordings from
+          <a href="https://github.com/Tonejs/audio/tree/master/salamander"
+            >Salamander Grand Piano by Alexander Holm</a
+          >,
+          <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.
+          Samples trimmed, level matched and converted to mono.
+        </p>
         <p>
           For best results, frame only the student part. The reader can miss
           notes or add extra parts, especially on handwritten, crowded or curved

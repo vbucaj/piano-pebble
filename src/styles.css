@@ -663,3 +663,29 @@ input[type="range"] {
     margin-top: 12px;
   }
 }
+#sound {
+  border-radius: 50%;
+  background: #f1edff;
+  color: #5b3ac8;
+  min-width: 42px;
+  min-height: 42px;
+}
+#sound[aria-pressed="true"] {
+  background: #ffe4da;
+  color: #963418;
+}
+@media (max-width: 390px) {
+  .controls {
+    gap: 9px;
+    padding: 12px 9px;
+  }
+  .transport {
+    gap: 3px;
+  }
+  .transport button:not(.primary) {
+    padding: 9px;
+  }
+  .transport .primary {
+    width: 113px;
+  }
+}

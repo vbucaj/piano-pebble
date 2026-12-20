@@ -4,6 +4,7 @@ const {
   outputFiles: [bundle],
 } = await build({
   entryPoints: ["src/main.js"],
+  loader: { ".bin": "binary" },
   bundle: true,
   write: false,
   format: "iife",

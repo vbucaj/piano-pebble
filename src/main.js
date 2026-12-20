@@ -2,21 +2,14 @@ import { resetCrop, cropPhoto } from "./crop.js";
 import { $, icon } from "./ui.js";
 import { books, buildLesson } from "./lessons.js";
 import { coach } from "./coach.js";
-import { piano, draw } from "./piano.js";
+import { leadIn } from "./render-audio.js";
+import { piano, draw, beginMotion } from "./piano.js";
 import { renderScore } from "./score.js";
-import { silence, tone as synthesize } from "./audio.js";
+import { silence, playAudio, mute } from "./audio.js";
 import { scan } from "./scanner.js";
 import { parseExercise } from "./notation.js";
 import { recognize, cancelScan } from "./recognizer.js";
-import {
-  practiceStrip,
-  explain,
-  setupKeyboard,
-  drawPractice,
-} from "./practice.js";
-function tone(...args) {
-  if (!muted) synthesize(...args);
-}
+import { practiceStrip, explain } from "./practice.js";
 document
   .querySelectorAll("[data-i]")
   .forEach((e) => (e.innerHTML = icon(e.dataset.i)));
@@ -25,19 +18,25 @@ let song,
   playing = false,
   repeat = false,
   muted = false,
-  timer,
   draft = "",
   saved = "";
 let book = 0,
   beatTime = 700;
-let frame;
+
 const cue =
   "Press Play to follow along, or use the arrows to go one note at a time.";
-function show(hit = false) {
-  $("cue").textContent = playing
-    ? "Watch the colored keys and listen to the notes."
-    : cue;
-  let { keys, b, bar, beat, dynamic } = song[pos];
+function updateCue() {
+  $("cue").textContent = muted
+    ? "Piano muted. Tap the speaker beside Play to turn sound on."
+    : ended
+      ? "You finished the lesson! Play it again or try it on your piano."
+      : playing
+        ? "Watch the colored keys and listen to the notes."
+        : cue;
+}
+function show() {
+  updateCue();
+  let { bar, beat } = song[pos];
   if (!$("score").querySelector('[data-note="' + pos + '"]'))
     (book === -1 ? practiceStrip : renderScore)(song, pos, book);
   $("seek").value = pos;
@@ -50,7 +49,6 @@ function show(hit = false) {
   let a = $("score").querySelectorAll("[data-note]");
   a.forEach((e) => e.classList.toggle("active", +e.dataset.note === pos));
   followScore();
-  updateKeys(keys, hit, dynamic);
 }
 function followScore() {
   if (!$("showScore").open) return;
@@ -61,66 +59,70 @@ function followScore() {
     box.scrollLeft += r.left - c.left - c.width / 2;
 }
 $("showScore").ontoggle = followScore;
-function updateKeys(keys, hit, dynamic) {
-  document.querySelectorAll(".key rect[id]").forEach((e) => {
-    let active = keys.find((k) => e.id === "k" + k.m);
-    e.setAttribute(
-      "fill",
-      active ? (active.left ? "#7ce1d3" : "#b6a5ff") : "white",
-    );
-    e.setAttribute("height", active ? 195 : 190);
-  });
-  cancelAnimationFrame(frame);
-  let start = performance.now();
-  function move(t) {
-    let q = Math.min(1, (t - start) / 145);
-    (book === -1 ? drawPractice : draw)(
-      keys,
-      10 * Math.sin((q * Math.PI) / 2),
-      book,
-    );
-    if (q < 1) frame = requestAnimationFrame(move);
-  }
-  if (hit) {
-    frame = requestAnimationFrame(move);
-    tone(
-      keys,
-      playing ? 0 : duration() / 1000,
-      { p: 0.35, mf: 0.68, f: 1 }[dynamic],
-    );
-  } else (book === -1 ? drawPractice : draw)(keys, 10, book);
-}
-const duration = () => (song[pos].b * beatTime) / +$("speed").value;
 let ended = false;
 function pause() {
   playing = false;
-  clearTimeout(timer);
   silence();
   $("play").innerHTML = icon("play") + (ended ? "Replay" : "Play");
-  $("cue").textContent = ended
-    ? "You finished the lesson! Play it again or try it on your piano."
-    : cue;
+  updateCue();
 }
-function tick() {
-  show(true);
-  timer = setTimeout(() => {
-    if (++pos === song.length) {
-      if (!repeat) {
-        pos--;
+function soundError() {
+  pause();
+  $("cue").textContent =
+    "Sound couldn’t start. Check your browser’s audio settings and tap Play again.";
+}
+function playFromPosition(single = false) {
+  const start = pos;
+  const events = single ? [song[pos]] : song.slice(pos);
+  $("play").innerHTML =
+    icon(playing ? "pause" : "play") + (playing ? "Pause" : "Play");
+  const step = beatTime / 1000 / Number($("speed").value);
+  beginMotion();
+  playAudio(events, step, {
+    sync(i, elapsed, duration) {
+      const current = start + i;
+      if (pos !== current) {
+        pos = current;
+        show();
+      }
+      const next = single
+        ? null
+        : pos + 1 < song.length
+          ? pos + 1
+          : repeat
+            ? 0
+            : null;
+      draw(pos, elapsed, duration, next, 1 + elapsed / leadIn);
+    },
+    finish(count) {
+      if (single) {
+        draw(pos, 1, 1, null);
+        return;
+      }
+      const after = start + count;
+      if (after >= song.length && !repeat) {
         ended = true;
+        pos = song.length - 1;
+        show();
+        draw(pos, 1, 1, null);
         pause();
         return;
       }
-      pos = 0;
-    }
-    tick();
-  }, duration());
+      pos = after % song.length;
+      show();
+      playFromPosition();
+    },
+    failed: soundError,
+    interrupted: pause,
+  });
 }
 function jump(i) {
   ended = false;
   pause();
+  window.speechSynthesis?.cancel();
   pos = i;
-  show(true);
+  show();
+  playFromPosition(true);
 }
 $("play").onclick = () => {
   if (playing) return pause();
@@ -128,8 +130,11 @@ $("play").onclick = () => {
   if (ended) pos = 0;
   ended = false;
   playing = true;
-  $("play").innerHTML = icon("pause") + "Pause";
-  tick();
+  show();
+  playFromPosition();
+};
+$("speed").onchange = () => {
+  if (playing) playFromPosition();
 };
 $("prev").onclick = () => jump(pos - 1);
 $("next").onclick = () => jump(pos + 1);
@@ -143,20 +148,26 @@ $("loop").onclick = () => {
   $("loop").setAttribute("aria-pressed", repeat);
 };
 function volume() {
+  mute(muted);
   $("sound").innerHTML = icon(muted ? "mute" : "volume");
+  $("sound").setAttribute("aria-pressed", String(muted));
+  $("sound").title = muted ? "Turn sound on" : "Mute piano";
+  $("sound").setAttribute("aria-label", $("sound").title);
 }
 $("sound").onclick = () => {
   muted = !muted;
-  silence();
   volume();
+  updateCue();
+  if (!muted && !playing && !ended) playFromPosition(true);
 };
 $("piano").onpointerdown = (e) => {
-  let g = e.target.closest(".key");
-  if (g) {
-    pause();
-    tone(+g.dataset.midi, 1);
-    g.animate([{ opacity: 0.55 }, { opacity: 1 }], 300);
-  }
+  const g = e.target.closest(".key");
+  if (!g) return;
+  pause();
+  playAudio([{ keys: [{ m: +g.dataset.midi }], b: 1 }], 0.85, {
+    failed: soundError,
+  });
+  g.animate([{ opacity: 0.55 }, { opacity: 1 }], 300);
 };
 $("read").onclick = () => {
   pause();
@@ -198,11 +209,7 @@ function loadLesson(id, events) {
   pos = 0;
   beatTime = [600, 750, 640, 580, 640, 850][id] || 720;
   song = events || (id === -1 ? parseExercise(stored) : buildLesson(id));
-  if (id === -1) setupKeyboard(song);
-  else {
-    $("piano").setAttribute("viewBox", "0 0 740 314");
-    piano();
-  }
+  piano(song, id === -1);
   $("original").hidden = id !== -1 || !saved;
   $("photo").src = id === -1 && saved ? saved : "data:,";
   $("title").textContent =
@@ -222,6 +229,7 @@ function loadLesson(id, events) {
     ? "Check the scan against your photo. Finger numbers are suggestions. "
     : "Finger numbers are suggestions. ";
   show();
+  draw(pos, 1, 1, null);
   $("title").focus({ preventScroll: true });
 }
 function openEdit(fresh) {
