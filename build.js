@@ -9,8 +9,25 @@ const {
   format: "iife",
   target: "es2022",
 });
-const html = await readFile("index.html", "utf8");
-const css = await readFile("src/styles.css", "utf8");
+const fontRoot = "node_modules/@fontsource-variable/nunito/";
+const font = await readFile(
+  fontRoot + "files/nunito-latin-wght-normal.woff2",
+  "base64",
+);
+const license = await readFile(fontRoot + "LICENSE", "utf8");
+const art = await readFile("src/pebble.svg", "base64");
+const html = (await readFile("index.html", "utf8")).replace(
+  "src/pebble.svg",
+  "data:image/svg+xml;base64," + art,
+);
+const css =
+  "/* " +
+  license +
+  " */\n" +
+  (await readFile("src/styles.css", "utf8")).replace(
+    "nunito.woff2",
+    "data:font/woff2;base64," + font,
+  );
 const result = html
   .replace(/<link[^>]*styles\.css[^>]*>/, () => "<style>" + css + "</style>")
   .replace(

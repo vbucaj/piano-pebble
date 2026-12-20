@@ -1,5 +1,6 @@
 export const $ = (id) => document.getElementById(id);
 const paths = {
+  upload: "M12 16V3M6 9l6-6 6 6M4 15v5h16v-5",
   camera: "M3 7h4l2-3h6l2 3h4v13H3Z M16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0",
   edit: "M4 16 16 4l4 4L8 20H4Zm10-10 4 4",
   music:

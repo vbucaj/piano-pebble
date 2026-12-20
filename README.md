@@ -1,6 +1,6 @@
 # PianoPebble
 
-Turn a photo of printed piano music into guided practice. Select **Take photo** or **Choose photo**, then press **Play** when the notes appear. Tap a step to hear it, change the speed, or jump to a measure. Teal means left hand and purple means right hand. A dot marks middle C.
+Turn a photo of printed piano music into guided practice. Select **Add a photo** to take a picture or choose one on your device. Select **Try a sample lesson** to explore without a book. Press **Play** or use the arrows for one step at a time. Open **Follow the music** to hear individual notes or **Practice settings** to change lessons, speed or starting measure. Teal means left hand and purple means right hand. A dot marks middle C.
 
 ## Run the full reader
 

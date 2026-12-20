@@ -31,7 +31,12 @@ let song,
 let book = 0,
   beatTime = 700;
 let frame;
+const cue =
+  "Press Play to follow along, or use the arrows to go one note at a time.";
 function show(hit = false) {
+  $("cue").textContent = playing
+    ? "Watch the colored keys and listen to the notes."
+    : cue;
   let { keys, b, bar, beat, dynamic } = song[pos];
   if (!$("score").querySelector('[data-note="' + pos + '"]'))
     (book === -1 ? practiceStrip : renderScore)(song, pos, book);
@@ -44,11 +49,19 @@ function show(hit = false) {
   $("next").disabled = pos === song.length - 1;
   let a = $("score").querySelectorAll("[data-note]");
   a.forEach((e) => e.classList.toggle("active", +e.dataset.note === pos));
+  followScore();
+  updateKeys(keys, hit, dynamic);
+}
+function followScore() {
+  if (!$("showScore").open) return;
   let box = $("score"),
     r = box.querySelector(".active").getBoundingClientRect(),
     c = box.getBoundingClientRect();
   if (r.left < c.left || r.right > c.right)
     box.scrollLeft += r.left - c.left - c.width / 2;
+}
+$("showScore").ontoggle = followScore;
+function updateKeys(keys, hit, dynamic) {
   document.querySelectorAll(".key rect[id]").forEach((e) => {
     let active = keys.find((k) => e.id === "k" + k.m);
     e.setAttribute(
@@ -83,7 +96,10 @@ function pause() {
   playing = false;
   clearTimeout(timer);
   silence();
-  $("play").innerHTML = icon("play") + "Play";
+  $("play").innerHTML = icon("play") + (ended ? "Replay" : "Play");
+  $("cue").textContent = ended
+    ? "You finished the lesson! Play it again or try it on your piano."
+    : cue;
 }
 function tick() {
   show(true);
@@ -101,8 +117,8 @@ function tick() {
   }, duration());
 }
 function jump(i) {
-  pause();
   ended = false;
+  pause();
   pos = i;
   show(true);
 }
@@ -160,10 +176,24 @@ let stored = "",
 $("library").onchange = () => loadLesson(+$("library").value);
 $("bars").onchange = () =>
   jump(song.findIndex((e) => e.bar === +$("bars").value));
+function screen(home) {
+  $("welcome").hidden = !home;
+  $("lesson").hidden = home;
+  $("home").hidden = home;
+  $("help").hidden = !home;
+  $("resume").hidden = !song;
+  window.scrollTo(0, 0);
+}
 function loadLesson(id, events) {
+  ended = false;
+  $("modal").close();
+  $("explain").close();
+  screen(false);
+  $("original").open = false;
+  $("showScore").open = false;
+  $("settings").open = false;
   pause();
   window.speechSynthesis?.cancel();
-  ended = false;
   book = id;
   pos = 0;
   beatTime = [600, 750, 640, 580, 640, 850][id] || 720;
@@ -178,8 +208,7 @@ function loadLesson(id, events) {
   $("title").textContent =
     books[id]?.[0] || (saved ? "Your photo lesson" : "Your exercise");
   $("sample").textContent = id === -1 ? song.length + " steps" : "Example";
-  $("edit").innerHTML =
-    icon("edit") + (id === -1 ? "Review notes" : "Enter notes");
+  $("edit").innerHTML = icon("edit") + "Review notes";
   $("library").value = id;
   $("bars").replaceChildren();
   for (let i = 1; i <= song.at(-1).bar; i++)
@@ -187,10 +216,13 @@ function loadLesson(id, events) {
   $("seek").max = song.length - 1;
   const render = id === -1 ? practiceStrip : renderScore;
   render(song, pos, book);
-  $("welcome").hidden = id === -1;
-  $("warning").hidden = id !== -1 || !saved;
+
+  $("warning").hidden = id !== -1;
+  $("warning").firstChild.textContent = saved
+    ? "Check the scan against your photo. Finger numbers are suggestions. "
+    : "Finger numbers are suggestions. ";
   show();
-  $("modal").close();
+  $("title").focus({ preventScroll: true });
 }
 function openEdit(fresh) {
   pause();
@@ -198,19 +230,46 @@ function openEdit(fresh) {
   draft = fresh ? "" : saved;
   $("preview").src = draft || "data:,";
   $("preview").hidden = !draft;
-  resetCrop(Boolean(draft));
   $("error").textContent = "";
   $("statusText").textContent = fresh
     ? "Enter notes here or choose a lesson photo."
     : "Compare these steps with the student part on the page.";
   $("notes").value = fresh ? "" : stored;
+  busy(false);
+  $("modal")
+    .querySelectorAll("details")
+    .forEach((d) => (d.open = false));
   $("modal").showModal();
+  $("modal").scrollTop = 0;
 }
-$("edit").onclick = () => openEdit(book !== -1);
-$("add").onclick =
-  $("choose").onclick =
-  $("replace").onclick =
-    () => $("file").click();
+$("edit").onclick = () => openEdit(false);
+$("home").onclick = () => {
+  pause();
+  window.speechSynthesis?.cancel();
+  screen(true);
+  $("add").focus({ preventScroll: true });
+};
+$("resume").onclick = () => {
+  screen(false);
+  $("play").focus({ preventScroll: true });
+};
+$("demo").onclick = $("helpDemo").onclick = () => loadLesson(5);
+$("help").onclick = () => $("explain").showModal();
+$("manual").onclick = () => {
+  $("explain").close();
+  openEdit(true);
+};
+document
+  .querySelectorAll("[data-dismiss]")
+  .forEach(
+    (button) => (button.onclick = () => button.closest("dialog").close()),
+  );
+$("newPhoto").onclick = $("add").onclick = () => {
+  pause();
+  window.speechSynthesis?.cancel();
+  $("source").showModal();
+};
+$("choose").onclick = $("replace").onclick = () => $("file").click();
 $("capture").onclick = () => $("camera").click();
 $("closeDialog").onclick = () => $("modal").close();
 $("modal").onclose = () => {
@@ -236,6 +295,13 @@ function commitLesson() {
 }
 $("save").onclick = commitLesson;
 function busy(yes) {
+  $("modalTitle").textContent = yes
+    ? "Reading your music…"
+    : "Review your lesson";
+  $("editor").hidden = yes;
+  $("editorActions").hidden = yes;
+  $("save").hidden = false;
+  $("replace").classList.remove("primary");
   $("save").disabled = yes;
   $("notes").disabled = yes;
   $("meter").hidden = !yes;
@@ -257,6 +323,8 @@ $("downloadInfo").textContent = hosted
   : "Offline quick scan reads one treble row from middle C to G. Open the web app for full-page recognition.";
 async function importPhoto(file) {
   if (!file) return;
+  $("source").close();
+  $("explain").close();
   if (!$("modal").open) openEdit(true);
   const ticket = ++generation;
   draft = "";
@@ -303,11 +371,26 @@ async function importPhoto(file) {
     if (hosted) commitLesson();
   } catch (error) {
     if (ticket !== generation || error.name === "AbortError") return;
-    $("statusText").textContent =
-      "Try a closer, straight photo of the student music in bright, even light. You can also enter notes below.";
-    $("error").textContent = error.message;
+    $("error").textContent = draft
+      ? error.message
+      : "Choose a JPEG or PNG image.";
   } finally {
-    if (ticket === generation) busy(false);
+    if (ticket === generation) {
+      busy(false);
+      if (!$("notes").value) {
+        $("modalTitle").textContent = "Let’s try another photo";
+        $("editor").hidden = true;
+        $("save").hidden = true;
+        $("replace").classList.add("primary");
+        const readerIssue = /reader|engine|timed out/i.test(
+          $("error").textContent,
+        );
+        if (readerIssue) $("modalTitle").textContent = "The reader isn’t ready";
+        $("statusText").textContent = readerIssue
+          ? "Check your connection and try again, or close this window to try a sample lesson."
+          : "Move closer and make sure the whole exercise is in focus.";
+      }
+    }
   }
 }
 for (const input of [$("file"), $("camera")])
@@ -322,4 +405,4 @@ document.addEventListener("drop", (e) => {
   if (!$("save").disabled) importPhoto(e.dataTransfer.files[0]);
 });
 volume();
-loadLesson(5);
+screen(true);

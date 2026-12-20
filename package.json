@@ -1,5 +1,6 @@
 {
   "devDependencies": {
+    "@fontsource-variable/nunito": "5.3.1",
     "@qbm5/homr-ts": "0.2.1",
     "esbuild": "0.28.2",
     "onnxruntime-web": "1.27.0",

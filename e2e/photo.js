@@ -9,10 +9,27 @@ try {
   const errors = [];
   page.on("pageerror", (error) => errors.push(error));
   await page.goto("http://127.0.0.1:3000/");
-  await page.setInputFiles(
-    "#file",
+  assert.ok(await page.isVisible("#welcome"));
+  assert.ok(await page.isHidden("#lesson"));
+  await page.click("#help");
+  await page.click("#helpDemo");
+  assert.ok(await page.isVisible("#play"));
+  assert.ok(await page.isHidden("#score"));
+  assert.ok(await page.isHidden("#library"));
+  await page.click("#next");
+  await page.click("#home");
+  await page.click("#resume");
+  assert.equal(await page.inputValue("#seek"), "1");
+  await page.click("#home");
+  await page.click("#add");
+  const [chooser] = await Promise.all([
+    page.waitForEvent("filechooser"),
+    page.click("#choose"),
+  ]);
+  await chooser.setFiles(
     fileURLToPath(new URL("./dancing-kites.png", import.meta.url)),
   );
+  assert.ok(await page.isHidden("#editor"));
   await page.waitForFunction(
     () =>
       document.querySelector("#title").textContent === "Your photo lesson" ||
