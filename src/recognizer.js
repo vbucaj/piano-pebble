@@ -33,7 +33,7 @@ export function recognize(blob, progress) {
     }
     watch();
     try {
-      const instance = (worker ??= new Worker("./engine/homr-ts.worker.js", {
+      const instance = (worker ??= new Worker("./engine/worksheet.worker.js", {
         type: "module",
       }));
       const scan = () => {
@@ -79,7 +79,7 @@ export function recognize(blob, progress) {
           clearTimeout(timeout);
           active = null;
           try {
-            resolve(transcribe(d.musicxml));
+            resolve(transcribe(d.musicxml, d.diagnostics?.sheet));
           } catch (e) {
             reject(e);
           }

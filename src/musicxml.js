@@ -1,3 +1,4 @@
+import { locateNotes } from "./sheet/locations.js";
 import { prepareScan } from "./scan-timing.js";
 import { midi, noteName } from "./notation.js";
 const get = (node, selector) =>
@@ -5,7 +6,7 @@ const get = (node, selector) =>
 const round = (x) => Math.round(x * 10000) / 10000;
 // Read each part independently. MusicXML backup/forward movements reposition
 // the cursor within a measure for independent voices and the lower staff.
-export function transcribe(xml) {
+export function transcribe(xml, sheet) {
   const doc = new DOMParser().parseFromString(xml, "application/xml");
   const measures = [];
   for (const part of doc.querySelectorAll("score-partwise > part")) {
@@ -90,8 +91,16 @@ export function transcribe(xml) {
   });
   if (!measures.some((m) => m.notes.length))
     throw Error("No playable notes found.");
-  return prepareScan(
+  const scan = prepareScan(
     lines.join(" |\n"),
     timed.map((b) => b.meter),
   );
+  if (sheet) {
+    try {
+      scan.locations = locateNotes(scan.events, sheet);
+    } catch {
+      /* A missing image match never blocks a playable lesson. */
+    }
+  }
+  return scan;
 }

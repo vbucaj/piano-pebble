@@ -28,11 +28,11 @@ function readPage(pixels, width, height, signal) {
         killSignal: "SIGKILL",
       },
     );
-    let xml = "";
+    let result = "";
     child.stdout.setEncoding("utf8");
     child.stdout.on("data", (chunk) => {
-      xml += chunk;
-      if (xml.length > 2_000_000) child.kill("SIGKILL");
+      result += chunk;
+      if (result.length > 2_000_000) child.kill("SIGKILL");
     });
     child.on("error", reject);
     child.stdin.on("error", () => {
@@ -41,9 +41,14 @@ function readPage(pixels, width, height, signal) {
     child.stdin.end(pixels);
     child.on("close", (code) => {
       if (code === 2) return resolve(null);
-      if (code !== 0 || !xml.includes("<score-partwise"))
-        return reject(Error("Reader unavailable"));
-      resolve(xml);
+      if (code !== 0) return reject(Error("Reader unavailable"));
+      try {
+        const scan = JSON.parse(result);
+        if (!scan.xml?.includes("<score-partwise")) throw Error("Invalid scan");
+        resolve(scan);
+      } catch (e) {
+        reject(e);
+      }
     });
   });
 }
@@ -113,9 +118,9 @@ export function scanRoute(reader = readPage, enabled = available) {
         }
       }
       if (pixels.length !== size) return send(400);
-      const xml = await reader(pixels, width, height, controller.signal);
-      if (!xml) return send(422);
-      send(200, { xml });
+      const scan = await reader(pixels, width, height, controller.signal);
+      if (!scan) return send(422);
+      send(200, typeof scan === "string" ? { xml: scan } : scan);
     } catch {
       send(controller.signal.aborted ? 504 : 503);
     } finally {

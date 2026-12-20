@@ -27,7 +27,9 @@ try {
     { data, width, height, channels: 3 },
     { ort, sessions, segnetBatchSize: 2 },
   );
-  process.stdout.write(result.musicxml);
+  process.stdout.write(
+    JSON.stringify({ xml: result.musicxml, sheet: result.diagnostics.sheet }),
+  );
 } catch (error) {
   process.exitCode = error.name === "HomrScanError" ? 2 : 1;
 }

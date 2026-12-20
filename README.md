@@ -2,6 +2,12 @@
 
 Turn a photo of printed piano music into guided practice. Select **Add a photo** to take a picture or choose one on your device. Select **Try a sample lesson** to explore without a book. Press **Play** or use the arrows for one step at a time. The speaker beside **Play** mutes or restores the piano. Audio uses your device’s media volume. Open **Follow the music** to hear individual notes or **Practice settings** to change lessons, speed or starting measure. Teal means left hand and purple means right hand. A dot marks middle C.
 
+## Follow the worksheet
+
+Tap **Sheet** above the keys, then **Play**. The music sits above the piano in portrait or beside it in full-screen landscape. Follow the measure and beat, match each highlighted note to its key, or tap a note to hear that step again. For example, a filled quarter note on middle C lasts one beat. A hollow half note with a stem on the same line lasts two. The bar under the notes fills as you hold the key.
+
+When the scanner can match the notes to the photo, colored rings follow the printed music. **Show staff** switches to a simplified version drawn from the playable notes. If there is no reliable match or you change the transcription, the app starts with that staff. You can still select **Show photo** for reference while the photo is available. Crop to the student part for best results. Photos are never added to saved lessons, so reopening a saved scan uses the staff.
+
 ## Full-screen piano
 
 Tap the four corners at the top right of the piano and turn your phone sideways. The note names above the keyboard include the octave, so C4 means middle C. Match the circled number to the finger on the highlighted key. Left-hand notes are teal and right-hand notes are purple. Chords show each note, and **Rest** means to lift your fingers and wait.
@@ -24,7 +30,7 @@ Select the nickname to switch learners, edit or remove a profile, or continue as
 
 ## Run the full reader
 
-Use Node.js 22 or later, npm and Python 3. The initial model setup needs internet access and about 250 MB of storage for the recognition assets.
+Use Node.js 22 or later, npm, Python 3 and tar. The initial model setup needs internet access and about 250 MB of storage for the recognition assets.
 
 ```sh
 ONNXRUNTIME_NODE_INSTALL=skip npm ci
@@ -42,7 +48,7 @@ Use **Add a photo** and include the clefs and all five staff lines. JPEG and PNG
 On iPhone, tap **Take a photo** and then **Use Photo**. Check the preview and use **Rotate photo** if needed. For a page with a Teacher Duet, open **Crop to the student part** and move the bottom slider just above the duet before scanning. Choose **Scan on server** to avoid loading the recognition models on the phone or **Scan on this device** to keep the photo local. This preview also appears on iPad. Either scan opens the lesson when recognition succeeds. Tap **Play** to watch and hear it.
 
 - **On this device** is the default outside the iPhone and iPad preview. Recognition runs in a separate browser worker. The first scan downloads about 185 MB of model and runtime files. Models are cached when available. The photo stays on the device.
-- **Scan on server** skips that download. Turn it on for a single picture or choose **Scan on server instead** from an active or failed local scan. The browser sends a grayscale copy of the selected page or crop to this server without the filename or camera metadata. The image may still contain visible handwriting. The reader processes it in memory, returns MusicXML and exits. It doesn't save the photo or send it to OpenAI. The player uses the same editable notes and animation for both paths.
+- **Scan on server** skips that download. Turn it on for a single picture or choose **Scan on server instead** from an active or failed local scan. The browser sends a grayscale copy of the selected page or crop to this server without the filename or camera metadata. The image may still contain visible handwriting. The reader processes it in memory, returns MusicXML and detected note positions and exits. It doesn't save the photo or send it to OpenAI. The player uses the same editable notes and animation for both paths.
 - If the page is hard to read, use **Crop to the student part** and rescan a single student line. A server retry for the same page or crop uses the server again. New photos require a new choice before any server upload.
 
 The optional server reader needs the Node app, the model files and onnxruntime-node. Set `PIANO_SERVER_SCAN=off` to disable it. `POST /api/scan` accepts one bounded raster at a time, optionally gzip compressed, and stops the worker on disconnect or after 90 seconds. Keep request body logging disabled in any reverse proxy. A static host supports the browser reader only. The optional spoken prompts use the browser's speech service.
@@ -81,12 +87,13 @@ LC3+E4 ~LC3+F4 G4:2 | C4+E4+G4:2 -:2
 
 - `npm run check` verifies formatting, runs Node tests and bundles the web app. Use `npm run format` to format source.
 - Run `npx playwright install chromium` once or point CHROMIUM_PATH at a local Chromium executable. With the full reader running on port 3000, `npm run e2e` uploads the original Dancing Kites test image, compares the transcription with expected notes and exercises the mobile player, including its audio signal, mute control and tutor practice. The camera tests also exercise HEIC decoding, a blocked model download, explicit server scan opt-in and recovery on the same photo. Tests simulate OpenAI responses and never require a key.
+- `src/sheet/` matches note positions to attacks and renders the photo or practice staff. The sheet follows the audio timestamps used by the piano. Run `npm run e2e:sheet` with the server running to check tap-to-play, timing, note shapes and rotation.
 - `src/piano-view.js` manages the full-screen controls and note indicators. Run `npm run e2e:fullscreen` with the server running to check native full screen in Chromium and the browser fallback. Set `WEBKIT_PATH` for the iPhone WebKit simulation.
 - `src/journal.js` stores learner data. `src/profiles.js` manages the library and practice plan. Run `npm run e2e:guest` to verify guest isolation, session cleanup and playback with storage disabled. Run `npm run e2e:profiles` against the running app to test profile switching, saving a scanned exercise, resuming playback and practicing. Set `WEBKIT_PATH` to a Playwright WebKit executable to run the iPhone profile.
 - `src/tutor/` builds the music context, on-device advice, tutor panel and practice excerpts. `server/tutor.js` validates requests and `server/openai.js` handles the OpenAI APIs.
 - With a local server running on port 3000, use `npx playwright install webkit` and `npm run e2e:iphone` to check native file input, rotation, consent, both recognition paths and playback. The WebKit iPhone profile simulates file selection and cannot test physical iOS camera permissions.
 - `src/photo-flow.js` manages scan attempts, `src/photo.js` decodes images and `server/scan.js` launches the optional CPU reader in `server/read-page.js`.
-- `src/recognizer.js` calls the unmodified homr-ts worker. `src/musicxml.js` combines timed voices and `src/notation.js` validates editable steps and assigns fingers.
+- `src/recognizer.js` calls the adapted homr-ts worker. `src/musicxml.js` combines timed voices and `src/notation.js` validates editable steps and assigns fingers.
 - `src/render-audio.js` mixes sampled piano notes into a passage. `src/audio.js` plays it and sends media timestamps to `src/main.js`. Both sample and photo lessons use `src/motion.js` and `src/piano.js` to animate the hands and keys. `src/crop.js` and `src/scanner.js` handle cropping and the limited offline fallback.
 - The optional examples use `src/lessons.js`, `src/piano.js`, `src/score.js` and `src/coach.js`. The reader never matches photos against these examples. Keep the book transcriptions private unless you have distribution rights.
 
@@ -96,4 +103,4 @@ Piano sounds use [Salamander Grand Piano by Alexander Holm](assets/README.md) un
 
 HEIC support uses [heic-to 1.6.7](https://github.com/hoppergee/heic-to) and [libheif 1.23.7](https://github.com/strukturag/libheif) under the LGPL. The standalone decoder module and license are served at `/heic.js` and `/heic-license.txt`. The HEIC test fixture is a re-encoding of the original Dancing Kites music in this repository.
 
-Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0. The server reader entry point is bundled directly from the same unmodified homr-ts sources as the browser worker. The standalone [homr-ts worker](https://github.com/qbm5/homr-ts/tree/v0.2.1) is served separately with its source, notices, license and app permission in dist/engine. homr model weights by the homr contributors, https://github.com/liebharc/homr, licensed under CC BY-SA 4.0. The decoder_loop.onnx variant was adapted by [homr-ts](https://github.com/qbm5/homr-ts) under the same license. See dist/models/MODELS-NOTICE.txt and dist/engine/NOTICE.md.
+Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0. Both readers use [homr-ts 0.2.1](https://github.com/qbm5/homr-ts/tree/v0.2.1) with PianoPebble changes to return notehead coordinates in the scanned image. The build applies the changes to a copy of the pinned sources and packages the adapted source, build script, notices, license and app permission in `dist/engine/source.tar.gz`. Download the archive from the help dialog, extract it and run `npm install` then `npm run build` to rebuild the readers. homr model weights by the homr contributors, https://github.com/liebharc/homr, licensed under CC BY-SA 4.0. The decoder_loop.onnx variant was adapted by [homr-ts](https://github.com/qbm5/homr-ts) under the same license. See dist/models/MODELS-NOTICE.txt and dist/engine/NOTICE.md.

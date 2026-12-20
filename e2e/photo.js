@@ -52,10 +52,19 @@ try {
     "E4+LC3 ~LC3+F4 G4+LG3 ~LG3+A4 | G4+E4+LC3:2 F4+D4+LG3:2 | E4+LF3 ~LF3+D4 C4+LG3 ~LG3+D4 | C4+LC3:4",
   );
   assert.equal(await page.textContent("#side"), "Both hands");
+  await page.click("#sheetToggle");
+  assert.equal(await page.textContent("#sheetSource"), "Show staff");
+  const spots = page.locator(".photoSpot.current");
+  assert.equal(await spots.count(), 2);
+  const firstNote = page.locator('.photoSpot.current[data-hand="right"]');
+  assert.ok(Math.abs(+(await firstNote.getAttribute("cx")) - 418) < 10);
+  assert.ok(Math.abs(+(await firstNote.getAttribute("cy")) - 354) < 10);
   await page.click("#play");
   await page.waitForFunction(() =>
     document.querySelector("#guide").textContent.includes("F4"),
   );
+  assert.ok(+(await firstNote.getAttribute("cx")) > 450);
+  assert.equal(await page.textContent("#measureLabel"), "Measure 1 · Beat 2");
   // Inspect the media signal while a recognized lesson is playing.
   const peak = await page.evaluate(async () => {
     const audio = document.querySelector("audio");
@@ -89,6 +98,9 @@ try {
     input.value = "1";
     input.dispatchEvent(new Event("input"));
   });
+  await page.click("#sheetSource");
+  assert.equal(await page.textContent("#sheetSource"), "Show photo");
+  await page.click("#sheetToggle");
   await tutorChecks(page);
   await page.click("#edit");
   await page.fill("#notes", "C4+E4:2 -:2 | F#4 ~F#4+LA3 A4 B4");
