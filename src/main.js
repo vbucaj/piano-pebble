@@ -9,6 +9,7 @@ import { piano, draw, beginMotion } from "./piano.js";
 import { renderScore } from "./score.js";
 import { silence, playAudio, mute } from "./audio.js";
 import { setupPhotos } from "./photo-flow.js";
+import { fitScannedRests } from "./scan-timing.js";
 import { parseExercise } from "./notation.js";
 import { practiceStrip, explain } from "./practice.js";
 document
@@ -198,7 +199,8 @@ if (!window.speechSynthesis) $("read").hidden = true;
 for (let [i, [title]] of books.entries()) {
   $("library").add(new Option(title, i));
 }
-let stored = "";
+let stored = "",
+  timingNote = "";
 $("library").onchange = () => loadLesson(+$("library").value);
 $("bars").onchange = () =>
   jump(song.findIndex((e) => e.bar === +$("bars").value));
@@ -277,9 +279,11 @@ function loadLesson(id, events) {
   for (let i = 1; i <= song.at(-1).bar; i++)
     $("bars").add(new Option("Measure " + i, i));
   $("warning").hidden = id !== -1;
-  $("warning").firstChild.textContent = saved
-    ? "Check the scan against your photo. Finger numbers are suggestions. "
-    : "Finger numbers are suggestions. ";
+  $("warning").firstChild.textContent =
+    timingNote ||
+    (saved
+      ? "Check the scan against your photo. Finger numbers are suggestions. "
+      : "Finger numbers are suggestions. ");
   drawLesson();
   $("title").focus({ preventScroll: true });
 }
@@ -293,6 +297,7 @@ function openEdit(fresh) {
   $("statusText").textContent = fresh
     ? "Enter notes here or choose a lesson photo."
     : "Compare these steps with the student part on the page.";
+  if (!fresh && timingNote) $("statusText").textContent = timingNote;
   $("notes").value = fresh ? "" : stored;
   busy(false);
   $("modal")
@@ -330,24 +335,58 @@ $("newPhoto").onclick = $("add").onclick = () => {
   $("source").showModal();
 };
 $("closeDialog").onclick = () => $("modal").close();
-function commitLesson() {
-  const input = $("notes").value.trim();
+function commitLesson(adjusted = [], start = false) {
+  const field = $("notes");
+  const input = field.value.trim();
   let events;
   try {
     events = parseExercise(input);
   } catch (e) {
     $("error").textContent = e.message;
+    const fix = fitScannedRests(input);
+    if (fix.adjusted.length) {
+      $("error").textContent =
+        "A rest is too long for this measure. You can shorten it automatically or edit the playing order.";
+      $("fixRest").hidden = false;
+    }
+    if (e.token) {
+      const from = field.value.indexOf(e.token);
+      if (from >= 0) field.setSelectionRange(from, from + e.token.length);
+    }
+    $("error").scrollIntoView({ block: "nearest" });
     return;
   }
+  if (adjusted.length) {
+    timingNote =
+      adjusted.length === 1
+        ? "We adjusted a long rest in measure " +
+          adjusted[0] +
+          ". Check the timing against your music. "
+        : "We adjusted long rests in " +
+          adjusted.length +
+          " measures. Check the timing against your music. ";
+  } else if (input !== stored || saved !== draft) timingNote = "";
   if (!$("library").querySelector('[value="-1"]'))
     $("library").add(new Option("My lesson", -1));
   stored = input;
   saved = draft;
   loadLesson(-1, events);
   window.scrollTo(0, 0);
+  if (start) $("play").click();
 }
-$("save").onclick = commitLesson;
+$("save").onclick = () => commitLesson([], true);
+$("fixRest").onclick = () => {
+  const { text, adjusted } = fitScannedRests($("notes").value);
+  $("notes").value = text;
+  $("fixRest").hidden = true;
+  commitLesson(adjusted, true);
+};
+$("notes").oninput = () => {
+  $("fixRest").hidden = true;
+  $("error").textContent = "";
+};
 function busy(yes) {
+  $("fixRest").hidden = true;
   $("modalTitle").textContent = yes
     ? "Reading your music…"
     : "Review your lesson";

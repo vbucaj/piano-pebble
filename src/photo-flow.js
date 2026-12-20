@@ -1,6 +1,6 @@
 import { $ } from "./ui.js";
 import { photoCanvas, png } from "./photo.js";
-import { cropPhoto } from "./crop.js";
+import { cropPhoto, resetCrop } from "./crop.js";
 import { scan } from "./scanner.js";
 import { cancelScan, recognize } from "./recognizer.js";
 import { serverScan } from "./server-scan.js";
@@ -66,8 +66,21 @@ export function setupPhotos({ busy, openEdit, setPhoto, commitLesson }) {
     $("fastOption").hidden = !serverAvailable;
     $("phoneScan").classList.toggle("primary", !serverAvailable);
   }
-  $("fastScan").onclick = () => load(null, true);
-  $("phoneScan").onclick = () => load(null, false);
+  function scanPreview(server) {
+    try {
+      const selection = cropPhoto(canvas);
+      if (selection !== canvas) {
+        const preview = selection.toDataURL("image/jpeg", 0.94);
+        canvas = selection;
+        setPhoto(preview);
+      }
+      load(null, server);
+    } catch {
+      $("error").textContent = "Couldn’t crop the page. Try a larger section.";
+    }
+  }
+  $("fastScan").onclick = () => scanPreview(true);
+  $("phoneScan").onclick = () => scanPreview(false);
   $("rotatePage").onclick = () => {
     const rotated = document.createElement("canvas");
     rotated.width = canvas.height;
@@ -78,6 +91,7 @@ export function setupPhotos({ busy, openEdit, setPhoto, commitLesson }) {
     g.drawImage(canvas, 0, 0);
     canvas.width = canvas.height = 1;
     canvas = rotated;
+    resetCrop(true);
     setPhoto(rotated.toDataURL("image/jpeg", 0.94));
   };
   function stop() {
@@ -140,6 +154,7 @@ export function setupPhotos({ busy, openEdit, setPhoto, commitLesson }) {
           $("modalTitle").textContent = "Check your photo";
           $("statusText").textContent =
             "Make sure the notes are upright and the whole exercise is visible.";
+          resetCrop(true);
           $("scanOptions").hidden = false;
           updateOptions();
           return;
@@ -152,22 +167,24 @@ export function setupPhotos({ busy, openEdit, setPhoto, commitLesson }) {
       )
         throw Error("Use a wider photo that shows the entire line of music.");
       alternative();
-      let text;
+      let result;
       if (usingServer) {
         progress("Preparing a grayscale copy…");
-        text = await serverScan(canvas, signal, progress);
+        result = await serverScan(canvas, signal, progress);
       } else if (hosted) {
         progress("Preparing the music reader…", 0.02);
         const blob = await png(canvas);
         if (signal.aborted) return;
-        text = await recognize(blob, progress);
+        result = await recognize(blob, progress);
       } else {
-        text = scan(canvas).replace(
+        const text = scan(canvas).replace(
           /([C-G])(2?)/g,
           (_, k, b) => k + "4" + (b ? ":2" : ""),
         );
+        result = { text, adjusted: [] };
       }
       if (signal.aborted) return;
+      const { text, adjusted } = result;
       if (!text)
         throw Error(
           "No clear notes found. Include the clefs at the start of the music.",
@@ -175,7 +192,7 @@ export function setupPhotos({ busy, openEdit, setPhoto, commitLesson }) {
       busy(false);
       $("notes").value = text;
       progress("Check the notes before playing.", 1);
-      if (hosted) commitLesson();
+      if (hosted) commitLesson(adjusted);
     } catch (error) {
       if (signal.aborted) return;
       busy(false);
@@ -200,7 +217,7 @@ export function setupPhotos({ busy, openEdit, setPhoto, commitLesson }) {
   $("switchScan").onclick = () => load(null, !usingServer);
   $("rescan").onclick = async () => {
     try {
-      const blob = await cropPhoto();
+      const blob = await png(cropPhoto($("preview")));
       if (modal.open && !current) load(blob, usingServer);
     } catch {
       $("error").textContent =

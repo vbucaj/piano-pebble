@@ -1,5 +1,6 @@
 // A space advances time. A plus sign keeps notes on the same beat.
 // Example: LC3+C4 E4:2 - | G4. The optional ~ continues a held key.
+export const maxStepBeats = 32;
 const steps = "CDEFGAB";
 const semitones = [0, 2, 4, 5, 7, 9, 11];
 export const noteName = (m) =>
@@ -115,8 +116,13 @@ export function parseExercise(text) {
     }
     const [notes, duration = "1", ...extra] = token.split(":");
     const b = Number(duration);
-    if (extra.length || !Number.isFinite(b) || b < 0.03 || b > 32)
-      throw Error("Check the length of “" + token + "”. Use :2 for two beats.");
+    if (extra.length || !Number.isFinite(b) || b < 0.03 || b > maxStepBeats) {
+      const error = new Error(
+        `Measure ${bar} has an invalid length in “${token}”. Use 0.03 to ${maxStepBeats} beats per step.`,
+      );
+      error.token = token;
+      throw error;
+    }
     const keys = notes === "-" ? [] : notes.split("+").map(parseKey);
     if (new Set(keys.map((k) => k.m)).size !== keys.length)
       throw Error("The same key appears twice in a chord.");

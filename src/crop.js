@@ -1,4 +1,3 @@
-import { png } from "./photo.js";
 import { $ } from "./ui.js";
 // Crop by height so families can keep the student system and leave out
 // the teacher's score. Coordinates remain relative to the visible photo.
@@ -25,12 +24,13 @@ $("bottomCut").oninput = () => {
   );
   update();
 };
-export function cropPhoto() {
-  const im = $("preview");
+export function cropPhoto(im) {
+  if ($("rescan").disabled) return im;
   const canvas = document.createElement("canvas");
-  const start = (im.naturalHeight * +$("topCut").value) / 100;
-  canvas.width = im.naturalWidth;
-  canvas.height = (im.naturalHeight * +$("bottomCut").value) / 100 - start;
+  const height = im.naturalHeight || im.height;
+  const start = Math.round((height * +$("topCut").value) / 100);
+  canvas.width = im.naturalWidth || im.width;
+  canvas.height = Math.round((height * +$("bottomCut").value) / 100) - start;
   canvas.getContext("2d").drawImage(im, 0, -start);
-  return png(canvas);
+  return canvas;
 }

@@ -19,11 +19,11 @@ Open http://127.0.0.1:3000 in a modern browser. For mobile devices, use HTTPS wi
 
 Use **Add a photo** and include the clefs and all five staff lines. JPEG and PNG use the browser's image decoder. The hosted app also loads a HEIC decoder on demand for browsers without native HEIC support. The reader limits the long edge to 2,048 pixels on iPhone and iPad and 2,400 elsewhere.
 
-On iPhone, tap **Take a photo** and then **Use Photo**. Check the preview and use **Rotate photo** if needed. Choose **Scan on server** to avoid loading the recognition models on the phone or **Scan on this device** to keep the photo local. This preview also appears on iPad. Either scan opens the lesson when recognition succeeds. Tap **Play** to watch and hear it.
+On iPhone, tap **Take a photo** and then **Use Photo**. Check the preview and use **Rotate photo** if needed. For a page with a Teacher Duet, open **Crop to the student part** and move the bottom slider just above the duet before scanning. Choose **Scan on server** to avoid loading the recognition models on the phone or **Scan on this device** to keep the photo local. This preview also appears on iPad. Either scan opens the lesson when recognition succeeds. Tap **Play** to watch and hear it.
 
 - **On this device** is the default outside the iPhone and iPad preview. Recognition runs in a separate browser worker. The first scan downloads about 185 MB of model and runtime files. Models are cached when available. The photo stays on the device.
 - **Scan on server** skips that download. Turn it on for a single picture or choose **Scan on server instead** from an active or failed local scan. The browser sends a grayscale copy of the selected page or crop to this server without the filename or camera metadata. The image may still contain visible handwriting. The reader processes it in memory, returns MusicXML and exits. It doesn't save the photo or send it to OpenAI. The player uses the same editable notes and animation for both paths.
-- If the page is hard to read, use **Crop out other exercises** and rescan a single student line. A server retry for the same page or crop uses the server again. New photos require a new choice before any server upload.
+- If the page is hard to read, use **Crop to the student part** and rescan a single student line. A server retry for the same page or crop uses the server again. New photos require a new choice before any server upload.
 
 The optional server reader needs the Node app, the model files and onnxruntime-node. Set `PIANO_SERVER_SCAN=off` to disable it. `POST /api/scan` accepts one bounded raster at a time, optionally gzip compressed, and stops the worker on disconnect or after 90 seconds. Keep request body logging disabled in any reverse proxy. A static host supports the browser reader only. The optional spoken prompts use the browser's speech service.
 
@@ -46,6 +46,8 @@ The included Node server is for private use. It has a shared limit of 12 tutor r
 ## Accuracy and practice
 
 Frame the student part, including the clefs, with even lighting and minimal page curvature. Use **Review notes** to compare the result with the original, crop out a duet, or correct the notes. Exercises use quarter-note units and a steady practice tempo. Recognition can miss or insert notes, merge adjacent parts, or misread the rhythm. Repeats, ties, expression markings, lyrics and printed finger numbers are not reliably interpreted. Suggestions for hand positions and fingering are estimates.
+
+For an oversized rest (more than 32 beats in a single step), both readers fit the rest to the unused beats of the measure. They use the detected time signature, then the median of plausible measure lengths, then four beats if neither is available. The lesson flags the change for review. Use **Review notes** to compare it against the printed page. The editor offers **Fix long rests and start** for pasted notes with this issue. **Start lesson** plays a valid edit immediately.
 
 Each space advances time. A vertical bar separates measures. C4 is middle C, Bb3 is B flat, and F#4 is F sharp. Prefix a note with L or R for hand choice. Use C4(3) to specify the middle finger. A plus sign combines notes. The tilde sustains a note from the last step. Use a dash for a rest. Append :2 to hold a step for two beats.
 

@@ -279,6 +279,23 @@
       <div class="photoFrame">
         <img id="preview" alt="Your selected lesson" hidden />
       </div>
+      <div id="crop" hidden>
+        <details>
+          <summary>Crop to the student part</summary>
+          <small
+            >Keep the clefs and both rows of student music. Leave out any
+            Teacher Duet below.</small
+          >
+          <label
+            >Top <input id="topCut" type="range" min="0" max="92" value="0"
+          /></label>
+          <label
+            >Bottom
+            <input id="bottomCut" type="range" min="8" max="100" value="100"
+          /></label>
+          <button id="rescan" disabled>Scan this section</button>
+        </details>
+      </div>
       <div id="scanOptions" hidden>
         <button id="rotatePage" class="link">↻ Rotate photo</button>
         <div id="fastOption" hidden>
@@ -292,19 +309,6 @@
         </div>
         <button id="phoneScan">Scan on this device</button>
         <small>The first on-device scan downloads about 185 MB.</small>
-      </div>
-      <div id="crop" hidden>
-        <details>
-          <summary>Crop out other exercises</summary>
-          <label
-            >Top <input id="topCut" type="range" min="0" max="92" value="0"
-          /></label>
-          <label
-            >Bottom
-            <input id="bottomCut" type="range" min="8" max="100" value="100"
-          /></label>
-          <button id="rescan" disabled>Scan this section</button>
-        </details>
       </div>
       <section id="editor">
         <label for="notes"><b>Playing order</b></label>
@@ -328,6 +332,9 @@
         </details>
       </section>
       <div id="error" role="alert"></div>
+      <button id="fixRest" class="primary" hidden>
+        Fix long rests and start
+      </button>
       <div id="alternative" hidden>
         <button id="switchScan"></button>
         <small id="scanNotice"></small>
