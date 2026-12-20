@@ -7,8 +7,10 @@ let hands,
   pressed = new Set();
 const purple = "#6542d8",
   teal = "#007d74";
-export function piano(song, octaves) {
-  const notes = song.flatMap((event) => event.keys.map((k) => whiteIndex(k.m)));
+export function piano(song, octaves, range = song) {
+  const notes = range.flatMap((event) =>
+    event.keys.map((k) => whiteIndex(k.m)),
+  );
   const lo = Math.floor(Math.min(0, ...notes)) - 3,
     hi = Math.ceil(Math.max(0, ...notes)) + 3;
   const count = Math.max(15, hi - lo + 1),

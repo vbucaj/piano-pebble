@@ -1,3 +1,4 @@
+import { tutorChecks } from "./tutor.js";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
@@ -17,6 +18,13 @@ try {
   assert.ok(await page.isVisible("#play"));
   assert.ok(await page.isHidden("#score"));
   assert.ok(await page.isHidden("#library"));
+  await page.click("#ask");
+  assert.match(await page.textContent("#answer"), /right hand/);
+  await page.click('[data-topic="step"]');
+  assert.match(await page.textContent("#answer"), /right middle finger/);
+  await page.click("#tryTask");
+  assert.match(await page.textContent("#cue"), /Round 1 of 2/);
+  await page.click("#leaveDrill");
   await page.click("#next");
   await page.click("#home");
   await page.click("#resume");
@@ -76,6 +84,12 @@ try {
   assert.equal(await page.locator("audio").evaluate((a) => a.muted), false);
   await page.click("#play");
   assert.equal(await page.locator("audio").evaluate((a) => a.paused), true);
+  // Seek to the exact step before exercising the tutor on a real scan.
+  await page.locator("#seek").evaluate((input) => {
+    input.value = "1";
+    input.dispatchEvent(new Event("input"));
+  });
+  await tutorChecks(page);
   await page.click("#edit");
   await page.fill("#notes", "C4+E4:2 -:2 | F#4 ~F#4+LA3 A4 B4");
   await page.click("#save");
@@ -97,7 +111,7 @@ try {
   assert.equal((await page.textContent("#play")).trim(), "Play");
   assert.deepEqual(errors, []);
   console.log(
-    "Photo recognition, playback, corrections and navigation passed.",
+    "Photo recognition, playback, tutor practice, corrections and navigation passed.",
   );
 } finally {
   await browser.close();

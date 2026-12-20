@@ -2,6 +2,15 @@ import { createServer } from "node:http";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { resolve, sep, extname } from "node:path";
+import { tutorRoute } from "./server/tutor.js";
+if (process.loadEnvFile) {
+  try {
+    process.loadEnvFile(".env");
+  } catch (e) {
+    if (e.code !== "ENOENT") throw e;
+  }
+}
+const tutor = tutorRoute();
 const root = resolve("dist");
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -14,6 +23,7 @@ const types = {
 createServer(async (req, res) => {
   try {
     const path = new URL(req.url, "http://localhost").pathname;
+    if (path === "/api/tutor") return await tutor(req, res);
     const file = resolve(root, "." + (path === "/" ? "/index.html" : path));
     if (!file.startsWith(root + sep) || !["GET", "HEAD"].includes(req.method))
       throw Error();

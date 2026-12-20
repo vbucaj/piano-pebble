@@ -1,3 +1,5 @@
+import { setupTutor } from "./tutor/panel.js";
+import { practiceEvents } from "./tutor/context.js";
 import { resetCrop, cropPhoto } from "./crop.js";
 import { $, icon } from "./ui.js";
 import { books, buildLesson } from "./lessons.js";
@@ -13,7 +15,8 @@ import { practiceStrip, explain } from "./practice.js";
 document
   .querySelectorAll("[data-i]")
   .forEach((e) => (e.innerHTML = icon(e.dataset.i)));
-let song,
+let drill,
+  song,
   pos = 0,
   playing = false,
   repeat = false,
@@ -25,25 +28,33 @@ let book = 0,
 
 const cue =
   "Press Play to follow along, or use the arrows to go one note at a time.";
+function cueForPlayer() {
+  if (muted)
+    return "Piano muted. Tap the speaker beside Play to turn sound on.";
+  if (drill) {
+    if (ended) return "Nice work! Try it again or go back to the lesson.";
+    const speed = drill.plan.speed === 0.5 ? "Half speed" : "¾ speed";
+    return `Practice · Measure ${song[pos].bar} · Round ${drill.round} of ${drill.plan.repeats} · ${speed}`;
+  }
+  if (ended)
+    return "You finished the lesson! Play it again or try it on your piano.";
+  return playing ? "Watch the colored keys and listen to the notes." : cue;
+}
 function updateCue() {
-  $("cue").textContent = muted
-    ? "Piano muted. Tap the speaker beside Play to turn sound on."
-    : ended
-      ? "You finished the lesson! Play it again or try it on your piano."
-      : playing
-        ? "Watch the colored keys and listen to the notes."
-        : cue;
+  $("cue").textContent = cueForPlayer();
 }
 function show() {
   updateCue();
   let { bar, beat } = song[pos];
   if (!$("score").querySelector('[data-note="' + pos + '"]'))
-    (book === -1 ? practiceStrip : renderScore)(song, pos, book);
+    (drill || book === -1 ? practiceStrip : renderScore)(song, pos, book);
   $("seek").value = pos;
   $("count").textContent = pos + 1 + " / " + song.length;
   $("step").textContent = "Measure " + bar + " · Beat " + beat;
   $("bars").value = bar;
-  (book === -1 ? explain : coach)(song[pos], book);
+  (drill || book === -1 ? explain : coach)(song[pos], book);
+  $("tipTitle").textContent = drill ? "Try this" : "Parent tip";
+  if (drill) $("hint").textContent = drill.plan.exercise;
   $("prev").disabled = !pos;
   $("next").disabled = pos === song.length - 1;
   let a = $("score").querySelectorAll("[data-note]");
@@ -76,7 +87,9 @@ function playFromPosition(single = false) {
   const events = single ? [song[pos]] : song.slice(pos);
   $("play").innerHTML =
     icon(playing ? "pause" : "play") + (playing ? "Pause" : "Play");
-  const step = beatTime / 1000 / Number($("speed").value);
+  const step =
+    beatTime / 1000 / (drill?.plan.speed ?? Number($("speed").value));
+  const loop = () => (drill ? drill.round < drill.plan.repeats : repeat);
   beginMotion();
   playAudio(events, step, {
     sync(i, elapsed, duration) {
@@ -89,7 +102,7 @@ function playFromPosition(single = false) {
         ? null
         : pos + 1 < song.length
           ? pos + 1
-          : repeat
+          : loop()
             ? 0
             : null;
       draw(pos, elapsed, duration, next, 1 + elapsed / leadIn);
@@ -100,7 +113,7 @@ function playFromPosition(single = false) {
         return;
       }
       const after = start + count;
-      if (after >= song.length && !repeat) {
+      if (after >= song.length && !loop()) {
         ended = true;
         pos = song.length - 1;
         show();
@@ -108,6 +121,7 @@ function playFromPosition(single = false) {
         pause();
         return;
       }
+      if (drill && after >= song.length) drill.round++;
       pos = after % song.length;
       show();
       playFromPosition();
@@ -127,7 +141,10 @@ function jump(i) {
 $("play").onclick = () => {
   if (playing) return pause();
   window.speechSynthesis?.cancel();
-  if (ended) pos = 0;
+  if (ended) {
+    pos = 0;
+    if (drill) drill.round = 1;
+  }
   ended = false;
   playing = true;
   show();
@@ -195,7 +212,49 @@ function screen(home) {
   $("resume").hidden = !song;
   window.scrollTo(0, 0);
 }
+function drawLesson() {
+  piano(song, book === -1, drill?.song);
+  $("seek").max = song.length - 1;
+  const render = drill || book === -1 ? practiceStrip : renderScore;
+  render(song, pos, book);
+  show();
+  draw(pos, 1, 1, null);
+}
+function endPractice() {
+  if (!drill) return;
+  window.speechSynthesis?.cancel();
+  ({ song, pos, ended } = drill);
+  drill = null;
+  $("lesson").classList.remove("practicing");
+  $("leaveDrill").hidden = true;
+  pause();
+  drawLesson();
+}
+$("leaveDrill").onclick = () => {
+  endPractice();
+  $("ask").focus({ preventScroll: true });
+};
+setupTutor({
+  getLesson() {
+    pause();
+    window.speechSynthesis?.cancel();
+    return { song, pos };
+  },
+  practice(plan) {
+    drill = { song, pos, ended, plan, round: 1 };
+    song = practiceEvents(song, pos, plan);
+    pos = 0;
+    ended = false;
+    $("lesson").classList.add("practicing");
+    $("leaveDrill").hidden = false;
+    drawLesson();
+    $("play").click();
+    $("play").focus({ preventScroll: true });
+    $("lesson").scrollIntoView({ block: "start" });
+  },
+});
 function loadLesson(id, events) {
+  endPractice();
   ended = false;
   $("modal").close();
   $("explain").close();
@@ -209,7 +268,6 @@ function loadLesson(id, events) {
   pos = 0;
   beatTime = [600, 750, 640, 580, 640, 850][id] || 720;
   song = events || (id === -1 ? parseExercise(stored) : buildLesson(id));
-  piano(song, id === -1);
   $("original").hidden = id !== -1 || !saved;
   $("photo").src = id === -1 && saved ? saved : "data:,";
   $("title").textContent =
@@ -220,16 +278,11 @@ function loadLesson(id, events) {
   $("bars").replaceChildren();
   for (let i = 1; i <= song.at(-1).bar; i++)
     $("bars").add(new Option("Measure " + i, i));
-  $("seek").max = song.length - 1;
-  const render = id === -1 ? practiceStrip : renderScore;
-  render(song, pos, book);
-
   $("warning").hidden = id !== -1;
   $("warning").firstChild.textContent = saved
     ? "Check the scan against your photo. Finger numbers are suggestions. "
     : "Finger numbers are suggestions. ";
-  show();
-  draw(pos, 1, 1, null);
+  drawLesson();
   $("title").focus({ preventScroll: true });
 }
 function openEdit(fresh) {
@@ -252,6 +305,7 @@ function openEdit(fresh) {
 }
 $("edit").onclick = () => openEdit(false);
 $("home").onclick = () => {
+  endPractice();
   pause();
   window.speechSynthesis?.cancel();
   screen(true);
@@ -410,7 +464,10 @@ for (const input of [$("file"), $("camera")])
 document.addEventListener("dragover", (e) => e.preventDefault());
 document.addEventListener("drop", (e) => {
   e.preventDefault();
-  if (!$("save").disabled) importPhoto(e.dataTransfer.files[0]);
+  if ($("save").disabled) return;
+  $("tutor").close();
+  endPractice();
+  importPhoto(e.dataTransfer.files[0]);
 });
 volume();
 screen(true);

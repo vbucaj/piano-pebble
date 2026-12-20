@@ -689,3 +689,132 @@ input[type="range"] {
     width: 113px;
   }
 }
+
+#ask,
+#leaveDrill {
+  width: 100%;
+  margin-top: 14px;
+  color: #5231bf;
+  background: #f3efff;
+  border-color: #ded4fd;
+}
+#tutor {
+  width: min(480px, 94%);
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+#tutor .brand {
+  gap: 12px;
+  font-size: 17px;
+  letter-spacing: normal;
+}
+#tutor h2 {
+  font-size: 25px;
+}
+#where {
+  font-size: 14px;
+  font-weight: 700;
+}
+#bird {
+  background: #fff2c6;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+}
+#bird svg {
+  width: 48px;
+}
+#topics {
+  display: flex;
+  gap: 4px;
+  background: #f3f0fc;
+  border-radius: 16px;
+  padding: 5px;
+  margin: 19px 0 12px;
+}
+#topics button {
+  flex: 1;
+  background: none;
+  color: #5f5574;
+  padding: 10px 2px;
+  font-size: 15px;
+  border: 0;
+  border-radius: 12px;
+}
+#topics [aria-pressed="true"] {
+  color: #5834c9;
+  background: white;
+  box-shadow: 0 2px 6px #41315e18;
+}
+#tutor h3 {
+  margin: 0;
+  font-weight: 900;
+  font-size: 20px;
+  letter-spacing: -0.5px;
+}
+#tutor p {
+  margin: 5px 0 15px;
+  line-height: 1.5;
+}
+#listen {
+  flex-shrink: 0;
+  background: #f3efff;
+  border-radius: 50%;
+}
+#task {
+  background: #fff5d9;
+  border-radius: 16px;
+  padding: 16px;
+  margin-top: 18px;
+}
+#task .eyebrow {
+  color: #8a5213;
+}
+#task p {
+  margin: 4px 0 9px;
+  color: #45354a;
+}
+#plan {
+  font-size: 14px;
+  font-weight: 850;
+}
+#tryTask {
+  width: 100%;
+  margin: 16px 0;
+  padding: 14px;
+}
+.tutorSource {
+  text-align: center;
+}
+#tutorStatus {
+  display: block;
+  font-size: 13px;
+  line-height: 1.4;
+}
+#generate {
+  margin-top: 4px;
+  font-size: 15px;
+}
+#lesson.practicing :is(#ask, #warning, .extras, #newPhoto, #sample) {
+  display: none;
+}
+#lesson.practicing #cue {
+  color: #5638bb;
+  font-weight: 800;
+}
+@media (max-width: 480px) {
+  #tutor {
+    padding: 17px;
+  }
+  #topics button {
+    font-size: 14px;
+  }
+  #task {
+    padding: 13px;
+  }
+  #tutor p {
+    font-size: 15px;
+  }
+}

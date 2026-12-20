@@ -17,6 +17,22 @@ Open http://127.0.0.1:3000 in a modern browser. The server only serves files fro
 
 The app runs recognition in a separate browser worker. The browser downloads approximately 185 MB on the first full scan. Model files are cached when available. Photos stay in memory on the device. The optional spoken prompts use the browser's speech service.
 
+## Ask Pebble
+
+From a lesson, select **Ask Pebble** to pause on the current step. **Lesson** introduces the score, **This part** explains the selected notes and measure, and **Parent tip** gives an adult a way to help. The speaker reads the tip and exercise when browser speech is available. **Show me slowly** plays the passage with the suggested hands, speed and number of repetitions. **Back to lesson** restores the original score and position. The guide works without an API key.
+
+### Enable OpenAI coaching
+
+1. Set `OPENAI_API_KEY` in the **server** environment or in a private, git-ignored `.env` next to `serve.js`. Use a dedicated OpenAI API project with billing enabled. Never put the key in client code, in `dist`, or in a chat message.
+2. Optionally set `OPENAI_MODEL` to a Responses model with strict Structured Outputs. The default is `gpt-5.4`. Restart the Node server with `npm start` after configuration changes. Static exports use the built-in guide only.
+3. Open **Ask Pebble** and select **Get AI tips** to make a billable request. A successful response shows **AI tips by OpenAI**. If a call fails or times out, the built-in tips and practice player remain available. Successful tips are reused in browser memory for the same lesson and step.
+
+The browser checks availability with `GET /api/tutor` (configuration only, no key validation or lesson data). Only tapping **Get AI tips** sends a `POST`. The server forwards a summary of music patterns and up to 24 steps from the current measure, including note values, suggested fingers, hands, durations and holds. Photos, filenames, audio, names and free text are excluded. Speech uses the browser’s own voice service, which may run remotely depending on the device.
+
+The server requests structured advice through the OpenAI Responses API with `store: false` and screens generated text with the Moderation API. It limits accepted plans to the current excerpt, available hands, half or three-quarter speed and one to three rounds. Model output can be wrong. Actual playback always uses the local score.
+
+The included Node server is for private use. It has a shared limit of 12 tutor requests per minute and three in flight. Before a public deployment, put the API behind access controls and per-user quotas, configure cost controls and implement age-appropriate disclosures, supervision and reporting. Review [OpenAI's under-18 guidance](https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance) and [data controls](https://developers.openai.com/api/docs/guides/your-data). Disabling response storage does not establish Zero Data Retention. Do not process personal data of children under 13 or the applicable age of digital consent through the API without implementing Zero Data Retention first.
+
 ## Accuracy and practice
 
 Frame the student part, including the clefs, with even lighting and minimal page curvature. Use **Review notes** to compare the result with the original, crop out a duet, or correct the notes. Exercises use quarter-note units and a steady practice tempo. Recognition can miss or insert notes, merge adjacent parts, or misread the rhythm. Repeats, ties, expression markings, lyrics and printed finger numbers are not reliably interpreted. Suggestions for hand positions and fingering are estimates.
@@ -30,7 +46,8 @@ LC3+E4 ~LC3+F4 G4:2 | C4+E4+G4:2 -:2
 ## Development
 
 - `npm run check` verifies formatting, runs Node tests and bundles the web app. Use `npm run format` to format source.
-- Run `npx playwright install chromium` once or point CHROMIUM_PATH at a local Chromium executable. With the full reader running on port 3000, `npm run e2e` uploads the original Dancing Kites test image, compares the transcription with expected notes and exercises the mobile player, including its audio signal and mute control.
+- Run `npx playwright install chromium` once or point CHROMIUM_PATH at a local Chromium executable. With the full reader running on port 3000, `npm run e2e` uploads the original Dancing Kites test image, compares the transcription with expected notes and exercises the mobile player, including its audio signal, mute control and tutor practice. Tests simulate OpenAI responses and never require a key.
+- `src/tutor/` builds the music context, on-device advice, tutor panel and practice excerpts. `server/tutor.js` validates requests and `server/openai.js` handles the OpenAI APIs.
 - `src/recognizer.js` calls the unmodified homr-ts worker. `src/musicxml.js` combines timed voices and `src/notation.js` validates editable steps and assigns fingers.
 - `src/render-audio.js` mixes sampled piano notes into a passage. `src/audio.js` plays it and sends media timestamps to `src/main.js`. Both sample and photo lessons use `src/motion.js` and `src/piano.js` to animate the hands and keys. `src/crop.js` and `src/scanner.js` handle cropping and the limited offline fallback.
 - The optional examples use `src/lessons.js`, `src/piano.js`, `src/score.js` and `src/coach.js`. The reader never matches photos against these examples. Keep the book transcriptions private unless you have distribution rights.

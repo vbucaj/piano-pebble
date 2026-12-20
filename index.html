@@ -134,8 +134,12 @@
                   <path d="M32 39v4m26-4v4" stroke-width="5" />
                   <path stroke="#ff9667" stroke-width="5" d="M24 49h5m33 0h4" />
                 </g></svg
-              ><b>Parent tip</b><span id="hint"></span>
+              ><b id="tipTitle">Parent tip</b><span id="hint"></span>
             </div>
+            <button id="ask" aria-haspopup="dialog">
+              <span data-i="spark"></span>Ask Pebble
+            </button>
+            <button id="leaveDrill" hidden>← Back to lesson</button>
           </section>
         </div>
         <div id="warning" hidden>
@@ -189,6 +193,53 @@
         </button>
       </section>
     </main>
+    <dialog id="tutor" aria-labelledby="tutorTitle">
+      <div class="row">
+        <div class="brand">
+          <span id="bird" aria-hidden="true"></span>
+          <div>
+            <h2 id="tutorTitle">Ask Pebble</h2>
+            <small id="where"></small>
+          </div>
+        </div>
+        <button class="icon" data-dismiss aria-label="Close tutor">✕</button>
+      </div>
+      <div id="topics" role="group" aria-label="What would you like help with?">
+        <button data-topic="intro">Lesson</button>
+        <button data-topic="step">This part</button>
+        <button data-topic="parent">Parent tip</button>
+      </div>
+      <div id="advice" aria-live="polite">
+        <div class="row">
+          <h3 id="topicTitle"></h3>
+          <button
+            id="listen"
+            class="icon"
+            aria-label="Read Pebble’s tip aloud"
+            title="Read aloud"
+            data-i="volume"
+          ></button>
+        </div>
+        <p id="answer"></p>
+        <p id="pattern"></p>
+        <small id="voiceStatus" role="status" hidden
+          >Read-aloud is unavailable on this device. You can still play the
+          example.</small
+        >
+        <section id="task">
+          <span class="eyebrow">Try this</span>
+          <p id="exercise"></p>
+          <b id="plan"></b>
+        </section>
+      </div>
+      <button class="primary" id="tryTask">
+        <span data-i="play"></span>Show me slowly
+      </button>
+      <div class="tutorSource">
+        <small id="tutorStatus" role="status"></small>
+        <button class="link" id="generate" hidden>Get AI tips</button>
+      </div>
+    </dialog>
     <dialog id="source" aria-labelledby="sourceTitle">
       <div class="row">
         <h2 id="sourceTitle">Add your sheet music</h2>
@@ -270,11 +321,25 @@
         </li>
         <li>
           <strong>Try it yourself</strong>Pause and use the arrows to practice
-          one note at a time.
+          one note at a time. Choose <b>Ask Pebble</b> for help with a tricky
+          part.
         </li>
       </ol>
       <button class="primary" id="helpDemo">Try a sample lesson</button>
       <button class="link" id="manual">Enter notes by hand</button>
+      <details>
+        <summary>About Ask Pebble</summary>
+        <p>
+          The built-in guide works on your device. If your server has OpenAI
+          enabled, you can choose <b>Get AI tips</b> to send the notes in this
+          passage and a musical summary to OpenAI. The lesson photo stays on
+          your device.
+        </p>
+        <p>
+          AI suggestions can be wrong. Check them with a parent or teacher.
+          Read-aloud uses your browser’s voice service.
+        </p>
+      </details>
       <details>
         <summary>About the music and sound</summary>
         <p>
