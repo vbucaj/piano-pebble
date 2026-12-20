@@ -1,3 +1,4 @@
+import { apiUrl } from "#platform";
 import { $, icon } from "../ui.js";
 import { contextFor, validAdvice } from "./context.js";
 import { localAdvice } from "./local.js";
@@ -7,7 +8,7 @@ const titles = {
   step: "How to play this step",
   parent: "How you can help",
 };
-const endpoint = "/api/tutor";
+const endpoint = apiUrl("/api/tutor");
 const cache = new WeakMap();
 const dialog = $("tutor");
 
@@ -137,7 +138,7 @@ export function setupTutor({ getLesson, practice, save }) {
     }
     dialog.showModal();
     dialog.scrollTop = 0;
-    if (cached || location.protocol === "file:") return;
+    if (cached || !endpoint) return;
     try {
       const response = await fetch(endpoint, {
         signal: AbortSignal.any([signal, AbortSignal.timeout(3000)]),
@@ -159,6 +160,7 @@ export function setupTutor({ getLesson, practice, save }) {
     try {
       const response = await fetch(endpoint, {
         method: "POST",
+        redirect: "error",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(context),
         signal: AbortSignal.any([signal, AbortSignal.timeout(23000)]),

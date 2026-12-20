@@ -1,3 +1,4 @@
+import { apiUrl, nativeIOS, pickPhoto } from "#platform";
 import { $ } from "./ui.js";
 import { photoCanvas, png } from "./photo.js";
 import { cropPhoto, resetCrop } from "./crop.js";
@@ -5,13 +6,15 @@ import { scan } from "./scanner.js";
 import { cancelScan, recognize } from "./recognizer.js";
 import { serverScan } from "./server-scan.js";
 
-const hosted = ["http:", "https:"].includes(location.protocol);
+const fullReader = nativeIOS || ["http:", "https:"].includes(location.protocol);
+const endpoint = apiUrl("/api/scan");
 // iPadOS can identify as desktop Safari. Do not start the memory-intensive
 // reader while the system camera is still returning a full-resolution photo.
 const appleMobile =
-  hosted &&
-  (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
-    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1));
+  nativeIOS ||
+  (fullReader &&
+    (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)));
 const serverNotice =
   "Sends this page to the PianoPebble server for this scan only. No photo is saved or sent to OpenAI.";
 
@@ -24,21 +27,24 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
   const modal = $("modal");
   const toggle = $("serverMode");
   function describe() {
-    $("downloadInfo").textContent = !hosted
+    $("downloadInfo").textContent = !fullReader
       ? "Offline quick scan reads one treble row from middle C to G. Open the web app for full-page recognition."
-      : appleMobile
-        ? "After you take a photo, you can rotate it and choose how to scan it."
-        : toggle.checked
-          ? serverNotice
-          : "Your photo stays on this device. The first scan downloads about 185 MB.";
+      : nativeIOS && !serverAvailable
+        ? "Take a photo, then rotate or crop it before scanning on this iPhone."
+        : appleMobile
+          ? "After you take a photo, you can rotate it and choose how to scan it."
+          : toggle.checked
+            ? serverNotice
+            : "Your photo stays on this device. The first scan downloads about 185 MB.";
   }
   toggle.onchange = describe;
   describe();
-  if (hosted)
-    fetch("/api/scan")
+  if (endpoint)
+    fetch(endpoint)
       .then((r) => (r.ok ? r.json() : null))
       .then((status) => {
         serverAvailable = status?.available === true;
+        describe();
         $("serverChoice").hidden = appleMobile || !serverAvailable;
         if (!$("scanOptions").hidden) updateOptions();
         else if (canvas && modal.open && (current || !$("retry").hidden))
@@ -50,6 +56,38 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
     toggle.checked = false;
     describe();
   };
+  if (nativeIOS) {
+    // Keep the web file controls out of the native picker's tap path.
+    let selecting = false;
+    for (const id of ["camera", "file", "replacement"]) {
+      const input = $(id);
+      const label = input.parentElement;
+      const button = document.createElement("button");
+      button.id = label.id;
+      button.className = label.className;
+      input.hidden = true;
+      button.append(...label.childNodes);
+      label.replaceWith(button);
+      button.onclick = async () => {
+        if (selecting || input.disabled) return;
+        selecting = true;
+        const dialog = button.closest("dialog");
+        const error = dialog === modal ? $("error") : $("pickerError");
+        error.textContent = "";
+        try {
+          const file = await pickPhoto(id === "camera");
+          if (file && dialog.open) await load(file);
+        } catch (e) {
+          error.textContent = e.message;
+        } finally {
+          selecting = false;
+        }
+      };
+    }
+    $("source").addEventListener("close", () => {
+      $("pickerError").textContent = "";
+    });
+  }
   // A real tap lands on the native input inside the active dialog. Keep the
   // camera file selected until decoding has finished, including on WebKit.
   for (const input of [$("file"), $("camera"), $("replacement")]) {
@@ -121,7 +159,9 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
       ? "Scan on this device instead"
       : "Scan on server instead";
     $("scanNotice").textContent = usingServer
-      ? "The first scan on this device downloads about 185 MB."
+      ? nativeIOS
+        ? "Your photo stays on this iPhone."
+        : "The first scan on this device downloads about 185 MB."
       : serverNotice;
   }
   async function load(file, onServer = false) {
@@ -175,7 +215,7 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
       if (usingServer) {
         progress("Preparing a grayscale copy…");
         result = await serverScan(canvas, signal, progress);
-      } else if (hosted) {
+      } else if (fullReader) {
         progress("Preparing the music reader…", 0.02);
         const blob = await png(canvas);
         if (signal.aborted) return;
@@ -196,7 +236,7 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
       busy(false);
       $("notes").value = text;
       progress("Check the notes before playing.", 1);
-      if (hosted)
+      if (fullReader)
         openScan({
           ...result,
           page: {

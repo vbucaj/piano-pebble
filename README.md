@@ -2,6 +2,10 @@
 
 Turn a photo of printed piano music into guided practice. Select **Add a photo** to take a picture or choose one on your device. Select **Try a sample lesson** to explore without a book. Press **Play** or use the arrows for one step at a time. The speaker beside **Play** mutes or restores the piano. Audio uses your device’s media volume. Open **Follow the music** to hear individual notes or **Practice settings** to change lessons, speed or starting measure. Teal means left hand and purple means right hand. A dot marks middle C.
 
+## iPhone app
+
+The [iPhone development guide](docs/iphone.md) covers the Xcode project, native photo capture, offline recognition, optional server setup and device checks.
+
 ## Follow the worksheet
 
 Tap **Sheet** above the keys, then **Play**. The whole worksheet stays above the piano, even when you turn your phone sideways in full screen. The keyboard spans the width of the display. In full-screen landscape, the practice staff fits more measures across each line so the notes can grow without reducing the keyboard. The original photo keeps its printed layout. Follow the measure and beat, match each highlighted note to its key, or tap a note to hear that step again. For example, a filled quarter note on middle C lasts one beat. A hollow half note with a stem on the same line lasts two. The bar under the notes fills as you hold the key.

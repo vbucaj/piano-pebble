@@ -1,0 +1,11 @@
+{
+  "appId": "com.vbucaj.pianopebble",
+  "appName": "PianoPebble",
+  "loggingBehavior": "none",
+  "webDir": "ios-web",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#fffcf6",
+    "scrollEnabled": true
+  }
+}

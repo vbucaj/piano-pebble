@@ -2,16 +2,29 @@ import { execFileSync } from "node:child_process";
 import { prepareReader } from "./reader/prepare.js";
 import { build } from "esbuild";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-const {
-  outputFiles: [bundle],
-} = await build({
-  entryPoints: ["src/main.js"],
-  loader: { ".bin": "binary" },
-  bundle: true,
-  write: false,
-  format: "iife",
-  target: "es2022",
-});
+import { apiOrigin, packageIOS } from "./scripts/ios-build.js";
+
+async function client(ios = false) {
+  const {
+    outputFiles: [bundle],
+  } = await build({
+    entryPoints: ["src/main.js"],
+    conditions: ios ? ["piano-ios"] : [],
+    define: ios
+      ? {
+          __PIANO_API_ORIGIN__: JSON.stringify(
+            apiOrigin(process.env.PIANO_IOS_API_ORIGIN),
+          ),
+        }
+      : {},
+    loader: { ".bin": "binary" },
+    bundle: true,
+    write: false,
+    format: "iife",
+    target: "es2022",
+  });
+  return bundle.text;
+}
 const fontRoot = "node_modules/@fontsource-variable/nunito/";
 const font = await readFile(
   fontRoot + "files/nunito-latin-wght-normal.woff2",
@@ -32,12 +45,18 @@ const css =
     "data:font/woff2;base64," + font,
   ) +
   (await readFile("src/sheet/style.css", "utf8"));
-const result = html
-  .replace(/<link[^>]*styles\.css[^>]*>/, () => "<style>" + css + "</style>")
-  .replace(
-    /<script[^>]*main\.js[^>]*><\/script>/,
-    () => "<script>" + bundle.text + "</script>",
-  );
+function render(bundle, styles = css) {
+  return html
+    .replace(
+      /<link[^>]*styles\.css[^>]*>/,
+      () => "<style>" + styles + "</style>",
+    )
+    .replace(
+      /<script[^>]*main\.js[^>]*><\/script>/,
+      () => "<script>" + bundle + "</script>",
+    );
+}
+const result = render(await client());
 await mkdir("dist", { recursive: true });
 await writeFile("dist/PianoPebble.html", result);
 import { cp, readdir } from "node:fs/promises";
@@ -71,3 +90,17 @@ execFileSync(
   ],
   { cwd: "dist/engine", stdio: "inherit" },
 );
+
+if (process.argv.includes("--ios")) {
+  const styles = css + (await readFile("src/platform/ios.css", "utf8"));
+  const mobile = render(await client(true), styles)
+    .replace("initial-scale=1", "initial-scale=1,viewport-fit=cover")
+    .replace(
+      "The first on-device scan downloads about 185 MB.",
+      "The reader is included. Your photo stays on this iPhone.",
+    )
+    .replace("in this browser only", "on this iPhone only")
+    .replace("Clearing site data", "Deleting PianoPebble")
+    .replace("your browser’s voice service", "your iPhone’s voice service");
+  await packageIOS(mobile);
+}

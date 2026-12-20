@@ -41,6 +41,18 @@ export async function prepareReader() {
     ],
     ["diagnostics: {\n        ms,", "diagnostics: {\n        sheet, ms,"],
   ]);
+  // The mobile target supplies bundled assets as temporary blob URLs.
+  // Verify the same model pins and avoid duplicating local models in CacheStorage.
+  await extend("worker/models.ts", [
+    [
+      "const url = `${baseUrl}${file}`",
+      'const url = typeof baseUrl === "string" ? baseUrl + file : Reflect.get(baseUrl, file)',
+    ],
+    [
+      "const cache = await openCache(cacheName)",
+      'const cache = typeof baseUrl === "string" ? await openCache(cacheName) : null',
+    ],
+  ]);
   await cp("reader/positions.ts", "dist/engine/src/positions.ts");
   for (const file of ["build.mjs", "package.json"])
     await cp("reader/" + file, "dist/engine/" + file);

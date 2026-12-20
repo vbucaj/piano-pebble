@@ -1,3 +1,4 @@
+import { readerAssets, nativeIOS } from "#platform";
 import { transcribe } from "./musicxml.js";
 let worker,
   ready = false,
@@ -8,11 +9,14 @@ export function cancelScan() {
 export function recognize(blob, progress) {
   cancelScan();
   return new Promise((resolve, reject) => {
-    let timeout;
+    let timeout, assets;
+    const controller = new AbortController();
     const fail = (error) => {
       if (active !== fail) return;
       clearTimeout(timeout);
       active = null;
+      controller.abort();
+      assets?.release?.();
       ready = false;
       worker?.terminate();
       worker = null;
@@ -32,8 +36,13 @@ export function recognize(blob, progress) {
       );
     }
     watch();
-    try {
-      const instance = (worker ??= new Worker("./engine/worksheet.worker.js", {
+    async function start() {
+      if (!worker) assets = await readerAssets(controller.signal);
+      if (active !== fail) {
+        assets?.release?.();
+        return;
+      }
+      const instance = (worker ??= new Worker(assets.url, {
         type: "module",
       }));
       const scan = () => {
@@ -55,6 +64,7 @@ export function recognize(blob, progress) {
         }
         if (d.type === "session") progress("Preparing the music reader…", 0.32);
         if (d.type === "ready") {
+          assets?.release?.();
           ready = true;
           scan();
         }
@@ -72,7 +82,9 @@ export function recognize(blob, progress) {
                 ? d.code === "no-noteheads" || d.code === "no-staffs"
                   ? "No clear music found. Crop to the student part and include the clefs."
                   : "This device couldn’t process the page. Try one line of music at a time."
-                : "The music reader couldn’t load. Check your connection or switch scan methods.",
+                : nativeIOS
+                  ? "The music reader couldn’t start. Try reopening PianoPebble."
+                  : "The music reader couldn’t load. Check your connection or switch scan methods.",
             ),
           );
         if (d.type === "result") {
@@ -89,13 +101,9 @@ export function recognize(blob, progress) {
       else
         instance.postMessage({
           type: "init",
-          modelBaseUrl: new URL("./models/", location.href).href,
-          wasmPaths: new URL("./ort/", location.href).href,
-          numThreads: Math.min(4, navigator.hardwareConcurrency || 1),
-          forceWasm: navigator.maxTouchPoints > 0,
+          ...assets.init,
         });
-    } catch (e) {
-      fail(e);
     }
+    start().catch(fail);
   });
 }
