@@ -1,49 +1,4 @@
 import { names } from "./lessons.js";
-// Layout suggestions only. The adult confirms the title before using a transcription.
-export function guess(c) {
-  let w = c.width,
-    h = c.height;
-  if (w / h > 2) return -1;
-  let p = c.getContext("2d").getImageData(0, 0, w, h).data;
-  let blue = 0,
-    green = 0,
-    red = 0,
-    orange = 0,
-    yellow = 0,
-    center = 0,
-    left = 0;
-  for (let y = Math.floor(h * 0.085); y < h * 0.41; y += 2)
-    for (let x = Math.floor(w * 0.24); x < w * 0.91; x += 2) {
-      let j = 4 * (y * w + x),
-        r = p[j],
-        g = p[j + 1],
-        b = p[j + 2];
-      if (x > w * 0.58) {
-        if (b > r + 42 && b > g + 14) blue++;
-        if (g > r + 24 && g > b - 12) green++;
-        if (r > g + 60 && g < 105) red++;
-        if (r > b + 65 && g > b + 30 && g > 85) yellow++;
-      }
-      if (r > g + 45 && g > b + 10 && g < 140) {
-        orange++;
-        if (x < w * 0.53) left++;
-        if (x > w * 0.54 && x < w * 0.73) center++;
-      }
-    }
-  let unit = (w * h) / 40000;
-  if (blue > 33 * unit) return 1;
-  if (green > 48 * unit && red > 9 * unit && yellow < 15 * unit) return 3;
-  if (red > 35 * unit && yellow > 16 * unit) return 2;
-  if (
-    orange > 3 * unit &&
-    (left > unit * 1.2 || blue > unit || center < orange * 0.65)
-  ) {
-    return blue < unit ? 51 : 4;
-  }
-  if (center > unit * 2 && center > orange * 0.7) return 0;
-  return -1;
-}
-
 export function scan(canvas) {
   const w = canvas.width,
     h = canvas.height,

@@ -19,3 +19,13 @@ const result = html
   );
 await mkdir("dist", { recursive: true });
 await writeFile("dist/PianoPebble.html", result);
+import { cp, readdir } from "node:fs/promises";
+await writeFile("dist/index.html", result);
+await cp("node_modules/@qbm5/homr-ts/dist", "dist/engine", { recursive: true });
+await cp("node_modules/@qbm5/homr-ts/src", "dist/engine/src", {
+  recursive: true,
+});
+const ort = "node_modules/onnxruntime-web/dist/";
+for (const file of await readdir(ort))
+  if (/^ort-wasm-simd-threaded(\.jsep)?\.(mjs|wasm)$/.test(file))
+    await cp(ort + file, "dist/ort/" + file);

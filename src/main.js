@@ -1,10 +1,19 @@
+import { resetCrop, cropPhoto } from "./crop.js";
 import { $, icon } from "./ui.js";
 import { books, buildLesson } from "./lessons.js";
 import { coach } from "./coach.js";
 import { piano, draw } from "./piano.js";
 import { renderScore } from "./score.js";
 import { silence, tone as synthesize } from "./audio.js";
-import { guess, scan } from "./scanner.js";
+import { scan } from "./scanner.js";
+import { parseExercise } from "./notation.js";
+import { recognize, cancelScan } from "./recognizer.js";
+import {
+  practiceStrip,
+  explain,
+  setupKeyboard,
+  drawPractice,
+} from "./practice.js";
 function tone(...args) {
   if (!muted) synthesize(...args);
 }
@@ -25,12 +34,12 @@ let frame;
 function show(hit = false) {
   let { keys, b, bar, beat, dynamic } = song[pos];
   if (!$("score").querySelector('[data-note="' + pos + '"]'))
-    renderScore(song, pos, book);
+    (book === -1 ? practiceStrip : renderScore)(song, pos, book);
   $("seek").value = pos;
   $("count").textContent = pos + 1 + " / " + song.length;
   $("step").textContent = "Measure " + bar + " · Beat " + beat;
   $("bars").value = bar;
-  coach(song[pos], book);
+  (book === -1 ? explain : coach)(song[pos], book);
   $("prev").disabled = !pos;
   $("next").disabled = pos === song.length - 1;
   let a = $("score").querySelectorAll("[data-note]");
@@ -52,17 +61,21 @@ function show(hit = false) {
   let start = performance.now();
   function move(t) {
     let q = Math.min(1, (t - start) / 145);
-    draw(keys, 10 * Math.sin((q * Math.PI) / 2), book);
+    (book === -1 ? drawPractice : draw)(
+      keys,
+      10 * Math.sin((q * Math.PI) / 2),
+      book,
+    );
     if (q < 1) frame = requestAnimationFrame(move);
   }
   if (hit) {
     frame = requestAnimationFrame(move);
     tone(
-      keys.map((k) => k.m),
-      duration() / 1000,
+      keys,
+      playing ? 0 : duration() / 1000,
       { p: 0.35, mf: 0.68, f: 1 }[dynamic],
     );
-  } else draw(keys, 10, book);
+  } else (book === -1 ? drawPractice : draw)(keys, 10, book);
 }
 const duration = () => (song[pos].b * beatTime) / +$("speed").value;
 let ended = false;
@@ -141,129 +154,172 @@ $("read").onclick = () => {
 if (!window.speechSynthesis) $("read").hidden = true;
 for (let [i, [title]] of books.entries()) {
   $("library").add(new Option(title, i));
-  if (i < 5) $("mode").add(new Option(title, i));
 }
-$("mode").add(new Option("Scan a single row or enter notes", -1));
-$("mode").onchange = () => {
-  $("manual").hidden = +$("mode").value >= 0;
-  $("error").textContent = "";
-};
-$("library").onchange = () =>
-  loadLesson(+$("library").value, +$("library").value === -1 ? stored : "");
+let stored = "",
+  generation = 0;
+$("library").onchange = () => loadLesson(+$("library").value);
 $("bars").onchange = () =>
   jump(song.findIndex((e) => e.bar === +$("bars").value));
-let custom = "",
-  stored = "";
-function loadLesson(id, raw = "", photo = "", start = 1) {
+function loadLesson(id, events) {
   pause();
   window.speechSynthesis?.cancel();
   ended = false;
   book = id;
-  saved = photo;
-  custom = raw;
-  beatTime = [600, 750, 640, 580, 640, 850][id] || 800;
-  song = buildLesson(id, raw);
-  pos = Math.max(
-    0,
-    song.findIndex((e) => e.bar === start),
-  );
-  $("original").hidden = !saved;
-  $("photo").src = saved || "data:,";
-  $("title").textContent = books[id]?.[0] || "My piano lesson";
-  $("sample").textContent =
-    id === 4
-      ? "Pages 50–51"
-      : id === 2
-        ? "Includes repeat"
-        : id === 5
-          ? "Sample"
-          : id === -1
-            ? "Custom"
-            : "Student part";
+  pos = 0;
+  beatTime = [600, 750, 640, 580, 640, 850][id] || 720;
+  song = events || (id === -1 ? parseExercise(stored) : buildLesson(id));
+  if (id === -1) setupKeyboard(song);
+  else {
+    $("piano").setAttribute("viewBox", "0 0 740 314");
+    piano();
+  }
+  $("original").hidden = id !== -1 || !saved;
+  $("photo").src = id === -1 && saved ? saved : "data:,";
+  $("title").textContent =
+    books[id]?.[0] || (saved ? "Your photo lesson" : "Your exercise");
+  $("sample").textContent = id === -1 ? song.length + " steps" : "Example";
   $("edit").innerHTML =
-    icon("edit") + (id === -1 ? "Edit notes" : "New exercise");
+    icon("edit") + (id === -1 ? "Review notes" : "Enter notes");
   $("library").value = id;
   $("bars").replaceChildren();
   for (let i = 1; i <= song.at(-1).bar; i++)
     $("bars").add(new Option("Measure " + i, i));
   $("seek").max = song.length - 1;
-  renderScore(song, pos, book);
+  const render = id === -1 ? practiceStrip : renderScore;
+  render(song, pos, book);
+  $("welcome").hidden = id === -1;
+  $("warning").hidden = id !== -1 || !saved;
   show();
   $("modal").close();
 }
-function openEdit(add) {
+function openEdit(fresh) {
   pause();
-  secondPage = false;
-  draft = add ? "" : saved;
+  window.speechSynthesis?.cancel();
+  draft = fresh ? "" : saved;
   $("preview").src = draft || "data:,";
   $("preview").hidden = !draft;
+  resetCrop(Boolean(draft));
   $("error").textContent = "";
-  $("statusText").textContent = "Photos stay on this device.";
-  $("file").value = "";
-  $("notes").value = add ? "" : custom;
-  $("mode").value = -1;
-  $("mode").onchange();
+  $("statusText").textContent = fresh
+    ? "Enter notes here or choose a lesson photo."
+    : "Compare these steps with the student part on the page.";
+  $("notes").value = fresh ? "" : stored;
   $("modal").showModal();
 }
 $("edit").onclick = () => openEdit(book !== -1);
-$("add").onclick = () => openEdit(true);
-$("reset").onclick = () => loadLesson(5);
+$("add").onclick =
+  $("choose").onclick =
+  $("replace").onclick =
+    () => $("file").click();
+$("capture").onclick = () => $("camera").click();
 $("closeDialog").onclick = () => $("modal").close();
-$("save").onclick = () => {
-  let id = +$("mode").value;
-  if (id >= 0) return loadLesson(id, "", draft, id === 4 && secondPage ? 9 : 1);
-  let str = $("notes").value.trim().toUpperCase();
-  if (!/^[C-G][1-4]?(\s+[C-G][1-4]?)*$/.test(str))
-    return ($("error").textContent =
-      "Enter notes separated by spaces, like C D E2.");
-  if (!$("library").querySelector('[value="-1"]'))
-    $("library").add(new Option("My piano lesson", -1));
-  stored = str;
-  loadLesson(-1, str, draft);
+$("modal").onclose = () => {
+  generation++;
+  cancelScan();
+  busy(false);
 };
-let secondPage = false;
-$("file").onchange = async (e) => {
-  let file = e.target.files[0];
-  if (!file) return;
-  $("statusText").textContent = "Looking for notes…";
-  $("notes").value = "";
-  $("save").disabled = true;
+function commitLesson() {
+  const input = $("notes").value.trim();
+  let events;
   try {
-    let im = await createImageBitmap(file),
-      c = document.createElement("canvas"),
-      scale = Math.min(1, 1600 / Math.max(im.width, im.height));
-    c.width = im.width * scale;
-    c.height = im.height * scale;
-    let g = c.getContext("2d");
-    g.fillStyle = "white";
-    g.fillRect(0, 0, c.width, c.height);
-    g.drawImage(im, 0, 0, c.width, c.height);
-    im.close();
-    draft = c.toDataURL("image/jpeg", 0.9);
-    $("preview").src = draft;
-    $("preview").hidden = false;
-    let match = guess(c);
-    secondPage = match === 51;
-    if (secondPage) match = 4;
-    $("mode").value = match;
-    $("mode").onchange();
-    if (match >= 0) {
-      $("statusText").textContent =
-        "Possible match based on page layout. Confirm the title below to use the prepared student part.";
+    events = parseExercise(input);
+  } catch (e) {
+    $("error").textContent = e.message;
+    return;
+  }
+  if (!$("library").querySelector('[value="-1"]'))
+    $("library").add(new Option("My lesson", -1));
+  stored = input;
+  saved = draft;
+  loadLesson(-1, events);
+  window.scrollTo(0, 0);
+}
+$("save").onclick = commitLesson;
+function busy(yes) {
+  $("save").disabled = yes;
+  $("notes").disabled = yes;
+  $("meter").hidden = !yes;
+  resetCrop(!yes && !!draft);
+  $("replace").disabled = yes;
+}
+$("rescan").onclick = async () => {
+  const ticket = generation;
+  const blob = await cropPhoto();
+  if (ticket === generation) importPhoto(blob);
+};
+function progress(message, fraction) {
+  $("statusText").textContent = message;
+  $("meter").value = fraction;
+}
+const hosted = ["http:", "https:"].includes(location.protocol);
+$("downloadInfo").textContent = hosted
+  ? "The first full scan downloads about 185 MB. Your photo stays on this device."
+  : "Offline quick scan reads one treble row from middle C to G. Open the web app for full-page recognition.";
+async function importPhoto(file) {
+  if (!file) return;
+  if (!$("modal").open) openEdit(true);
+  const ticket = ++generation;
+  draft = "";
+  $("preview").hidden = true;
+  $("error").textContent = "";
+  $("notes").value = "";
+  busy(true);
+  progress("Preparing the photo…", 0.01);
+  try {
+    const bitmap = await createImageBitmap(file);
+    if (ticket !== generation) {
+      bitmap.close();
       return;
     }
-    let str = scan(c);
-    $("notes").value = str;
-    $("statusText").textContent = str
-      ? "Suggested notes below. Check each one and verify the beats before playing."
-      : "Choose a prepared lesson above the notes or try a closer crop of one row.";
-  } catch {
+    const canvas = document.createElement("canvas");
+    const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+    canvas.width = Math.round(bitmap.width * scale);
+    canvas.height = Math.round(bitmap.height * scale);
+    const g = canvas.getContext("2d");
+    g.fillStyle = "white";
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    draft = canvas.toDataURL("image/jpeg", 0.94);
+    $("preview").src = draft;
+    $("preview").hidden = false;
+    let text;
+    if (hosted) {
+      const blob = await new Promise((resolve) =>
+        canvas.toBlob(resolve, "image/png"),
+      );
+      if (ticket !== generation) return;
+      text = await recognize(blob, progress);
+    } else {
+      text = scan(canvas).replace(
+        /([C-G])(2?)/g,
+        (_, k, b) => k + "4" + (b ? ":2" : ""),
+      );
+    }
+    if (ticket !== generation) return;
+    if (!text) throw Error("No clear notes found.");
+    $("notes").value = text;
+    progress("Check the notes before playing.", 1);
+    if (hosted) commitLesson();
+  } catch (error) {
+    if (ticket !== generation || error.name === "AbortError") return;
     $("statusText").textContent =
-      "Could not read this image. Try a JPEG or PNG.";
+      "Try a closer, straight photo of the student music in bright, even light. You can also enter notes below.";
+    $("error").textContent = error.message;
   } finally {
-    $("save").disabled = false;
+    if (ticket === generation) busy(false);
   }
-};
+}
+for (const input of [$("file"), $("camera")])
+  input.onchange = () => {
+    const file = input.files[0];
+    input.value = "";
+    importPhoto(file);
+  };
+document.addEventListener("dragover", (e) => e.preventDefault());
+document.addEventListener("drop", (e) => {
+  e.preventDefault();
+  if (!$("save").disabled) importPhoto(e.dataTransfer.files[0]);
+});
 volume();
-piano();
-loadLesson(0);
+loadLesson(5);

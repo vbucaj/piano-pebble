@@ -5,6 +5,7 @@
     content="width=device-width,initial-scale=1"
   /><title>PianoPebble · Piano practice</title>
   <link rel="stylesheet" href="src/styles.css" />
+  <link rel="icon" href="data:," />
   <body>
     <header>
       <div class="brand">
@@ -19,7 +20,40 @@
         <span data-i="camera"></span>Add lesson photo
       </button>
     </header>
+    <input type="file" accept="image/*" id="file" hidden />
+    <input
+      type="file"
+      accept="image/*"
+      capture="environment"
+      id="camera"
+      hidden
+    />
     <main>
+      <section id="welcome">
+        <div class="intro">
+          <div class="eyebrow">Photo to piano</div>
+          <h1>See the music come to life.</h1>
+          <p>
+            Photograph a printed piano exercise. Follow the moving fingers, hear
+            the notes and practice at your own pace.
+          </p>
+        </div>
+        <div class="uploadBox">
+          <div class="row">
+            <button class="primary" id="choose">
+              <span data-i="music"></span>Choose photo
+            </button>
+            <button id="capture">
+              <span data-i="camera"></span>Take photo
+            </button>
+          </div>
+          <small id="downloadInfo"></small>
+        </div>
+      </section>
+      <div id="warning" hidden>
+        Check the notes against your photo before practicing. Finger numbers are
+        suggestions. Use <b>Review notes</b> to crop the page or make changes.
+      </div>
       <div class="picker">
         <select id="library" aria-label="Choose a lesson"></select
         ><select id="bars" aria-label="Start at measure"></select
@@ -141,37 +175,77 @@
         <h2 style="margin: 0">Review your lesson</h2>
         <button class="icon" id="closeDialog" aria-label="Close">✕</button>
       </div>
-      <p>
-        Take a photo of one book page, then check the suggested lesson. For
-        other music, crop to one straight treble staff with simple quarter or
-        half notes from middle C to G.
-      </p>
-      <label class="upload"
-        >Choose or take photo<input
-          type="file"
-          accept="image/*"
-          id="file"
-          hidden
-      /></label>
-      <p id="statusText">Photos stay on this device.</p>
-      <img id="preview" />
-      <div>
-        <label for="mode">Lesson</label>
-        <select id="mode"></select>
+      <p id="statusText" aria-live="polite"></p>
+      <progress id="meter" max="1" value="0" hidden></progress>
+      <div class="photoFrame">
+        <img id="preview" alt="Your selected lesson" hidden />
       </div>
-      <div id="manual">
-        <label for="notes"><b>Notes in playing order</b></label
-        ><br /><small
-          >Use C D E F G. Add a number for longer notes, like G2 for two beats.
-          Leave out rests and chords.</small
-        ><textarea id="notes" spellcheck="false"></textarea>
+      <div id="crop" hidden>
+        <details>
+          <summary>Crop out other exercises</summary>
+          <label
+            >Top <input id="topCut" type="range" min="0" max="92" value="0"
+          /></label>
+          <label
+            >Bottom
+            <input id="bottomCut" type="range" min="8" max="100" value="100"
+          /></label>
+          <button id="rescan" disabled>Scan this section</button>
+        </details>
       </div>
+      <label for="notes"><b>Playing order</b></label>
+      <textarea
+        id="notes"
+        placeholder="C4 D4 E4:2 | LG3+C4:4"
+        spellcheck="false"
+      ></textarea>
+      <details>
+        <summary>How to change a note</summary>
+        <p>
+          Each space starts a new step. C4 is middle C. Use F#4 for a sharp and
+          Bb3 for a flat. Use L or R to choose a hand, as in LC4. Add (3) to use
+          finger 3.
+        </p>
+        <p>
+          C4+E4 plays two notes together. A dash is a rest. Add :2 for two beats
+          or :0.5 for half a beat. Use | between measures and ~ to keep a note
+          held from the previous step.
+        </p>
+      </details>
       <div id="error" role="alert"></div>
       <div class="row">
-        <button id="reset">Try a sample</button
+        <button id="replace">Choose photo</button
         ><button id="save" class="primary">Start lesson</button>
       </div>
     </dialog>
+    <footer>
+      <details>
+        <summary>About the music reader</summary>
+        <p>
+          For best results, frame only the student part. The reader can miss
+          notes or add extra parts, especially on handwritten, crowded or curved
+          pages. It may skip repeats or miss the printed finger numbers.
+          Playback uses a steady practice tempo.
+        </p>
+        <p>
+          Uses homr (https://github.com/liebharc/homr), licensed under AGPL-3.0.
+          The separate homr-ts worker runs locally.
+          <a href="https://github.com/qbm5/homr-ts/tree/v0.2.1"
+            >Worker source</a
+          >
+          · <a href="./engine/NOTICE.md">Notices</a>
+        </p>
+        <p>
+          homr model weights by the homr contributors,
+          https://github.com/liebharc/homr, licensed under CC BY-SA 4.0.
+          decoder_loop.onnx uses these weights modified by
+          <a href="https://github.com/qbm5/homr-ts">homr-ts</a> under
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/"
+            >CC BY-SA 4.0</a
+          >.
+        </p>
+      </details>
+    </footer>
     <script type="module" src="src/main.js"></script>
   </body>
 </html>

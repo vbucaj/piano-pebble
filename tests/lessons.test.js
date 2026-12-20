@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { buildLesson, books } from "../src/lessons.js";
-import { scan, guess } from "../src/scanner.js";
+import { scan } from "../src/scanner.js";
 test("Each prepared measure contains four beats", () => {
   books.forEach(([name], i) => {
     const song = buildLesson(i);
@@ -57,6 +57,5 @@ test("A blank image returns no suggestion", () => {
       getImageData: () => ({ data: new Uint8ClampedArray(48000).fill(255) }),
     }),
   };
-  assert.equal(guess(image), -1);
   assert.equal(scan(image), "");
 });

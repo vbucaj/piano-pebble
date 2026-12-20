@@ -1,0 +1,38 @@
+import { createServer } from "node:http";
+import { createReadStream } from "node:fs";
+import { stat } from "node:fs/promises";
+import { resolve, sep, extname } from "node:path";
+const root = resolve("dist");
+const types = {
+  ".html": "text/html; charset=utf-8",
+  ".mjs": "text/javascript",
+  ".js": "text/javascript",
+  ".wasm": "application/wasm",
+  ".md": "text/plain; charset=utf-8",
+  ".onnx": "application/octet-stream",
+};
+createServer(async (req, res) => {
+  try {
+    const path = new URL(req.url, "http://localhost").pathname;
+    const file = resolve(root, "." + (path === "/" ? "/index.html" : path));
+    if (!file.startsWith(root + sep) || !["GET", "HEAD"].includes(req.method))
+      throw Error();
+    const info = await stat(file);
+    if (!info.isFile()) throw Error();
+    res.writeHead(200, {
+      "Content-Type": types[extname(file)] || "text/plain",
+      "Content-Length": info.size,
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Cross-Origin-Embedder-Policy": "require-corp",
+      "X-Content-Type-Options": "nosniff",
+    });
+    if (req.method === "HEAD") return res.end();
+    const stream = createReadStream(file);
+    res.on("close", () => stream.destroy());
+    stream.on("error", () => res.destroy());
+    stream.pipe(res);
+  } catch {
+    res.writeHead(404);
+    res.end();
+  }
+}).listen(Number(process.env.PORT || 3000), process.env.HOST || "127.0.0.1");

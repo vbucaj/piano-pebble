@@ -1,6 +1,9 @@
 {
   "devDependencies": {
+    "@qbm5/homr-ts": "0.2.1",
     "esbuild": "0.28.2",
+    "onnxruntime-web": "1.27.0",
+    "playwright": "1.62.1",
     "prettier": "3.10.3"
   },
   "name": "piano-pebble",
@@ -9,7 +12,11 @@
     "test": "node --test",
     "build": "node build.js",
     "format": "prettier --write .",
-    "check": "prettier --check . && npm test && npm run build"
+    "check": "prettier --check . && npm test && npm run build",
+    "models": "homr-ts-models --dest dist/models",
+    "start": "node serve.js",
+    "e2e": "node e2e/photo.js",
+    "preview": "HOST=0.0.0.0 PORT=3000 node serve.js"
   },
   "private": true
 }

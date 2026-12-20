@@ -506,3 +506,181 @@ main {
     padding: 9px;
   }
 }
+#welcome {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 25px;
+  background: #ebe6ff;
+  border-radius: 24px;
+  padding: 26px 30px;
+  margin: 0 0 26px;
+}
+#welcome h1 {
+  margin: 8px 0;
+  font-size: clamp(28px, 3vw, 36px);
+}
+#welcome p {
+  margin: 0;
+  max-width: 520px;
+  line-height: 1.45;
+  color: #514b69;
+}
+.uploadBox {
+  max-width: 375px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.uploadBox .row {
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.uploadBox small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #554d70;
+}
+#warning {
+  background: #fff2cd;
+  border-radius: 14px;
+  padding: 15px 18px;
+  line-height: 1.45;
+  margin-bottom: 20px;
+}
+#meter {
+  width: 100%;
+  accent-color: var(--purple);
+  margin: 0 0 14px;
+}
+#preview {
+  margin-bottom: 14px;
+}
+#notes {
+  height: 130px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+#modal details {
+  font-size: 14px;
+  margin-bottom: 15px;
+}
+#modal summary {
+  color: var(--purple);
+}
+#modal .row {
+  gap: 6px;
+}
+#error {
+  margin-bottom: 10px;
+}
+.strip {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+  padding: 12px 0;
+}
+.barMarker {
+  font-weight: bold;
+  color: #78708f;
+  padding: 4px 4px;
+  border-left: 2px solid #e3dfef;
+}
+.noteTile {
+  flex-direction: column;
+  min-width: 86px;
+  white-space: nowrap;
+  padding: 12px;
+  flex: 1;
+  background: #f9f8fc;
+}
+.noteTile small {
+  font-size: 12px;
+  font-weight: 500;
+}
+.noteTile.active {
+  background: #ece5ff;
+  border-color: var(--purple);
+  box-shadow: inset 0 0 0 1px var(--purple);
+}
+footer {
+  max-width: min(1120px, 93%);
+  margin: 0 auto 30px;
+  color: #695f80;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 820px) {
+  #welcome {
+    display: block;
+    padding: 19px;
+  }
+  #welcome p {
+    font-size: 14px;
+  }
+  #welcome h1 {
+    font-size: 26px;
+  }
+  .uploadBox {
+    margin: 18px auto 0;
+  }
+  .uploadBox button,
+  #modal button {
+    padding: 11px;
+    font-size: 14px;
+    gap: 5px;
+  }
+  .uploadBox .row {
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .uploadBox small {
+    font-size: 12px;
+  }
+}
+@media (max-width: 380px) {
+  .uploadBox svg {
+    display: none;
+  }
+  #modal {
+    padding: 15px;
+  }
+  .brand {
+    font-size: 16px;
+  }
+  .brand svg {
+    width: 26px;
+  }
+  header {
+    gap: 4px;
+  }
+  #add {
+    font-size: 12px;
+  }
+}
+.photoFrame {
+  background: #ddd8ed;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 12px;
+}
+.photoFrame #preview {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+}
+#crop label {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin: 8px 0;
+}
+#crop input {
+  flex: 1;
+}
+#crop summary {
+  font-weight: bold;
+}
