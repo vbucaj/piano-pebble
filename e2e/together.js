@@ -41,6 +41,37 @@ try {
     await page.getAttribute("#sheetToggle", "aria-expanded"),
     "true",
   );
+  // Switching playback modes should not rescale or move the score.
+  const layout = () =>
+    page.evaluate(() => {
+      const bounds = (selector) => {
+        const { x, y, width, height } = document
+          .querySelector(selector)
+          .getBoundingClientRect();
+        return [x + scrollX, y + scrollY, width, height].map(Math.round);
+      };
+      return {
+        sheet: bounds("#sheetDrawing"),
+        note: bounds("#sheetDrawing ellipse"),
+        keyboard: bounds("#pianoCase"),
+        lines: document.querySelectorAll(".staffLine").length,
+      };
+    });
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [
+    [1280, 800],
+    [320, 568],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForFunction(
+      () => document.querySelectorAll(".staffLine").length === 1,
+    );
+    const guided = await layout();
+    await tap("through");
+    assert.deepEqual(await layout(), guided);
+    await tap("together");
+  }
   await tap("parentHelp");
   assert.equal(
     await page.getAttribute('[data-topic="parent"]', "aria-pressed"),

@@ -37,8 +37,6 @@ let together = true,
 const guided = () => together && !drill;
 const sheet = setupSheet(jump);
 const pianoView = setupPianoView(() => playing);
-const cue =
-  "Press Play to follow along, or use the arrows to go one note at a time.";
 function cueForPlayer() {
   if (muted) return "Piano muted. Tap the speaker to turn sound on.";
   if (drill) {
@@ -48,14 +46,14 @@ function cueForPlayer() {
   }
   if (guided()) {
     if (ended) return "Ask your child which part they’d like to play again.";
-    if (turn) return "Your turn at the piano. Take as long as you like.";
-    return "Listen to a short part. Pebble will pause for you.";
+    if (turn) return "Play this part on your piano at your pace.";
+    return "Pebble pauses after each part.";
   }
   if (ended)
     return "You finished the lesson! Play it again or try it on your piano.";
-  if (!playing && book === -1 && saved && !pos)
-    return "Tap Play to hear your lesson. Follow the notes on the sheet or the keys.";
-  return playing ? "Watch the colored keys and listen to the notes." : cue;
+  return playing
+    ? "Follow the colored keys as you listen."
+    : "Tap Play to listen without pauses.";
 }
 // Keep the live regions quiet when only the highlighted note changes.
 function announce(id, text) {
@@ -524,7 +522,7 @@ function loadLesson(id, events, resume) {
       : "Finger numbers are suggestions. ");
   profiles.bind();
   drawLesson();
-  if (together && $("worksheet").hidden) $("sheetToggle").click();
+  if ($("worksheet").hidden) $("sheetToggle").click();
   updatePlay();
   $("title").focus({ preventScroll: true });
 }

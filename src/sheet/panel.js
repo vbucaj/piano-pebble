@@ -19,11 +19,11 @@ export function setupSheet(jump) {
       $("holdFill").style.transform = "scaleX(" + fraction + ")";
   }
   function staffAspect() {
-    // Guided practice shares the screen with a parent prompt. Fit the
-    // entire page to the shorter space instead of shrinking fixed rows.
+    // Both lesson modes fit the same space. Keep the standard line
+    // breaks for tutor drills and portrait fullscreen.
     const fit = document.documentElement.classList.contains("pianoMode")
       ? matchMedia("(orientation: landscape)").matches
-      : $("lesson").classList.contains("together");
+      : !$("lesson").classList.contains("practicing");
     return fit && page.clientHeight ? page.clientWidth / page.clientHeight : 0;
   }
   // Reflow on rotation or browser toolbar changes without restarting audio.
