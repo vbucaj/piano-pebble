@@ -23,7 +23,7 @@ npm.cmd run check
 npm.cmd start
 ```
 
-Open http://127.0.0.1:3000 on the PC. Choose **Add a photo** and select `e2e/dancing-kites.png`. Stop the server with Ctrl+C. This checks the web experience. For real iPhone testing, continue through TestFlight.
+Open http://127.0.0.1:3000 on the PC. Choose **Scan a lesson** and select `e2e/dancing-kites.png`. Stop the server with Ctrl+C. This checks the web experience. For real iPhone testing, continue through TestFlight.
 
 Only the code on `main` goes into a TestFlight build. Local edits stay on your PC until you submit them to the repository. Keep signing files outside the repository.
 
@@ -39,7 +39,7 @@ npm run ios:open
 
 The first build needs network access for npm, model downloads and Swift packages. The app includes around 190 MB of assets so it can scan without a network connection. The build verifies each bundled model against the pinned hash. Keep the generated assets out of Git.
 
-In Xcode select the **App** scheme and an iPhone simulator. Press **Run**. Drag `e2e/dancing-kites.png` onto the simulator to add it to Photos. In PianoPebble tap **Add a photo → Choose a photo**, select the image and tap **Scan on this device**. Use a physical iPhone to test the camera.
+In Xcode select the **App** scheme and an iPhone simulator. Press **Run**. Drag `e2e/dancing-kites.png` onto the simulator to add it to Photos. In PianoPebble tap **Scan a lesson → Choose a photo**, select the image and tap **Scan on this device**. Use a physical iPhone to test the camera.
 
 To sign the app locally, select the **App** target and open **Signing & Capabilities**. Select your Apple development team and enable automatic signing. The proposed identifier is `com.vbucaj.pianopebble`. If your team needs a different identifier, change both Xcode build configurations and `appId` in `capacitor.config.json`. Connect your iPhone, trust the Mac and enable Developer Mode when prompted. Choose the phone as the destination and run.
 

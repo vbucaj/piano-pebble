@@ -98,7 +98,7 @@ try {
     { timeout: 190000 },
   );
   assert.equal(await page.textContent("#error"), "");
-  await page.tap("#sheetToggle");
+  assert.ok(await page.isVisible("#worksheet"));
   assert.equal(
     await page.getAttribute(".beatColumn.current", "data-jump"),
     "0",
@@ -137,7 +137,7 @@ try {
   const position = await page.inputValue("#seek");
   await page.reload();
   await page.tap(".resumePiece");
-  await page.tap("#sheetToggle");
+  assert.ok(await page.isVisible("#worksheet"));
   assert.equal(
     await page.getAttribute(".beatColumn.current", "data-jump"),
     position,

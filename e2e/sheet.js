@@ -20,6 +20,8 @@ try {
   await page.fill("#notes", "C4 C4:2 - | LC3+E4 ~LC3+F4");
   await tap("#save");
   await tap("#play");
+  assert.ok(await page.isVisible("#worksheet"));
+  await tap("#sheetToggle");
   assert.ok(await page.isHidden("#worksheet"));
   await tap("#sheetToggle");
   assert.equal(
@@ -110,7 +112,7 @@ try {
   // keyboard keeps the same height as a short lesson.
   await tap("#settings summary");
   await page.selectOption("#library", "4");
-  await tap("#sheetToggle");
+  assert.ok(await page.isVisible("#worksheet"));
   await tap("#expand");
   await checkKeyboard();
   await page.waitForFunction(

@@ -1,6 +1,22 @@
 # PianoPebble
 
-Turn a photo of a piano lesson into a guided practice session. Hear the music, watch which fingers press each key, and follow the same notes on the sheet as they play.
+**Piano practice, together.** Help your child practice even if you can’t read music. Take a photo of an exercise from their piano book. PianoPebble shows them which keys to press and gives you a question to ask and one thing to listen for.
+
+## Try it with one phone
+
+<p align="center">
+  <a href="docs/images/welcome.png"><img src="docs/images/welcome.png" width="32%" alt="PianoPebble home screen with Scan a lesson and Try a sample lesson" /></a>
+  <a href="docs/images/together.png"><img src="docs/images/together.png" width="32%" alt="A highlighted D on the sheet and keyboard with a question about the direction of the tune" /></a>
+  <a href="docs/images/turn.png"><img src="docs/images/turn.png" width="32%" alt="Your turn with Hear again and Next part buttons" /></a>
+</p>
+
+1. Set the phone on the music stand. Tap **Try a sample lesson**, then **Play part**. Listen for the tune going down from E to D.
+2. When **Your turn!** appears, Pebble waits. Ask your child, “Would you like me to count or just listen?” They can keep both hands at the piano. The app doesn’t record or grade their playing.
+3. Let your child choose **Hear again** or **Next part**. Choose **Finish** after the last part, then **Play all** to hear it together.
+
+**Practice together** pauses at the end of each measure. **Play through** continues from the current step without stopping. The parent prompts work on the device without an account or an API key. Tap **What should I listen for?** for more help from Pebble.
+
+## Watch a lesson
 
 ![Dancing Kites playing in PianoPebble. A moving column follows the beat while teal and purple notes light up above the matching keys and numbered fingers.](docs/images/dancing-kites.gif)
 
@@ -11,14 +27,14 @@ Turn a photo of a piano lesson into a guided practice session. Hear the music, w
 ## From a page to a lesson
 
 <p align="center">
-  <a href="docs/images/welcome.png"><img src="docs/images/welcome.png" width="32%" alt="PianoPebble home screen with Add a photo and Try a sample lesson" /></a>
   <a href="docs/images/scan.png"><img src="docs/images/scan.png" width="32%" alt="iPhone preview of Dancing Kites with crop, rotate and scan options" /></a>
   <a href="docs/images/portrait.png"><img src="docs/images/portrait.png" width="32%" alt="The scanned lesson with the first beat highlighted on the music and piano" /></a>
+  <a href="docs/images/turn-scan.png"><img src="docs/images/turn-scan.png" width="32%" alt="After the first measure the sheet returns to the starting chord and waits" /></a>
 </p>
 
-1. **Choose a piece.** Tap **Add a photo** to use the camera or pick a picture. You can also start as a guest with **Try a sample lesson**.
+1. **Choose a piece.** Tap **Scan a lesson** to use the camera or pick a picture. You can also start as a guest with **Try a sample lesson**.
 2. **Check the page.** Include the symbols at the left of each line. If the book includes a teacher duet, crop it out. On iPhone, choose where to scan. [See photo tips and privacy details](#taking-a-photo).
-3. **Tap Sheet, then Play.** PianoPebble draws the notes it recognized above the keys. If something sounds off, open **Review notes** to compare the result with your photo and make corrections.
+3. **Tap Play part.** The animated sheet opens above the keys in Practice together. Use **Sheet** to hide or show it. If something sounds off, open **Review notes** to compare the result with your photo and make corrections.
 
 ## Follow the worksheet
 
@@ -37,7 +53,7 @@ The yellow band marks the current measure. The purple column moves with the beat
 Tap the full-screen icon above the keyboard and turn your phone sideways. The sheet stays above the keys, with playback controls within reach.
 
 - **Slow down** with the speed menu. Choose 0.5×, 0.75×, 1× or 1.25×. Changing speed replays the current step at the new pace.
-- **Practice a tricky spot.** Pause and use the arrows to move one step at a time, drag the slider to jump ahead, or tap a key to hear it. Open **Practice settings** in the lesson to repeat the piece, choose a starting measure or change lessons.
+- **Practice a tricky spot.** Pause and use the arrows to move one step at a time, drag the slider to jump ahead, or tap a key to hear it. Open **Practice settings** to choose a starting measure or change lessons. Switch to **Play through** to enable **Repeat lesson**.
 - **Listen** with your device’s media volume turned up. The speaker button mutes or restores the piano.
 
 Tap the inward corners or press Escape to return to the lesson. Some mobile browsers keep their own controls visible in full screen.
@@ -72,7 +88,7 @@ Select the nickname to switch learners, edit or remove a profile, or continue as
 
 ## Taking a photo
 
-Use **Add a photo** and include the clefs and all five staff lines. JPEG and PNG use the browser's image decoder. The hosted app also loads a HEIC decoder on demand for browsers without native HEIC support. The reader limits the long edge to 2,048 pixels on iPhone and iPad and 2,400 elsewhere.
+Use **Scan a lesson** and include the clefs and all five staff lines. JPEG and PNG use the browser's image decoder. The hosted app also loads a HEIC decoder on demand for browsers without native HEIC support. The reader limits the long edge to 2,048 pixels on iPhone and iPad and 2,400 elsewhere.
 
 On iPhone, tap **Take a photo** and then **Use Photo**. Check the preview and use **Rotate photo** if needed. For a page with a Teacher Duet, open **Crop to the student part** and move the bottom slider just above the duet before scanning. Choose **Scan on server** to avoid loading the recognition models on the phone or **Scan on this device** to keep the photo local. This preview also appears on iPad. Either scan opens the lesson when recognition succeeds. Tap **Play** to watch and hear it.
 
@@ -141,6 +157,7 @@ The included Node server is for private use. It has a shared limit of 12 tutor r
 
 - `npm run check` verifies formatting, runs Node tests and bundles the web app. Use `npm run format` to format source.
 - Run `npx playwright install chromium` once or point CHROMIUM_PATH at a local Chromium executable. With the full reader running on port 3000, `npm run e2e` uploads the original Dancing Kites test image, compares the transcription with expected notes and exercises the mobile player, including its audio signal, mute control and tutor practice. The camera tests also exercise HEIC decoding, a blocked model download, explicit server scan opt-in and recovery on the same photo. Tests simulate OpenAI responses and never require a key.
+- `src/together.js` uses measure boundaries to select each demonstration and listening prompt. Run `npm run e2e:together` with the server running to check turn-taking, rotation, replay and continuous playback.
 - `src/sheet/` renders the practice staff directly from the playable notes. The sheet follows the audio timestamps used by the piano. Run `npm run e2e:sheet` with the server running to check tap-to-play, timing, note shapes and rotation.
 - `src/piano-view.js` manages the full-screen controls and note indicators. Run `npm run e2e:fullscreen` with the server running to check native full screen in Chromium and the browser fallback. Set `WEBKIT_PATH` for the iPhone WebKit simulation.
 - `src/journal.js` stores learner data. `src/profiles.js` manages the library and practice plan. Run `npm run e2e:guest` to verify guest isolation, session cleanup and playback with storage disabled. Run `npm run e2e:profiles` against the running app to test profile switching, saving a scanned exercise, resuming playback and practicing. Set `WEBKIT_PATH` to a Playwright WebKit executable to run the iPhone profile.

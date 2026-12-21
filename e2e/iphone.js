@@ -59,7 +59,7 @@ try {
   assert.deepEqual(uploads, ["/api/scan"]);
   assert.deepEqual(models, []);
   assert.equal(await page.textContent("#side"), "Both hands");
-  await page.tap("#sheetToggle");
+  assert.ok(await page.isVisible("#worksheet"));
   assert.equal(
     await page.locator("#worksheet :is(image, img, button)").count(),
     0,
@@ -119,8 +119,9 @@ try {
   assert.match(await page.textContent("#warning"), /timing in measure 2/);
   // The reader only received the crop. Keep the whole original for reference
   // even if an older reader returns just MusicXML without note positions.
+  await page.tap("#through");
   await page.tap("#play");
-  await page.tap("#sheetToggle");
+  assert.ok(await page.isVisible("#worksheet"));
   assert.equal(
     await page.locator("#worksheet :is(image, img, button)").count(),
     0,

@@ -7,6 +7,7 @@ import { practiceEvents } from "./tutor/context.js";
 import { resetCrop } from "./crop.js";
 import { $, icon } from "./ui.js";
 import { books, buildLesson } from "./lessons.js";
+import { passage } from "./together.js";
 import { coach } from "./coach.js";
 import { leadIn } from "./render-audio.js";
 import { piano, draw, beginMotion, clearPiano } from "./piano.js";
@@ -30,6 +31,10 @@ let drill,
 let book = 0,
   beatTime = 700;
 
+let together = true,
+  turn = false,
+  part;
+const guided = () => together && !drill;
 const sheet = setupSheet(jump);
 const pianoView = setupPianoView(() => playing);
 const cue =
@@ -41,14 +46,65 @@ function cueForPlayer() {
     const speed = $("speed").selectedOptions[0].textContent;
     return `Practice · Measure ${song[pos].bar} · Round ${drill.round} of ${drill.plan.repeats} · ${speed}`;
   }
+  if (guided()) {
+    if (ended) return "Ask your child which part they’d like to play again.";
+    if (turn) return "Your turn at the piano. Take as long as you like.";
+    return "Listen to a short part. Pebble will pause for you.";
+  }
   if (ended)
     return "You finished the lesson! Play it again or try it on your piano.";
   if (!playing && book === -1 && saved && !pos)
-    return "Tap Play to hear your lesson. Tap Sheet to follow the notes above the keys.";
+    return "Tap Play to hear your lesson. Use Sheet to show or hide the notes.";
   return playing ? "Watch the colored keys and listen to the notes." : cue;
 }
+// Keep the live regions quiet when only the highlighted note changes.
+function announce(id, text) {
+  if ($(id).textContent !== text) $(id).textContent = text;
+}
 function updateCue() {
-  $("cue").textContent = cueForPlayer();
+  announce("cue", cueForPlayer());
+}
+function updateFamily() {
+  const active = guided();
+  $("modes").hidden = !!drill;
+  $("together").setAttribute("aria-pressed", together);
+  $("through").setAttribute("aria-pressed", !together);
+  $("loop").hidden = active;
+  $("familyCue").hidden = !active;
+  $("parentHelp").hidden = !active;
+  $("lesson").classList.toggle("together", active);
+  if (!active) return;
+  if (!part || part.bar !== song[pos].bar) part = passage(song, pos);
+  $("advance").hidden = !(turn || ended);
+  if (ended) {
+    announce("phase", "Practice complete");
+    announce("say", "“Which part felt easier this time?”");
+    $("advance").textContent = "Play all";
+  } else if (turn) {
+    announce("phase", "Your turn!");
+    announce(
+      "say",
+      part.first === 0
+        ? "“Would you like me to count or just listen?”"
+        : part.end === song.length
+          ? "“Shall we play that again or finish for today?”"
+          : "“Do you want to try it alone or together?”",
+    );
+    $("advance").textContent =
+      part.end === song.length ? "Finish" : "Next part →";
+  } else {
+    announce("phase", "Try asking");
+    announce("say", "“" + part.question + "”");
+  }
+  $("tipTitle").textContent = "Listen for";
+  $("hint").textContent = part.listen;
+}
+function updatePlay() {
+  let label = "Play";
+  if (playing) label = "Pause";
+  else if (ended) label = "Replay";
+  else if (guided()) label = turn ? "Hear again" : "Play part";
+  $("play").innerHTML = icon(playing ? "pause" : "play") + label;
 }
 function show() {
   updateCue();
@@ -64,6 +120,7 @@ function show() {
   (drill || book === -1 ? explain : coach)(song[pos], book);
   $("tipTitle").textContent = drill ? "Try this" : "Parent tip";
   if (drill) $("hint").textContent = drill.plan.exercise;
+  updateFamily();
   $("prev").disabled = !pos;
   $("next").disabled = pos === song.length - 1;
   let a = $("score").querySelectorAll("[data-note]");
@@ -85,7 +142,7 @@ function pause() {
   playing = false;
   pianoView.clearAudition();
   silence();
-  $("play").innerHTML = icon("play") + (ended ? "Replay" : "Play");
+  updatePlay();
   updateCue();
 }
 function soundError() {
@@ -96,11 +153,12 @@ function soundError() {
 }
 function playFromPosition(single = false) {
   const start = pos;
-  const events = single ? [song[pos]] : song.slice(pos);
-  $("play").innerHTML =
-    icon(playing ? "pause" : "play") + (playing ? "Pause" : "Play");
+  const stop = guided() ? part.end : song.length;
+  const events = single ? [song[pos]] : song.slice(pos, stop);
+  updatePlay();
   const step = beatTime / 1000 / Number($("speed").value);
-  const loop = () => (drill ? drill.round < drill.plan.repeats : repeat);
+  const loop = () =>
+    drill ? drill.round < drill.plan.repeats : !together && repeat;
   let restSeconds;
   beginMotion();
   playAudio(events, step, {
@@ -121,13 +179,7 @@ function playFromPosition(single = false) {
             " left";
         }
       } else restSeconds = undefined;
-      const next = single
-        ? null
-        : pos + 1 < song.length
-          ? pos + 1
-          : loop()
-            ? 0
-            : null;
+      const next = single ? null : pos + 1 < stop ? pos + 1 : loop() ? 0 : null;
       sheet.tick(elapsed / duration);
       draw(pos, elapsed, duration, next, 1 + elapsed / leadIn);
     },
@@ -138,6 +190,15 @@ function playFromPosition(single = false) {
         return;
       }
       const after = start + count;
+      if (guided() && after >= stop) {
+        turn = true;
+        pos = part.first;
+        show();
+        sheet.tick(0);
+        draw(pos, 1, 1, null);
+        pause();
+        return;
+      }
       if (after >= song.length && !loop()) {
         ended = true;
         pos = song.length - 1;
@@ -156,6 +217,7 @@ function playFromPosition(single = false) {
   });
 }
 function jump(i) {
+  turn = false;
   ended = false;
   pause();
   window.speechSynthesis?.cancel();
@@ -170,11 +232,46 @@ function startPlayback() {
     pos = 0;
     if (drill) drill.round = 1;
   }
+  turn = false;
   ended = false;
   playing = true;
   show();
   playFromPosition();
 }
+function changeMode(value) {
+  if (together === value) return;
+  pause();
+  window.speechSynthesis?.cancel();
+  together = value;
+  turn = false;
+  if (ended) pos = 0;
+  ended = false;
+  if (together) {
+    pos = passage(song, pos).first;
+    if ($("worksheet").hidden) $("sheetToggle").click();
+  }
+  show();
+  draw(pos, 1, 1, null);
+  updatePlay();
+  profiles.sync();
+}
+$("through").onclick = () => changeMode(false);
+$("together").onclick = () => changeMode(true);
+$("advance").onclick = () => {
+  if (ended) {
+    changeMode(false);
+    startPlayback();
+  } else if (turn) {
+    turn = false;
+    ended = part.end === song.length;
+    pos = ended ? song.length - 1 : part.end;
+    show();
+    draw(pos, 1, 1, null);
+    pause();
+    if (!ended) startPlayback();
+  }
+  if ($("advance").hidden) $("play").focus({ preventScroll: true });
+};
 $("play").onclick = () => {
   if (!playing) return startPlayback();
   pause();
@@ -265,7 +362,7 @@ function drawLesson() {
 function endPractice() {
   if (!drill) return;
   window.speechSynthesis?.cancel();
-  ({ song, pos, ended } = drill);
+  ({ song, pos, ended, turn } = drill);
   $("speed").value = drill.lessonSpeed;
   drill = null;
   profiles.drilling(null);
@@ -281,7 +378,15 @@ $("leaveDrill").onclick = () => {
 function startPractice(plan, focus = pos, planId) {
   // A guided exercise starts at its suggested pace. Speed changes made
   // during practice should not overwrite the learner’s lesson speed.
-  drill = { song, pos, ended, plan, round: 1, lessonSpeed: $("speed").value };
+  drill = {
+    song,
+    pos,
+    ended,
+    turn,
+    plan,
+    round: 1,
+    lessonSpeed: $("speed").value,
+  };
   $("speed").value = plan.speed === 0.5 ? ".5" : ".75";
   song = practiceEvents(song, focus, plan);
   pos = 0;
@@ -323,6 +428,11 @@ function clearLearner() {
   pianoView.show({ keys: [] });
   clearPiano();
   song = null;
+  part = null;
+  turn = false;
+  together = true;
+  $("familyCue").hidden = true;
+  $("say").textContent = $("phase").textContent = "";
   pos = 0;
   ended = false;
   $("showScore").open = false;
@@ -380,6 +490,8 @@ const clearTutor = setupTutor({
 function loadLesson(id, events, resume) {
   endPractice();
   pause();
+  part = null;
+  turn = false;
   ended = resume?.ended ?? false;
   $("modal").close();
   $("explain").close();
@@ -408,6 +520,8 @@ function loadLesson(id, events, resume) {
       : "Finger numbers are suggestions. ");
   profiles.bind();
   drawLesson();
+  if (together && $("worksheet").hidden) $("sheetToggle").click();
+  updatePlay();
   $("title").focus({ preventScroll: true });
 }
 function openEdit(fresh) {

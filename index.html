@@ -3,7 +3,11 @@
   <meta charset="utf-8" /><meta
     name="viewport"
     content="width=device-width,initial-scale=1"
-  /><title>PianoPebble · Piano practice</title>
+  /><title>PianoPebble · Piano practice, together</title>
+  <meta
+    name="description"
+    content="Help your child practice piano, even if you can’t read music. Scan a lesson to hear each part, follow the fingers and get tips for practicing together."
+  />
   <link rel="stylesheet" href="src/styles.css" />
   <link rel="icon" href="data:," />
   <body>
@@ -35,13 +39,13 @@
         <div class="greeting">
           <img src="src/pebble.svg" alt="" />
           <div>
-            <span class="eyebrow">My piano practice</span>
+            <span class="eyebrow">Practice together</span>
             <h1 id="hello"></h1>
           </div>
         </div>
         <div class="row" id="deskActions">
           <button class="primary" id="another">
-            <span data-i="camera"></span>Add a photo
+            <span data-i="camera"></span>Scan a lesson
           </button>
           <button class="link" id="example">Try a sample</button>
         </div>
@@ -53,25 +57,40 @@
         <div id="shelf"></div>
       </section>
       <section id="welcome">
-        <span id="firstHello" class="eyebrow" hidden></span>
-        <img class="mascot" alt="" src="src/pebble.svg" />
-        <h1>Learn piano <span>from a photo</span></h1>
-        <p>
-          Take a photo of your sheet music. We’ll show you which keys to press
-          and how each note sounds.
-        </p>
-        <button class="primary big" id="add">
-          <span data-i="camera"></span>Add a photo
-        </button>
-        <button class="link" id="demo">
-          <span data-i="play"></span>Try a sample lesson
-        </button>
-        <button class="link" id="resume" hidden>Resume lesson</button>
-        <div id="guestInfo" hidden>
-          <small
-            ><b>Guest mode</b> · Nothing is saved after this session.</small
-          >
-          <button class="link" id="endGuest" hidden>End guest session</button>
+        <img
+          class="family"
+          src="src/together.webp"
+          alt="A parent and child playing piano together"
+        />
+        <div class="invitation">
+          <span id="firstHello" class="eyebrow" hidden></span>
+          <h1>
+            Piano practice,
+            <span
+              >together.<svg viewBox="0 0 240 16" aria-hidden="true">
+                <path
+                  fill="#ffc659"
+                  d="M2 12Q87 -7 232 7Q246 10 234 13Q102 7 5 16Q-1 16 2 12Z"
+                /></svg
+            ></span>
+          </h1>
+          <p>
+            Help your child practice, even if you can’t read music. Snap a page
+            from their piano book to see what to play and hear how it sounds.
+          </p>
+          <div class="welcomeActions">
+            <button class="primary big" id="add">
+              <span data-i="camera"></span>Scan a lesson
+            </button>
+            <button class="link" id="demo">
+              <span data-i="play"></span>Try a sample lesson
+            </button>
+          </div>
+          <button class="link" id="resume" hidden>Resume lesson</button>
+          <div id="guestInfo" hidden>
+            <small><b>Guest mode</b> · Nothing saved after this session.</small>
+            <button class="link" id="endGuest" hidden>End guest session</button>
+          </div>
         </div>
       </section>
       <section id="lesson" hidden>
@@ -82,6 +101,14 @@
             Press Play to follow along, or use the arrows to go one note at a
             time.
           </p>
+        </div>
+        <div id="modes" role="group" aria-label="How to practice">
+          <button id="together" aria-pressed="true">
+            <span data-i="family"></span>Practice together
+          </button>
+          <button id="through" aria-pressed="false">
+            <span data-i="play"></span>Play through
+          </button>
         </div>
         <div class="bottom">
           <div class="player" id="player">
@@ -134,39 +161,53 @@
               Turn your phone sideways for a larger piano.
             </div>
             <div class="controls">
-              <div class="transport">
-                <button
-                  id="prev"
-                  aria-label="Previous note"
-                  data-i="prev"
-                ></button
-                ><button id="play" class="primary"></button
-                ><button
-                  id="next"
-                  aria-label="Next note"
-                  data-i="next"
-                ></button>
+              <div id="familyCue" hidden>
+                <img src="src/pebble.svg" alt="" />
+                <div role="status" aria-atomic="true">
+                  <b id="phase"></b>
+                  <span id="say"></span>
+                </div>
+                <button id="advance" class="primary" hidden></button>
               </div>
-              <button class="icon" id="sound" aria-label="Mute piano"></button>
-              <div class="timeline">
-                <label class="rate" title="Playback speed">
-                  <span data-i="speed" aria-hidden="true"></span>
-                  <select id="speed" aria-label="Playback speed">
-                    <option value=".5">0.5×</option>
-                    <option value=".75">0.75×</option>
-                    <option value="1" selected>1×</option>
-                    <option value="1.25">1.25×</option>
-                  </select>
-                </label>
-                <div class="progress">
-                  <span id="count"></span
-                  ><input
-                    id="seek"
-                    type="range"
-                    min="0"
-                    value="0"
-                    aria-label="Lesson position"
-                  />
+              <div class="playback">
+                <div class="transport">
+                  <button
+                    id="prev"
+                    aria-label="Previous note"
+                    data-i="prev"
+                  ></button
+                  ><button id="play" class="primary"></button
+                  ><button
+                    id="next"
+                    aria-label="Next note"
+                    data-i="next"
+                  ></button>
+                </div>
+                <button
+                  class="icon"
+                  id="sound"
+                  aria-label="Mute piano"
+                ></button>
+                <div class="timeline">
+                  <label class="rate" title="Playback speed">
+                    <span data-i="speed" aria-hidden="true"></span>
+                    <select id="speed" aria-label="Playback speed">
+                      <option value=".5">0.5×</option>
+                      <option value=".75">0.75×</option>
+                      <option value="1" selected>1×</option>
+                      <option value="1.25">1.25×</option>
+                    </select>
+                  </label>
+                  <div class="progress">
+                    <span id="count"></span
+                    ><input
+                      id="seek"
+                      type="range"
+                      min="0"
+                      value="0"
+                      aria-label="Lesson position"
+                    />
+                  </div>
                 </div>
               </div>
             </div>
@@ -218,6 +259,9 @@
             <button id="ask" aria-haspopup="dialog">
               <span data-i="spark"></span>Ask Pebble
             </button>
+            <button id="parentHelp" class="link" aria-haspopup="dialog">
+              What should I listen for?
+            </button>
             <button id="completePlan" hidden>Mark as practiced</button>
             <button id="leaveDrill" hidden>← Back to lesson</button>
           </section>
@@ -251,7 +295,7 @@
           </details>
         </div>
         <button id="newPhoto" class="link">
-          <span data-i="camera"></span>Add a photo
+          <span data-i="camera"></span>Scan a lesson
         </button>
       </section>
     </main>
@@ -510,17 +554,18 @@
       </div>
       <ol>
         <li>
-          <strong>Add a photo</strong>Take a picture of one piano exercise or
-          choose one from your device.
+          <strong>Scan a lesson</strong>Take a photo of one exercise from your
+          child’s book, or choose a photo. No profile needed.
         </li>
         <li>
-          <strong>Watch and listen</strong>Press Play. Follow the colored keys
-          and see which finger to use.
+          <strong>Watch together</strong>Set your phone on the music stand. Tap
+          Play part to hear one measure and follow the colored keys. Try the
+          question beside Pebble.
         </li>
         <li>
-          <strong>Try it yourself</strong>Pause and use the arrows to practice
-          one note at a time. Choose <b>Ask Pebble</b> for help with a tricky
-          part.
+          <strong>Give your child a turn</strong>Pebble pauses while they try it
+          on the piano. Let them choose to hear it again or move on. Choose
+          <b>Play through</b> to hear the whole piece.
         </li>
       </ol>
       <button class="primary" id="helpDemo">Try a sample lesson</button>

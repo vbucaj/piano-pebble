@@ -139,12 +139,17 @@ export function setupTutor({ getLesson, practice, save }) {
     render();
     dialog.scrollTop = 0;
   }
-  $("ask").onclick = async () => {
+  $("ask").onclick = $("parentHelp").onclick = async (event) => {
     resetSave();
     lesson = getLesson();
     const { song, pos } = lesson;
     context = contextFor(song, pos);
-    topic = pos === 0 ? "intro" : "step";
+    topic =
+      event.currentTarget.id === "parentHelp"
+        ? "parent"
+        : pos === 0
+          ? "intro"
+          : "step";
     controller?.abort();
     controller = new AbortController();
     const { signal } = controller;

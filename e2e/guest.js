@@ -64,7 +64,7 @@ try {
     fileURLToPath(new URL("./dancing-kites.png", import.meta.url)),
   );
   if (phone) await tap("#fastScan");
-  await tap("#sheetToggle");
+  await page.waitForSelector("#worksheet");
   assert.equal(
     await page.locator("#worksheet :is(image, img, button)").count(),
     0,
