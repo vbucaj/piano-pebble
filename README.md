@@ -1,22 +1,60 @@
 # PianoPebble
 
-Turn a photo of printed piano music into guided practice. Select **Add a photo** to take a picture or choose one on your device. Select **Try a sample lesson** to explore without a book. Press **Play** or use the arrows for one step at a time. Choose a speed beside the position slider. The speaker mutes or restores the piano. Audio uses your device’s media volume. Open **Follow the music** to hear individual notes or **Practice settings** to change lessons, repeat the song or pick a starting measure. Teal means left hand and purple means right hand. A dot marks middle C.
+Turn a photo of a piano lesson into a guided practice session. Hear the music, watch which fingers press each key, and follow the same notes on the sheet as they play.
 
-## iPhone app
+![Dancing Kites playing in PianoPebble. A moving column follows the beat while teal and purple notes light up above the matching keys and numbered fingers.](docs/images/dancing-kites.gif)
 
-The [iPhone development guide](docs/iphone.md) covers the Xcode project, native photo capture, offline recognition, optional server setup and device checks.
+[Watch with sound (12s)](docs/images/dancing-kites.mp4?raw=1) · [Sample score](e2e/dancing-kites.png) · [Run locally](#run-the-full-reader) · [iPhone setup](#iphone-app)
+
+**Watch the first two beats of _Dancing Kites_.** The left little finger holds C3 for two beats while the right hand moves from E4 to F4. Look for one hollow half note below two filled quarter notes. Can you hear the low note ringing under both high notes?
+
+## From a page to a lesson
+
+<p align="center">
+  <a href="docs/images/welcome.png"><img src="docs/images/welcome.png" width="32%" alt="PianoPebble home screen with Add a photo and Try a sample lesson" /></a>
+  <a href="docs/images/scan.png"><img src="docs/images/scan.png" width="32%" alt="iPhone preview of Dancing Kites with crop, rotate and scan options" /></a>
+  <a href="docs/images/portrait.png"><img src="docs/images/portrait.png" width="32%" alt="The scanned lesson with the first beat highlighted on the music and piano" /></a>
+</p>
+
+1. **Choose a piece.** Tap **Add a photo** to use the camera or pick a picture. You can also start as a guest with **Try a sample lesson**.
+2. **Check the page.** Include the symbols at the left of each line. If the book includes a teacher duet, crop it out. On iPhone, choose where to scan. [See photo tips and privacy details](#taking-a-photo).
+3. **Tap Sheet, then Play.** PianoPebble draws the notes it recognized above the keys. If something sounds off, open **Review notes** to compare the result with your photo and make corrections.
 
 ## Follow the worksheet
 
-Tap **Sheet** above the keys, then **Play**. Sheet opens the music generated from the playable notes, including after a photo scan. Opening it during playback shows the current beat immediately. The whole worksheet stays above the piano, even when you turn your phone sideways in full screen. The keyboard spans the width of the display. In full-screen landscape, the practice staff fits more measures across each line so the notes can grow without reducing the keyboard. Follow the measure and beat, match each highlighted note to its key, or tap a note to hear that step again. For example, a filled quarter note on middle C lasts one beat. A hollow half note with a stem on the same line lasts two. The bar under the notes fills as you hold the key.
+The yellow band marks the current measure. The purple column moves with the beat. Tap a note to hear that step again, or use **Follow the music** to listen one step at a time.
 
-The yellow band marks the measure and the purple column follows the beat. Each active note lights up in the color of the hand playing it. Held notes stay highlighted while the other hand moves. During the scan session, **Review notes** lets you check the original picture and correct the transcription. Only the selected crop goes to the reader. Photos are never added to saved lessons.
+| What you see                  | What to play                                                                                        |
+| ----------------------------- | --------------------------------------------------------------------------------------------------- |
+| Teal and purple keys          | Play teal with your left hand and purple with your right. Press notes in the same column together.  |
+| A number on a fingertip       | Start with **1** for the thumb and count out to **5** for the little finger on either hand.         |
+| A dot on the keyboard         | Use it to find middle C, also called **C4**.                                                        |
+| A note that stays highlighted | Keep that key down while the other fingers move. The bar below the music shows how long to hold it. |
+| **Rest**                      | Lift your fingers and keep counting until the next note.                                            |
 
 ## Full-screen piano
 
-Tap the four corners at the top right of the piano and turn your phone sideways. The note names above the keyboard include the octave, so C4 means middle C. Match the circled number to the finger on the highlighted key. Left-hand notes are teal and right-hand notes are purple. Chords show each note, and **Rest** means to lift your fingers and wait.
+Tap the full-screen icon above the keyboard and turn your phone sideways. The sheet stays above the keys, with playback controls within reach.
 
-The playback controls stay visible when you turn your phone sideways. Drag the slider to jump to a step, or tap the speed menu to choose 0.5×, 0.75×, 1× or 1.25×. Changing speed during playback replays the current step at the new pace. Pause to examine the fingering, step with the arrows, or tap a key to hear and identify it. Tap the inward corners or press Escape to return to the lesson. On browsers that restrict native full screen, the piano fills the available page and browser controls may stay visible.
+- **Slow down** with the speed menu. Choose 0.5×, 0.75×, 1× or 1.25×. Changing speed replays the current step at the new pace.
+- **Practice a tricky spot.** Pause and use the arrows to move one step at a time, drag the slider to jump ahead, or tap a key to hear it. Open **Practice settings** in the lesson to repeat the piece, choose a starting measure or change lessons.
+- **Listen** with your device’s media volume turned up. The speaker button mutes or restores the piano.
+
+Tap the inward corners or press Escape to return to the lesson. Some mobile browsers keep their own controls visible in full screen.
+
+## Ask Pebble
+
+Tap **Ask Pebble** to pause on a tricky note. The built-in guide works without an API key. Choose **Lesson** for an overview or **This part** for the fingers and timing at the current step.
+
+<p align="center">
+  <a href="docs/images/explain.png"><img src="docs/images/explain.png" width="32%" alt="Ask Pebble explains how to start Dancing Kites with the right middle finger on E4 and left little finger on C3" /></a>
+  <a href="docs/images/parent.png"><img src="docs/images/parent.png" width="32%" alt="Parent tip suggesting listening for one long sound under the changing notes" /></a>
+  <a href="docs/images/plan.png"><img src="docs/images/plan.png" width="32%" alt="An example learner’s saved practice plan for measure one at half speed, twice" /></a>
+</p>
+
+**Helping a child practice?** Open **Parent tip** for something specific to listen for. In this example, ask your child if they can keep the low note ringing while the higher notes change. The speaker reads the tip and exercise aloud when browser speech is available.
+
+Tap **Show me slowly** to hear the suggested exercise. You can adjust its speed as you practice. **Back to lesson** restores your place and pace. Choose **Save practice plan** to keep the exercise in a learner profile.
 
 ## Guest practice
 
@@ -32,9 +70,31 @@ Open **Ask Pebble** on a step and choose **Save practice plan**. This also saves
 
 Select the nickname to switch learners, edit or remove a profile, or continue as a guest. The **•••** menu on a lesson lets you rename it or remove it and its exercises. These profiles are local to the browser and site address. Anyone with that browser can open them. Clearing site data or closing a private session can erase them. The iPhone app can also back up a selected learner to PostgreSQL with a family code. The browser stores nicknames, lesson names, notes or sample references, progress and selected tutor tips in local storage. Photos are excluded. The tutor API receives no profile information.
 
-## Portable backend
+## Taking a photo
 
-The [Docker and PostgreSQL guide](docs/portable-api.md) covers the versioned API, optional iPhone cloud backup and using a stable domain across hosting providers. Guest sessions stay local.
+Use **Add a photo** and include the clefs and all five staff lines. JPEG and PNG use the browser's image decoder. The hosted app also loads a HEIC decoder on demand for browsers without native HEIC support. The reader limits the long edge to 2,048 pixels on iPhone and iPad and 2,400 elsewhere.
+
+On iPhone, tap **Take a photo** and then **Use Photo**. Check the preview and use **Rotate photo** if needed. For a page with a Teacher Duet, open **Crop to the student part** and move the bottom slider just above the duet before scanning. Choose **Scan on server** to avoid loading the recognition models on the phone or **Scan on this device** to keep the photo local. This preview also appears on iPad. Either scan opens the lesson when recognition succeeds. Tap **Play** to watch and hear it.
+
+- **On this device** is the default outside the iPhone and iPad preview. Recognition runs in a separate browser worker. The first scan downloads about 185 MB of model and runtime files. Models are cached when available. The photo stays on the device.
+- **Scan on server** skips that download. Turn it on for a single picture or choose **Scan on server instead** from an active or failed local scan. The browser sends a grayscale copy of the selected page or crop to this server without the filename or camera metadata. The image may still contain visible handwriting. The reader processes it in memory, returns MusicXML and detected note positions and exits. It doesn't save the photo or send it to OpenAI. The player uses the same editable notes and animation for both paths.
+- If the page is hard to read, use **Crop to the student part** and rescan a single student line. A server retry for the same page or crop uses the server again. New photos require a new choice before any server upload.
+
+The optional server reader needs the Node app, the model files and onnxruntime-node. Set `PIANO_SERVER_SCAN=off` to disable it. `POST /api/scan` accepts one bounded raster at a time, optionally gzip compressed, and stops the worker on disconnect or after 90 seconds. Keep request body logging disabled in any reverse proxy. A static host supports the browser reader only. The optional spoken prompts use the browser's speech service.
+
+## Accuracy and practice
+
+Frame the student part, including the clefs, with even lighting and minimal page curvature. Use **Review notes** to compare the result with the original, crop out a duet, or correct the notes. Exercises use quarter-note units and a steady practice tempo. Recognition can miss or insert notes, merge adjacent parts, or misread the rhythm. Repeats, ties, expression markings, lyrics and printed finger numbers are not reliably interpreted. Suggestions for hand positions and fingering are estimates.
+
+Both readers validate the whole scan before opening the piano. Tap **Play** to hear the lesson. A step over 32 beats is fitted to the available space in its measure using the time signature, the median of plausible measure lengths, or four beats as a fallback. The reader removes gaps and held-only steps shorter than 0.03 beats and keeps new attacks at the minimum playable length. Conflicting finger numbers fall back to suggested fingering. The player flags these changes for review. If the result is still unplayable, crop the same photo to the student part and scan again.
+
+**Start lesson** plays an edit immediately. Oversized rests in photo edits are shortened automatically. For invalid edits, **Play without my edits** returns to the last playable version. In manual entry, **Fix long rests and start** is optional. If native audio is blocked or stalls, tap **Play** again to retry with Web Audio where available.
+
+Each space advances time. A vertical bar separates measures. C4 is middle C, Bb3 is B flat, and F#4 is F sharp. Prefix a note with L or R for hand choice. Use C4(3) to specify the middle finger. A plus sign combines notes. The tilde sustains a note from the last step. Use a dash for a rest. Append :2 to hold a step for two beats.
+
+```text
+LC3+E4 ~LC3+F4 G4:2 | C4+E4+G4:2 -:2
+```
 
 ## Run the full reader
 
@@ -49,21 +109,15 @@ npm start
 
 Open http://127.0.0.1:3000 in a modern browser. For mobile devices, use HTTPS with the Node server. The install flag skips extra GPU downloads. The CPU runtime ships with the npm package on supported platforms. The server supplies isolation headers to enable multithreaded WebAssembly where supported. The full reader requires a web origin. Opening the HTML directly runs a lightweight fallback for a single treble row of simple middle C through G notes.
 
-## Taking a photo
+## iPhone app
 
-Use **Add a photo** and include the clefs and all five staff lines. JPEG and PNG use the browser's image decoder. The hosted app also loads a HEIC decoder on demand for browsers without native HEIC support. The reader limits the long edge to 2,048 pixels on iPhone and iPad and 2,400 elsewhere.
+The [iPhone development guide](docs/iphone.md) covers the Xcode project, native photo capture, offline recognition, optional server setup and device checks.
 
-On iPhone, tap **Take a photo** and then **Use Photo**. Check the preview and use **Rotate photo** if needed. For a page with a Teacher Duet, open **Crop to the student part** and move the bottom slider just above the duet before scanning. Choose **Scan on server** to avoid loading the recognition models on the phone or **Scan on this device** to keep the photo local. This preview also appears on iPad. Either scan opens the lesson when recognition succeeds. Tap **Play** to watch and hear it.
+## Portable backend
 
-- **On this device** is the default outside the iPhone and iPad preview. Recognition runs in a separate browser worker. The first scan downloads about 185 MB of model and runtime files. Models are cached when available. The photo stays on the device.
-- **Scan on server** skips that download. Turn it on for a single picture or choose **Scan on server instead** from an active or failed local scan. The browser sends a grayscale copy of the selected page or crop to this server without the filename or camera metadata. The image may still contain visible handwriting. The reader processes it in memory, returns MusicXML and detected note positions and exits. It doesn't save the photo or send it to OpenAI. The player uses the same editable notes and animation for both paths.
-- If the page is hard to read, use **Crop to the student part** and rescan a single student line. A server retry for the same page or crop uses the server again. New photos require a new choice before any server upload.
+The [Docker and PostgreSQL guide](docs/portable-api.md) covers the versioned API, optional iPhone cloud backup and using a stable domain across hosting providers. Guest sessions stay local.
 
-The optional server reader needs the Node app, the model files and onnxruntime-node. Set `PIANO_SERVER_SCAN=off` to disable it. `POST /api/scan` accepts one bounded raster at a time, optionally gzip compressed, and stops the worker on disconnect or after 90 seconds. Keep request body logging disabled in any reverse proxy. A static host supports the browser reader only. The optional spoken prompts use the browser's speech service.
-
-## Ask Pebble
-
-From a lesson, select **Ask Pebble** to pause on the current step. **Lesson** introduces the score, **This part** explains the selected notes and measure, and **Parent tip** gives an adult a way to help. The speaker reads the tip and exercise when browser speech is available. **Show me slowly** plays the passage with the suggested hands, speed and number of repetitions. **Back to lesson** restores the original score and position. The guide works without an API key.
+## Optional tutor setup
 
 ### Private iPhone tutor
 
@@ -80,20 +134,6 @@ The browser checks availability with `GET /api/tutor` (configuration only, no ke
 The server requests structured advice through the OpenAI Responses API with `store: false` and screens generated text with the Moderation API. It limits accepted plans to the current excerpt, available hands, half or three-quarter speed and one to three rounds. Model output can be wrong. Actual playback always uses the local score.
 
 The included Node server is for private use. It has a shared limit of 12 tutor requests per minute and three in flight. Before a public deployment, put the API behind access controls and per-user quotas, configure cost controls and implement age-appropriate disclosures, supervision and reporting. Review [OpenAI's under-18 guidance](https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance) and [data controls](https://developers.openai.com/api/docs/guides/your-data). Disabling response storage does not establish Zero Data Retention. Do not process personal data of children under 13 or the applicable age of digital consent through the API without implementing Zero Data Retention first.
-
-## Accuracy and practice
-
-Frame the student part, including the clefs, with even lighting and minimal page curvature. Use **Review notes** to compare the result with the original, crop out a duet, or correct the notes. Exercises use quarter-note units and a steady practice tempo. Recognition can miss or insert notes, merge adjacent parts, or misread the rhythm. Repeats, ties, expression markings, lyrics and printed finger numbers are not reliably interpreted. Suggestions for hand positions and fingering are estimates.
-
-Both readers validate the whole scan before opening the piano. Tap **Play** to hear the lesson. A step over 32 beats is fitted to the available space in its measure using the time signature, the median of plausible measure lengths, or four beats as a fallback. The reader removes gaps and held-only steps shorter than 0.03 beats and keeps new attacks at the minimum playable length. Conflicting finger numbers fall back to suggested fingering. The player flags these changes for review. If the result is still unplayable, crop the same photo to the student part and scan again.
-
-**Start lesson** plays an edit immediately. Oversized rests in photo edits are shortened automatically. For invalid edits, **Play without my edits** returns to the last playable version. In manual entry, **Fix long rests and start** is optional. If native audio is blocked or stalls, tap **Play** again to retry with Web Audio where available.
-
-Each space advances time. A vertical bar separates measures. C4 is middle C, Bb3 is B flat, and F#4 is F sharp. Prefix a note with L or R for hand choice. Use C4(3) to specify the middle finger. A plus sign combines notes. The tilde sustains a note from the last step. Use a dash for a rest. Append :2 to hold a step for two beats.
-
-```text
-LC3+E4 ~LC3+F4 G4:2 | C4+E4+G4:2 -:2
-```
 
 ## Development
 
