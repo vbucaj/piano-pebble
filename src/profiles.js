@@ -1,3 +1,4 @@
+import { setupBackups } from "./backups.js";
 import { $, icon } from "./ui.js";
 import { journal, journalKey } from "./journal.js";
 import { buildLesson } from "./lessons.js";
@@ -25,6 +26,7 @@ const unavailable =
 
 export function setupProfiles({ snapshot, restore, reset, stop, run }) {
   const modal = $("account");
+  let backups;
   let store,
     plans = false,
     home = true,
@@ -32,7 +34,7 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
     lastProgress,
     playingPlan;
   try {
-    store = journal(localStorage);
+    store = journal(localStorage, () => backups?.changed());
   } catch {
     /* Guest playback stays available. */
   }
@@ -100,6 +102,7 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
     displaySaved();
   }
   function switchHome() {
+    backups?.disconnect();
     plans = false;
     currentId = playingPlan = lastProgress = null;
     $("accountInfo").textContent = $("accountError").textContent = "";
@@ -325,7 +328,13 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
     $("accountInfo").textContent = info;
     $("accountError").textContent = "";
     $("people").replaceChildren();
-    for (const id of ["accountForm", "newProfile", "guest", "removeItem"])
+    for (const id of [
+      "openBackup",
+      "accountForm",
+      "newProfile",
+      "guest",
+      "removeItem",
+    ])
       $(id).hidden = true;
     if (!modal.open) modal.showModal();
     modal.scrollTop = 0;
@@ -394,7 +403,8 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
       $("removeItem").onclick = () =>
         confirmRemove(
           "Remove " + edit.name + "?",
-          "This will delete this learner’s lessons and practice plans from this browser.",
+          "This removes the learner’s lessons and plans from this device." +
+            (edit.revision ? " Any cloud backup stays available." : ""),
           () => {
             const same = person()?.id === edit.id;
             store.removeProfile(edit.id);
@@ -458,6 +468,7 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
       switchHome();
     });
   };
+  if (store) backups = setupBackups(store, switchHome);
   $("profiles").onclick = () => {
     const before = person()?.id;
     choose(() => {
@@ -468,6 +479,7 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
         render();
       }
     });
+    $("openBackup").hidden = !backups;
   };
   function manage(item) {
     panel("Edit lesson", "Saved for " + person().name + ".");

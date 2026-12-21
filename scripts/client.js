@@ -9,6 +9,9 @@ async function client(ios, env) {
     conditions: ios ? ["piano-ios"] : [],
     define: ios
       ? {
+          __PIANO_BACKEND__: JSON.stringify(
+            apiOrigin(env.PIANO_BACKEND_ORIGIN),
+          ),
           __PIANO_TUTOR_ORIGIN__: JSON.stringify(
             apiOrigin(env.PIANO_IOS_TUTOR_ORIGIN),
           ),

@@ -288,12 +288,38 @@
       </form>
       <button id="newProfile" class="primary">Create profile</button>
       <button id="guest" class="link">Continue as guest</button>
+      <button id="openBackup" class="link" hidden>Cloud backup</button>
       <button id="removeItem" class="link" hidden></button>
       <div id="accountError" role="alert"></div>
-      <small
+      <small id="profilePrivacy"
         >Profiles are saved in this browser only. Anyone using it can switch
         profiles. Clearing site data removes your saved practice.</small
       >
+    </dialog>
+    <dialog id="backup" aria-labelledby="backupTitle">
+      <div class="row">
+        <h2 id="backupTitle">Cloud backup</h2>
+        <button class="icon" data-dismiss aria-label="Close backup">✕</button>
+      </div>
+      <p>
+        Use your family code to back up a learner or restore their practice on
+        this device. Anyone with this code can access your family’s backups.
+      </p>
+      <form id="familyLogin">
+        <label for="backupCode">Family code</label>
+        <input
+          id="backupCode"
+          type="password"
+          required
+          maxlength="128"
+          autocomplete="off"
+          autocapitalize="none"
+          spellcheck="false"
+        />
+        <button class="primary">See backups</button>
+      </form>
+      <div id="cloudActions"></div>
+      <p role="status" id="backupStatus"></p>
     </dialog>
     <dialog id="tutor" aria-labelledby="tutorTitle">
       <div class="row">

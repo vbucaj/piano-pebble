@@ -1,0 +1,16 @@
+**
+!package.json
+!server/
+!server/*.js
+server/read-page.js
+server/scan.js
+!server/package*.json
+!server/migrations/
+!server/migrations/*.sql
+!src/
+!src/notation.js
+!src/lessons.js
+!src/tutor/
+!src/tutor/context.js
+server/node_modules/
+**/.env*

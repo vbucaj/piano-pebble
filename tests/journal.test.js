@@ -84,3 +84,21 @@ test("failed storage writes leave the last successful version intact", () => {
   assert.equal(data.lesson(id).pos, 0);
   assert.equal(journal(storage).lesson(id).pos, 0);
 });
+
+test("backup restore checks the latest local copy and retains unrelated profiles", () => {
+  const storage = memory();
+  const first = journal(storage);
+  first.nameProfile("A");
+  const original = first.active();
+  const changed = { ...original, name: "Cloud", revision: "v1" };
+  const other = journal(storage);
+  other.nameProfile("B");
+  other.nameProfile("Updated", original.id);
+  assert.throws(() => first.restoreProfile(changed, JSON.stringify(original)));
+  first.refresh();
+  assert.equal(first.active().name, "Updated");
+  first.restoreProfile(changed, JSON.stringify(first.active()));
+  assert.equal(first.active().name, "Cloud");
+  assert.equal(first.people().length, 2);
+  assert.throws(() => first.rememberVersion(original.id, null, "v2"));
+});

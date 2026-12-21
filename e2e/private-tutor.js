@@ -46,6 +46,8 @@ const server = createTutorService({
         }
         assert.equal(url, "https://api.openai.com/v1/responses");
         assert.equal(JSON.parse(init.body).store, false);
+        assert.equal(JSON.parse(init.body).model, "gpt-6-luna");
+        assert.equal(JSON.parse(init.body).reasoning.effort, "none");
         providerCalls++;
         return Response.json({
           status: "completed",
