@@ -12,7 +12,7 @@
 
 1. Set the phone on the music stand. Tap **Try a sample lesson**, then **Play part**. Listen for the tune going down from E to D.
 2. When **Your turn!** appears, Pebble waits. Ask your child, “Would you like me to count or just listen?” They can keep both hands at the piano. The app doesn’t record or grade their playing.
-3. Let your child choose **Hear again** or **Next part**. Choose **Finish** after the last part, then **Play all** to hear it together.
+3. Let your child choose **Hear again** or **Next part**. Choose **Finish** after the last part, then **Hear full song** to hear it together.
 
 **Practice together** pauses at the end of each measure. **Play through** continues from the current step without stopping. The parent prompts work on the device without an account or an API key. Tap **What should I listen for?** for more help from Pebble.
 
@@ -34,7 +34,7 @@
 
 1. **Choose a piece.** Tap **Scan a lesson** to use the camera or pick a picture. You can also start as a guest with **Try a sample lesson**.
 2. **Check the page.** Include the symbols at the left of each line. If the book includes a teacher duet, crop it out. On iPhone, choose where to scan. [See photo tips and privacy details](#taking-a-photo).
-3. **Tap Play part.** The animated sheet opens above the keys in Practice together. Use **Sheet** to hide or show it. If something sounds off, open **Review notes** to compare the result with your photo and make corrections.
+3. **Tap Play part.** The animated sheet opens above the keys in Practice together. Use **Hide sheet** or **Show sheet** to change the view. If something sounds off, open **Review notes** to compare the result with your photo and make corrections.
 
 ## Follow the worksheet
 

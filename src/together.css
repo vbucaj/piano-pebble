@@ -1,7 +1,36 @@
 .playback {
   display: contents;
 }
-#familyCue:has(#advance:not([hidden])) img {
+#familyCue.yourTurn {
+  background: #d7f6ec;
+}
+#familyCue.yourTurn .phaseLine {
+  color: #006759;
+}
+#familyCue.yourTurn img {
+  display: none;
+}
+#familyCue.complete img {
+  width: 42px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #familyCue.complete img {
+    animation: cheer 0.55s ease-out;
+  }
+  @keyframes cheer {
+    35% {
+      transform: translateY(-8px) rotate(-8deg);
+    }
+    70% {
+      transform: translateY(0) rotate(5deg);
+    }
+  }
+}
+#play.practiceAgain {
+  font-size: 15px;
+  padding-inline: 5px;
+}
+#play.practiceAgain svg {
   display: none;
 }
 #modes {
@@ -43,14 +72,23 @@
 #familyCue img {
   width: 62px;
 }
-#phase {
-  display: block;
+.phaseLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
   color: #93420d;
+  margin-bottom: 3px;
+  font-size: 13px;
+}
+#partCount {
+  white-space: nowrap;
+}
+#phase {
   font-size: 12px;
   font-weight: 950;
   text-transform: uppercase;
   letter-spacing: 1px;
-  margin-bottom: 3px;
 }
 #advance {
   margin-left: auto;
@@ -148,6 +186,13 @@
     height: clamp(114px, 17svh, 215px);
   }
 }
+@media (max-width: 365px), (min-width: 801px) {
+  #familyCue.complete #advance {
+    width: 86px;
+    padding: 6px;
+    line-height: 1.15;
+  }
+}
 @media (max-width: 365px) {
   #modes svg {
     display: none;
@@ -184,8 +229,11 @@
     font-size: 15px;
     z-index: 2;
   }
-  .pianoMode #familyCue img {
-    display: none;
+  .pianoMode #play.practiceAgain {
+    font-size: 0;
+  }
+  .pianoMode #play.practiceAgain svg {
+    display: block;
   }
 }
 

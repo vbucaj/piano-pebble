@@ -14,6 +14,7 @@ try {
   const turn = async (position) => {
     await page.waitForSelector("#advance");
     assert.equal(await page.textContent("#phase"), "Your turn!");
+    assert.ok(await page.isVisible("#familyCue.yourTurn"));
     assert.equal(await page.textContent("#play"), "Hear again");
     assert.equal(await page.inputValue("#seek"), position);
     assert.equal(
@@ -26,12 +27,32 @@ try {
   await tap("demo");
   assert.equal(await page.getAttribute("#together", "aria-pressed"), "true");
   assert.match(await page.textContent("#say"), /up or down/);
+  assert.equal(await page.textContent("#partCount"), "Part 1 of 4");
+  assert.equal(await page.textContent("#middleC"), "Middle C");
+  assert.equal(await page.textContent("#sheetAction"), "Hide sheet");
+  await tap("sheetToggle");
+  assert.equal(await page.textContent("#sheetAction"), "Show sheet");
+  assert.equal(
+    await page.getAttribute("#sheetToggle", "aria-expanded"),
+    "false",
+  );
+  await tap("sheetToggle");
+  assert.equal(
+    await page.getAttribute("#sheetToggle", "aria-expanded"),
+    "true",
+  );
   await tap("parentHelp");
   assert.equal(
     await page.getAttribute('[data-topic="parent"]', "aria-pressed"),
     "true",
   );
   await page.tap("#tutor [data-dismiss]");
+  assert.deepEqual(
+    await page
+      .locator("#speed optgroup")
+      .evaluateAll((groups) => groups.map((group) => group.label)),
+    ["Slow", "Normal", "Fast"],
+  );
   await page.selectOption("#speed", "1.25");
   await tap("play");
   await page.waitForFunction(
@@ -72,6 +93,7 @@ try {
   await turn("0");
   await tap("advance");
   await turn("4");
+  assert.equal(await page.textContent("#partCount"), "Part 2 of 4");
   await tap("expand");
   await page.setViewportSize({ width: 390, height: 844 });
   await tap("home");
@@ -85,7 +107,16 @@ try {
   assert.match(await page.textContent("#hint"), /stays lit/);
   assert.equal(await page.textContent("#advance"), "Finish");
   await tap("advance");
-  assert.equal(await page.textContent("#phase"), "Practice complete");
+  assert.equal(await page.textContent("#phase"), "You did it! 🎉");
+  assert.equal(await page.textContent("#play"), "Practice again");
+  assert.equal(await page.textContent("#advance"), "Hear full song");
+  assert.ok(await page.isVisible("#familyCue img"));
+  await tap("play");
+  await turn("0");
+  assert.equal(await page.textContent("#partCount"), "Part 1 of 2");
+  await tap("advance");
+  await turn("1");
+  await tap("advance");
   await tap("advance");
   assert.equal(await page.getAttribute("#through", "aria-pressed"), "true");
   await page.waitForFunction(

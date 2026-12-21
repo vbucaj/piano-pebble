@@ -89,7 +89,10 @@ export function setupSheet(jump) {
   toggle.onclick = () => {
     panel.hidden = !panel.hidden;
     $("player").classList.toggle("withSheet", !panel.hidden);
-    toggle.setAttribute("aria-pressed", !panel.hidden);
+    toggle.setAttribute("aria-expanded", !panel.hidden);
+    toggle.title = $("sheetAction").textContent = panel.hidden
+      ? "Show sheet"
+      : "Hide sheet";
     follow(pos);
   };
   page.addEventListener("click", (e) => {

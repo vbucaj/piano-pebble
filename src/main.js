@@ -54,7 +54,7 @@ function cueForPlayer() {
   if (ended)
     return "You finished the lesson! Play it again or try it on your piano.";
   if (!playing && book === -1 && saved && !pos)
-    return "Tap Play to hear your lesson. Use Sheet to show or hide the notes.";
+    return "Tap Play to hear your lesson. Follow the notes on the sheet or the keys.";
   return playing ? "Watch the colored keys and listen to the notes." : cue;
 }
 // Keep the live regions quiet when only the highlighted note changes.
@@ -76,10 +76,13 @@ function updateFamily() {
   if (!active) return;
   if (!part || part.bar !== song[pos].bar) part = passage(song, pos);
   $("advance").hidden = !(turn || ended);
+  $("familyCue").classList.toggle("yourTurn", turn);
+  $("familyCue").classList.toggle("complete", ended);
+  announce("partCount", ended ? "" : `Part ${part.bar} of ${song.at(-1).bar}`);
   if (ended) {
-    announce("phase", "Practice complete");
-    announce("say", "“Which part felt easier this time?”");
-    $("advance").textContent = "Play all";
+    announce("phase", "You did it! 🎉");
+    announce("say", "“Which part felt easier?”");
+    $("advance").textContent = "Hear full song";
   } else if (turn) {
     announce("phase", "Your turn!");
     announce(
@@ -102,8 +105,9 @@ function updateFamily() {
 function updatePlay() {
   let label = "Play";
   if (playing) label = "Pause";
-  else if (ended) label = "Replay";
+  else if (ended) label = guided() ? "Practice again" : "Replay";
   else if (guided()) label = turn ? "Hear again" : "Play part";
+  $("play").classList.toggle("practiceAgain", guided() && ended);
   $("play").innerHTML = icon(playing ? "pause" : "play") + label;
 }
 function show() {
