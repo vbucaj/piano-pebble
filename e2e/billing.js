@@ -28,7 +28,7 @@ try {
   });
   await page.route("**/api/v1/billing/**", (route) => {
     assert.equal(route.request().headers().authorization, "Bearer " + token);
-    if (route.request().url().endsWith("/checkout/Basic")) {
+    if (route.request().url().endsWith("/checkout/Plus")) {
       checked = true;
       return route.fulfill({
         json: { url: "https://checkout.stripe.com/test" },
@@ -38,17 +38,28 @@ try {
     return route.fulfill({
       json: paid
         ? {
-            name: "Basic",
+            name: "Plus",
+            credits: 0,
             remaining: 2,
-            limit: 10,
+            limit: 25,
             end: 2000000000,
             manage: true,
             plans: [],
           }
         : {
+            name: "Free",
+            remaining: 2,
+            limit: 2,
+            credits: 0,
+            end: 2000000000,
             plans: [
-              { name: "Basic", limit: 10, cost: "USD 5.00" },
-              { name: "Plus", limit: 50, cost: "USD 12.00" },
+              {
+                name: "Plus",
+                mode: "subscription",
+                limit: 25,
+                cost: "USD 4.99",
+              },
+              { name: "Pack10", mode: "payment", limit: 10, cost: "USD 2.99" },
             ],
           },
     });
@@ -67,6 +78,9 @@ try {
   };
   await check();
   assert.equal(await page.locator("#planActions button").count(), 2);
+  assert.match(await page.textContent("#planActions"), /2.99 once/);
+  assert.match(await page.textContent("#planStatus"), /Free · 2 of 2/);
+  assert.ok(await page.isVisible("#serverChoice"));
   assert.ok(
     await page.evaluate(
       () =>
@@ -85,7 +99,7 @@ try {
   assert.equal(await page.inputValue("#parentCode"), "");
   assert.ok(await page.isHidden("#serverChoice"));
   await check();
-  assert.match(await page.textContent("#planStatus"), /2 of 10/);
+  assert.match(await page.textContent("#planStatus"), /2 of 25/);
   await page.check("#serverMode");
   await page.setInputFiles(
     "#file",
@@ -97,6 +111,21 @@ try {
     await page.evaluate(() => [localStorage.length, sessionStorage.length]),
     [0, 0],
   );
+  await page.click("#keep");
+  for (const label of ["Maya", "Morning song"]) {
+    await page.fill("#entry", label);
+    await page.click("#confirmEntry");
+  }
+  await page.click("#home");
+  await page.waitForSelector("#today button");
+  if (process.env.SHOTS)
+    await page.screenshot({ path: process.env.SHOTS + "/today.png" });
+  await page.click("#today button");
+  await page.click("#completePlan");
+  await page.click("#home");
+  await page.reload();
+  assert.match(await page.textContent("#today"), /1 of the last 7 days/);
+  assert.match(await page.textContent("#today"), /You practiced today/);
   assert.deepEqual(errors, []);
   console.log(
     "Parent plan selection, simulated checkout, return, scan and guest isolation passed.",

@@ -1197,6 +1197,31 @@ header nav {
   font-size: clamp(32px, 5vw, 47px);
   margin-top: 5px;
 }
+#today {
+  margin-top: 18px;
+  padding: 18px;
+  border-radius: 20px;
+  background: #e3f6ef;
+}
+#today .row {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#today :is(.eyebrow, small) {
+  color: #006759;
+  font-weight: 850;
+}
+#today h2 {
+  font-size: 20px;
+  margin: 10px 0 4px;
+}
+#today p {
+  margin: 0;
+  line-height: 1.4;
+}
+#today button {
+  margin: 14px 0 4px;
+}
 #deskActions {
   margin: 26px 0;
   justify-content: flex-start;

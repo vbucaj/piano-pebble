@@ -43,6 +43,7 @@
             <h1 id="hello"></h1>
           </div>
         </div>
+        <section id="today" aria-label="Today’s practice" hidden></section>
         <div class="row" id="deskActions">
           <button class="primary" id="another">
             <span data-i="camera"></span>Scan a lesson
@@ -471,8 +472,8 @@
         <summary>Family plans · Parents only</summary>
         <p>
           <strong>Test mode · No real charges</strong><br />Scan free on this
-          device or share a monthly server scan limit with your family. Each
-          successful server scan uses one slot. No overage fees.
+          device. Each successful server scan uses one included scan, then one
+          prepaid credit when your allowance runs out. No automatic top-ups.
         </p>
         <form id="planForm">
           <label
@@ -488,8 +489,8 @@
         <p id="planStatus" role="status"></p>
         <div id="planActions"></div>
         <small
-          >Plans renew monthly until canceled. Billing opens Stripe in this tab.
-          Save any guest lesson before leaving.</small
+          >Plus renews monthly until canceled. Extra scans never expire. Billing
+          opens Stripe in this tab. Save any guest lesson before leaving.</small
         >
       </details>
       <small id="pickerError" role="alert"></small>

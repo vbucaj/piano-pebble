@@ -32,8 +32,12 @@ export function setupPlans(allow, available) {
     else {
       const plan = document.createElement("span");
       const price = document.createElement("strong");
-      plan.textContent = label.name + " · " + label.limit + " scans";
-      price.textContent = label.cost + "/month";
+      plan.textContent =
+        label.mode === "payment"
+          ? label.limit + " extra scans"
+          : label.name + " · " + label.limit + " scans";
+      price.textContent =
+        label.cost + (label.mode === "payment" ? " once" : "/month");
       button.replaceChildren(plan, price);
     }
     button.onclick = () => request(path);
@@ -74,26 +78,35 @@ export function setupPlans(allow, available) {
         location.assign(data.url);
         return;
       }
-      if (data.name) {
-        const date = new Date(data.end * 1000).toLocaleDateString();
-        status.textContent =
-          data.name +
-          " · " +
-          data.remaining +
-          " of " +
-          data.limit +
-          " scans left. " +
-          (data.ending ? "Ends " : "Renews ") +
-          date +
-          ".";
-        if (data.remaining && available) allow(token);
-      } else if (data.blocked)
-        status.textContent =
-          "Server scans are paused. Review your subscription in Stripe.";
-      else {
-        status.textContent = "Free · Scan on this device as often as you like.";
-        if (available)
-          for (const plan of data.plans) action(plan, "checkout/" + plan.name);
+      const date = new Date(data.end * 1000).toLocaleDateString(
+        undefined,
+        data.name === "Free" ? { timeZone: "UTC" } : {},
+      );
+      const event =
+        data.name === "Free" ? "Resets" : data.ending ? "Ends" : "Renews";
+      status.textContent =
+        data.name +
+        " · " +
+        data.remaining +
+        " of " +
+        data.limit +
+        " included scans left. " +
+        event +
+        " " +
+        date +
+        ". " +
+        data.credits +
+        " extra scans available.";
+      if (data.blocked)
+        status.textContent += " Check your subscription in Stripe.";
+      if (data.unavailable)
+        status.textContent += " Some prices are unavailable.";
+      if (available) {
+        if (data.remaining || data.credits) allow(token);
+        else
+          status.textContent +=
+            " Scan on this device for free or add extra scans.";
+        for (const plan of data.plans) action(plan, "checkout/" + plan.name);
       }
       if (!available) status.textContent += " Server scanning is unavailable.";
       if (data.manage) action("Manage billing in Stripe", "portal");

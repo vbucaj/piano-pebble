@@ -20,21 +20,36 @@ export function settings(env) {
     )
   )
     throw Error("Use a trusted HTTPS origin or loopback.");
-  const plans = ["Basic", "Plus"].map((name, i) => {
-    const prefix = "PIANO_" + name.toUpperCase();
-    const price = env[prefix + "_PRICE"];
-    const limit = Number(env[prefix + "_SCANS"] ?? (i ? 50 : 10));
-    if (
-      !/^price_[a-zA-Z0-9]+$/.test(price || "") ||
-      !Number.isSafeInteger(limit) ||
-      limit < 1
-    )
-      throw Error("Set monthly test prices and positive scan limits.");
-    return { name, price, limit };
-  });
-  if (plans[0].price === plans[1].price || plans[0].limit >= plans[1].limit)
-    throw Error("Use distinct prices and a larger Plus allowance.");
+  const plans = [
+    {
+      name: "Plus",
+      limit: 25,
+      price: env.PIANO_PLUS_PRICE,
+      mode: "subscription",
+    },
+  ];
+  for (const limit of [10, 30, 75]) {
+    const price = env["PIANO_PACK_" + limit + "_PRICE"];
+    if (price)
+      plans.push({ name: "Pack" + limit, limit, price, mode: "payment" });
+  }
+  if (
+    plans.some((p) => !/^price_[a-zA-Z0-9]+$/.test(p.price || "")) ||
+    new Set(plans.map((p) => p.price)).size !== plans.length
+  )
+    throw Error("Set distinct Stripe test prices for Plus and optional packs.");
   return { plans, origin: origin.origin };
+}
+
+export function freePeriod(date = new Date()) {
+  const year = date.getUTCFullYear(),
+    month = date.getUTCMonth();
+  return {
+    name: "Free",
+    limit: 2,
+    start: Date.UTC(year, month, 1) / 1000,
+    end: Date.UTC(year, month + 1, 1) / 1000,
+  };
 }
 
 export function billing(env, db, stripe) {
@@ -51,13 +66,15 @@ export function billing(env, db, stripe) {
     if (
       price.livemode !== false ||
       !price.active ||
-      price.recurring?.interval !== "month" ||
-      price.recurring.interval_count !== 1 ||
-      price.recurring.usage_type !== "licensed" ||
+      (plan.mode === "payment"
+        ? price.type !== "one_time"
+        : price.recurring?.interval !== "month" ||
+          price.recurring.interval_count !== 1 ||
+          price.recurring.usage_type !== "licensed") ||
       !Number.isInteger(price.unit_amount) ||
       price.unit_amount <= 0
     )
-      throw Error("Expected a fixed monthly test price");
+      throw Error("Expected a fixed test price");
     const money = new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: price.currency,
@@ -67,6 +84,7 @@ export function billing(env, db, stripe) {
     return {
       name: plan.name,
       limit: plan.limit,
+      mode: plan.mode,
       cost: money.format(price.unit_amount / scale),
     };
   }
@@ -85,7 +103,9 @@ export function billing(env, db, stripe) {
     if (current.length !== 1 || subs.has_more) return blocked;
     const sub = current[0],
       item = sub.items.data[0];
-    const plan = plans.find((p) => p.price === item?.price.id);
+    const plan = plans.find(
+      (p) => p.mode === "subscription" && p.price === item?.price.id,
+    );
     if (
       !plan ||
       sub.customer !== customer ||
@@ -116,6 +136,46 @@ export function billing(env, db, stripe) {
       ending: !!(sub.cancel_at_period_end || sub.cancel_at),
     };
   }
+  // Register before handing out the URL, then verify payment directly.
+  // Rechecking a session cannot credit it twice, even on another device.
+  async function reconcile(family, customer) {
+    for (const order of await db.pendingPacks(family)) {
+      const session = await stripe.checkout.sessions.retrieve(
+        order.session_id,
+        { expand: ["line_items"] },
+      );
+      if (
+        session.livemode !== false ||
+        session.customer !== customer ||
+        session.mode !== "payment" ||
+        session.id !== order.session_id
+      )
+        throw Error("Unexpected order");
+      if (session.status === "expired")
+        await db.settlePack(family, session.id, "expired");
+      if (session.status !== "complete" || session.payment_status !== "paid")
+        continue;
+      const items = session.line_items;
+      if (
+        items.has_more ||
+        items.data.length !== 1 ||
+        items.data[0].price?.id !== order.price_id ||
+        items.data[0].quantity !== 1 ||
+        !(session.amount_total > 0)
+      )
+        throw Error("Unexpected purchase");
+      await db.settlePack(family, session.id, "paid");
+    }
+  }
+
+  async function balance(family, customer, reserve = false) {
+    if (customer) await reconcile(family, customer);
+    const sub = await membership(customer);
+    const period = sub.name ? sub : { ...freePeriod(), ...sub };
+    const usage = await db.scanAllowance(family, period, reserve);
+    return { ...period, ...usage };
+  }
+
   const returnUrl = origin + "/#family-plans";
   async function checkout(family, customer, plan) {
     await catalog(plan);
@@ -127,28 +187,38 @@ export function billing(env, db, stripe) {
       customer = await db.bindScanCustomer(family, created.id);
     }
     // Serialize concurrent clicks at Stripe, also across web replicas.
-    // Both plans share a key for the same attempt, so they cannot race.
+    // All offers share a key for the same attempt, so they cannot race.
     const previous = (
       await stripe.checkout.sessions.list({ customer, limit: 1 })
     ).data[0];
-    const sub = await membership(customer);
-    if (sub.name || sub.blocked) return;
-    if (previous?.status === "open")
-      return previous.metadata?.tier === plan.name ? previous.url : null;
-    const session = await stripe.checkout.sessions.create(
-      {
-        mode: "subscription",
-        customer,
-        line_items: [{ price: plan.price, quantity: 1 }],
-        metadata: { tier: plan.name },
-        success_url: returnUrl,
-        cancel_url: returnUrl,
-      },
-      {
-        idempotencyKey:
-          "piano-test-checkout-" + customer + "-" + (previous?.id || "first"),
-      },
-    );
+    if (plan.mode === "subscription") {
+      const sub = await membership(customer);
+      if (sub.name || sub.blocked) return;
+    }
+    if (previous?.status === "open" && previous.metadata?.offer !== plan.price)
+      return;
+    const session =
+      previous?.status === "open"
+        ? previous
+        : await stripe.checkout.sessions.create(
+            {
+              mode: plan.mode,
+              customer,
+              line_items: [{ price: plan.price, quantity: 1 }],
+              metadata: { offer: plan.price },
+              success_url: returnUrl,
+              cancel_url: returnUrl,
+            },
+            {
+              idempotencyKey:
+                "piano-test-checkout-" +
+                customer +
+                "-" +
+                (previous?.id || "first"),
+            },
+          );
+    if (plan.mode === "payment")
+      await db.registerPack(family, session.id, plan.price, plan.limit);
     return session.url;
   }
 
@@ -168,18 +238,20 @@ export function billing(env, db, stripe) {
       try {
         const customer = await db.scanCustomer(family);
         if (path === base + "status") {
-          const sub = await membership(customer);
-          const usage = sub.name
-            ? await db.scanAllowance(family, sub)
-            : { remaining: 0 };
+          const status = await balance(family, customer);
+          const offers = plans.filter(
+            (p) =>
+              p.mode === "payment" ||
+              (status.name === "Free" && !status.blocked),
+          );
+          const prices = await Promise.allSettled(offers.map(catalog));
           return reply(200, {
-            ...sub,
-            ...usage,
+            ...status,
             manage: !!customer,
-            plans:
-              sub.name || sub.blocked
-                ? []
-                : await Promise.all(plans.map(catalog)),
+            plans: prices
+              .filter((p) => p.status === "fulfilled")
+              .map((p) => p.value),
+            unavailable: prices.some((p) => p.status === "rejected"),
           });
         }
         let url;
@@ -203,9 +275,7 @@ export function billing(env, db, stripe) {
     async reserve(req) {
       const family = identify(req);
       if (!family) return { status: 401 };
-      const plan = await membership(await db.scanCustomer(family));
-      if (!plan.name) return { status: 402 };
-      const { id } = await db.scanAllowance(family, plan, true);
+      const { id } = await balance(family, await db.scanCustomer(family), true);
       if (!id) return { status: 402 };
       return { finish: (success) => db.finishScan(id, success) };
     },
