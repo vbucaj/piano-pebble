@@ -237,6 +237,99 @@ dialog p {
   padding: 9px 14px;
   min-height: 44px;
 }
+.planSummary {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  justify-content: stretch;
+  gap: 4px;
+  margin-top: 20px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  padding: 14px 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #59546b;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.summaryLead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  font-weight: 850;
+  color: #282340;
+}
+.summaryLead span {
+  color: #5432bd;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.summaryPrice {
+  text-wrap: balance;
+}
+#deskActions:has(+ .planSummary) {
+  margin: 18px 0 0;
+}
+#desk .planSummary {
+  margin: 15px 0 18px;
+}
+@media (max-width: 800px) {
+  #desk:has(.planSummary) {
+    margin-top: 14px;
+  }
+  #welcome:has(.planSummary) .family {
+    width: min(72vw, 32svh, 300px);
+    margin-bottom: 12px;
+  }
+  #welcome:has(.planSummary) .invitation {
+    width: min(100%, 420px);
+  }
+  #welcome:has(.planSummary) p {
+    margin: 18px auto 14px;
+  }
+  #welcome:has(.planSummary) .welcomeActions {
+    gap: 6px;
+  }
+  .planSummary {
+    margin-top: 8px;
+    padding-top: 11px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 800px) and (max-height: 720px) {
+  #desk:has(.planSummary) #today {
+    padding: 12px 14px;
+    margin-top: 10px;
+  }
+  #desk:has(.planSummary) #today .eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+  #desk:has(.planSummary) #today h2 {
+    font-size: 18px;
+  }
+  #desk:has(.planSummary) .greeting img {
+    max-width: 88px;
+  }
+  #desk .planSummary {
+    margin-top: 10px;
+  }
+  #welcome:has(.planSummary) .family {
+    width: min(50vw, 22svh);
+    margin-bottom: 6px;
+  }
+  #welcome:has(.planSummary) p {
+    margin: 12px auto;
+  }
+  #welcome:has(.planSummary) {
+    padding-block: 0 12px;
+  }
+}
 #help[hidden] ~ #browsePlans {
   display: none;
 }

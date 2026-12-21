@@ -80,6 +80,17 @@ try {
     route.fulfill({ contentType: "text/html", body: "Simulated checkout" }),
   );
   await page.goto(url);
+  const summary = page.locator("#welcome .planSummary");
+  await summary
+    .filter({ hasText: "Plus includes 25 for USD 4.99/month" })
+    .waitFor();
+  assert.match(await summary.textContent(), /2 server scans/);
+  assert.equal(scans, 0);
+  await summary.click();
+  await page.waitForSelector("#planActions .packs");
+  assert.ok(await page.isHidden("#capture"));
+  assert.equal(checked, false);
+  await page.keyboard.press("Escape");
   await page.click("#browsePlans");
   await page.waitForSelector("#planActions .packs");
   assert.ok(await page.isHidden("#capture"));
@@ -147,6 +158,10 @@ try {
   }
   await page.click("#home");
   await page.waitForSelector("#today button");
+  await page.click("#desk .planSummary");
+  await page.waitForSelector("#planActions .packs");
+  assert.ok(await page.isHidden("#capture"));
+  await page.keyboard.press("Escape");
   if (process.env.SHOTS)
     await page.screenshot({ path: process.env.SHOTS + "/today.png" });
   await page.click("#today button");
@@ -155,6 +170,19 @@ try {
   await page.reload();
   assert.match(await page.textContent("#today"), /1 of the last 7 days/);
   assert.match(await page.textContent("#today"), /You practiced today/);
+  await page.route("**/api/v1/billing/plans", (route) =>
+    route.fulfill({ status: 503 }),
+  );
+  await page.reload();
+  await page.waitForSelector("#desk .planSummary");
+  assert.doesNotMatch(await page.textContent("#desk .planSummary"), /4.99/);
+  await page.route("**/api/scan", (route) =>
+    route.fulfill({ json: { available: true, billing: false } }),
+  );
+  await page.reload();
+  await page.waitForSelector("#today");
+  assert.equal(await page.locator(".planSummary").count(), 0);
+  assert.ok(await page.isHidden("#browsePlans"));
   assert.deepEqual(errors, []);
   console.log(
     "Parent plan selection, simulated checkout, return, scan and guest isolation passed.",

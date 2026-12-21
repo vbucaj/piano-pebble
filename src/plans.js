@@ -1,5 +1,44 @@
 import { $ } from "./ui.js";
 
+const freeLimit = 2;
+
+// Describe allowances only. A shared device may have several learners, and
+// the selected learner never identifies a billing account.
+function setupHomePlans(browse, available) {
+  const summaries = [".welcomeActions", "#deskActions"].map((selector) => {
+    const summary = element("button", null, "planSummary");
+    summary.type = "button";
+    summary.setAttribute("aria-haspopup", "dialog");
+    summary.onclick = browse;
+    const lead = element("span", null, "summaryLead");
+    lead.append(
+      element("b", "Scan free on this device"),
+      element("span", "Compare plans"),
+    );
+    const line = element("span", "", "summaryPrice");
+    summary.append(lead, line);
+    document.querySelector(selector).after(summary);
+    return line;
+  });
+  function update(plus) {
+    for (const line of summaries) {
+      line.textContent = !available
+        ? "Server scanning is currently unavailable."
+        : plus
+          ? `Free includes ${freeLimit} server scans a month. Plus includes ${plus.limit} for ${plus.cost}/month.`
+          : `Free includes ${freeLimit} server scans a month.`;
+    }
+  }
+  update();
+  if (available)
+    fetch("/api/v1/billing/plans", { redirect: "error" })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) =>
+        update(data?.plans.find((plan) => plan.mode === "subscription")),
+      )
+      .catch(() => update());
+}
+
 function element(tag, text, className) {
   const node = document.createElement(tag);
   if (text) node.textContent = text;
@@ -44,6 +83,7 @@ export function setupPlans(allow, available) {
   window.addEventListener("pagehide", clear);
   panel.hidden = $("browsePlans").hidden = false;
   $("browsePlans").onclick = browse;
+  setupHomePlans(browse, available);
   panel.ontoggle = () => {
     if (panel.open && !actions.childElementCount && !current) request("plans");
   };
@@ -88,7 +128,7 @@ export function setupPlans(allow, available) {
     const free = tier(
       "Free",
       "No charge",
-      "2 server scans per calendar month. No card required.",
+      freeLimit + " server scans per calendar month. No card required.",
     );
     if (data.name !== "Plus" && !data.blocked)
       free.append(
@@ -104,7 +144,8 @@ export function setupPlans(allow, available) {
       const card = tier(
         "Plus",
         plus ? plus.cost + "/month" : "Monthly",
-        "25 server scans each billing month. Cancel anytime.",
+        (plus?.limit ?? data.limit) +
+          " server scans each billing month. Cancel anytime.",
       );
       if (plus && available)
         card.append(button("Choose Plus", () => select(plus)));
