@@ -98,7 +98,7 @@ LC3+E4 ~LC3+F4 G4:2 | C4+E4+G4:2 -:2
 
 ## Run the full reader
 
-Use Node.js 22 or later, npm, Python 3 and tar. The initial model setup needs internet access and about 250 MB of storage for the recognition assets.
+On Windows, use the [PowerShell instructions](docs/iphone.md#windows-pc). On macOS or Linux, use Node.js 22.12 or later, npm, Python 3 and tar. The initial model setup needs internet access and about 250 MB of storage for the recognition assets.
 
 ```sh
 ONNXRUNTIME_NODE_INSTALL=skip npm ci
@@ -111,7 +111,7 @@ Open http://127.0.0.1:3000 in a modern browser. For mobile devices, use HTTPS wi
 
 ## iPhone app
 
-Follow the [private TestFlight guide](docs/testflight.md) to install a beta on your iPhone and invite parents or teachers by email.
+Follow the [Windows and Mac TestFlight guide](docs/testflight.md) to install a beta on your iPhone and invite parents or teachers by email. From Windows, use a remote Mac for Xcode signing and upload. Manage the invitations in your Windows browser.
 
 The [iPhone development guide](docs/iphone.md) covers the Xcode project, native photo capture, offline recognition, optional server setup and device checks.
 

@@ -5,9 +5,9 @@ The same Docker image can run on Render, Cloud Run or a container host with a re
 ## Local development
 
 1. Install Docker with Compose v2. Copy `.env.example` to a **new** `.env` or add its settings to your existing private file.
-2. Run `openssl rand -hex 24` twice. Use one random value for `POSTGRES_PASSWORD` and the other as the secret part of `PIANO_TUTOR_CODES=family-01:random-value`. Use URL-safe passwords for the Compose URL.
+2. Run `openssl rand -hex 24` twice in macOS Terminal. In Windows PowerShell with Node installed, use `node -p "require('node:crypto').randomBytes(24).toString('hex')"` twice. Use one random value for `POSTGRES_PASSWORD` and the other as the secret part of `PIANO_TUTOR_CODES=family-01:random-value`. Use URL-safe passwords for the Compose URL.
 3. Leave `OPENAI_API_KEY` empty to test storage alone. Set it on the server to enable paid coaching. The default `OPENAI_MODEL=gpt-6-luna` uses reasoning effort `none`. Other models use their own defaults.
-4. Run the following commands from the repository root.
+4. Run the following commands from the repository root. For Windows, use Docker Desktop in Linux container mode and replace `curl` with `curl.exe` in PowerShell.
 
 ```sh
 docker compose up --build --wait
@@ -30,7 +30,7 @@ For native Node development install dependencies with `npm ci --prefix server`. 
 
 ## Stable domain and iPhone builds
 
-`api.pianopebble.com` is an example. Configure only a domain you control. Add the API hostname to the hosting service, create the DNS records the service requests, and verify a valid certificate for that exact name. Test health over HTTPS before compiling the phone app.
+`api.pianopebble.com` is an example. Configure only a domain you control. Add the API hostname to the hosting service, create the DNS records the service requests, and verify a valid certificate for that exact name. Test health over HTTPS before compiling the phone app. Run the following block in macOS Terminal on a [remote Mac from Windows](testflight.md) or a local Mac.
 
 ```sh
 export PIANO_BACKEND_ORIGIN=https://api.pianopebble.com

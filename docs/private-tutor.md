@@ -9,13 +9,13 @@ For a tutor with optional PostgreSQL learner backups, see the [portable backend 
 1. Create a dedicated [OpenAI API project](https://platform.openai.com/) with API billing and access to the Responses and Moderations APIs. Set spend alerts and review usage. Create a server key. Keep it out of chat, GitHub, app builds and the family code field.
 2. In the [Render dashboard](https://dashboard.render.com/), choose **New → Blueprint**. Connect the PianoPebble GitHub repository and select the branch containing [render.yaml](../render.yaml). Review the free web service and any account charges. Supply `OPENAI_API_KEY` in Render’s secret prompt and deploy. The service runs Node inside Docker and does not need Xcode, the web build, a database or recognition models.
 3. Copy the HTTPS service address. In the service environment settings, retrieve the generated `PIANO_TUTOR_CODES` value. This is the first family invitation. Share it privately with a parent. Anyone holding it can spend that invitation’s allowance. Never give testers the OpenAI key.
-4. For more families, generate a separate random code for each family using `openssl rand -hex 16`. Set `PIANO_TUTOR_CODES` to the comma-separated list in Render. To revoke a code, remove it and restart the service. Code changes require no app update.
+4. For more families, generate a separate random code for each family using `openssl rand -hex 16` in macOS Terminal or `node -p "require('node:crypto').randomBytes(16).toString('hex')"` in Windows PowerShell with Node installed. Set `PIANO_TUTOR_CODES` to the comma-separated list in Render. To revoke a code, remove it and restart the service. Code changes require no app update.
 
 The Blueprint disables automatic deploys. Redeploy manually to publish backend fixes. A free instance can sleep. The first request after inactivity may take a minute. While waiting, you can still practice with the built-in guide. If needed, tap **Reconnect**.
 
 ## Verify the server and build the app
 
-On the Mac, from the repository root, replace the sample address with your service’s HTTPS origin. Use the domain alone, without an API path. Leave `PIANO_IOS_API_ORIGIN` unset to keep photo scanning local.
+You can configure Render in a Windows or Mac browser. For the build, use [a remote Mac from Windows](testflight.md) or your own Mac. In macOS Terminal, from the repository root, replace the sample address with your service’s HTTPS origin. Use the domain alone, without an API path. Leave `PIANO_IOS_API_ORIGIN` unset to keep photo scanning local.
 
 ```sh
 export PIANO_IOS_TUTOR_ORIGIN=https://your-service.onrender.com
