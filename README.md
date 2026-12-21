@@ -111,7 +111,7 @@ Open http://127.0.0.1:3000 in a modern browser. For mobile devices, use HTTPS wi
 
 ## iPhone app
 
-Follow the [Windows and Mac TestFlight guide](docs/testflight.md) to install a beta on your iPhone and invite parents or teachers by email. GitHub Actions runs Xcode on a hosted Mac. From your browser, choose **iPhone TestFlight → Run workflow → verify** to check signing, then **upload** to send a build to Apple.
+Follow the [Windows and Mac TestFlight guide](docs/testflight.md) to install a beta on your iPhone and invite parents or teachers by email. GitHub Actions runs Xcode on a hosted Mac. The [iPhone TestFlight workflow](https://github.com/vbucaj/piano-pebble/actions/workflows/testflight.yml) is already installed. Complete the Apple and GitHub setup in the guide before starting your first build.
 
 The [iPhone development guide](docs/iphone.md) covers the Xcode project, native photo capture, offline recognition, optional server setup and device checks.
 
