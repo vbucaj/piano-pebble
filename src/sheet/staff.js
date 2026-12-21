@@ -1,5 +1,11 @@
 import { noteName } from "../notation.js";
-import { staffPosition } from "./locations.js";
+
+// Count lines and spaces from the bottom line (1). E4 in treble, G2 in bass.
+export function staffPosition(midi, left) {
+  const name = noteName(midi);
+  const pitch = (Number(name.at(-1)) - 4) * 7 + "CDEFGAB".indexOf(name[0]);
+  return pitch + (left ? 11 : -1);
+}
 
 const rhythms = [
   [4, "Whole", 0],
@@ -42,7 +48,7 @@ function note(n, x, top, b, up, stem) {
   const p = staffPosition(n.m, n.left);
   const y = top + 45 - p * 5;
   const side = up ? 1 : -1;
-  let html = "";
+  let html = `<circle class="noteHalo" cx="${x}" cy="${y}" r="12"/>`;
   for (let k = 11; k <= p; k += 2)
     html += line(x - 11, top + 45 - k * 5, x + 11, top + 45 - k * 5, 1.4);
   for (let k = -1; k >= p; k -= 2)
@@ -116,7 +122,7 @@ export function staffPage(song, aspect = 0) {
   const available = Math.max(best.width, aspect * height);
   let width = 0;
   let top = 0;
-  const lines = rows.map((row) => {
+  const lines = rows.map((row, index) => {
     // Add space between beats, keeping clefs and noteheads proportional.
     if (aspect)
       row.width = Math.min(
@@ -127,7 +133,7 @@ export function staffPage(song, aspect = 0) {
     const html = renderSystem(song, row);
     const offset = top - row.min + (aspect ? 14 : 12);
     top += row.max - row.min + 16;
-    return `<g class="staffLine" transform="translate(0 ${offset})">${html}</g>`;
+    return `<g class="staffLine" data-line="${rows.length > 1 ? index + 1 : ""}" transform="translate(0 ${offset})">${html}</g>`;
   });
   return { viewBox: `0 0 ${width} ${height}`, html: lines.join("") };
 }
@@ -167,6 +173,12 @@ function renderSystem(
       const up =
         chord.reduce((s, k) => s + y(k), 0) / chord.length > tops[left] + 20;
       chord.sort((a, b) => (y(a) - y(b)) * (up ? -1 : 1));
+      // Nearby chord tones share a soft highlight so ring outlines never
+      // cut through neighboring noteheads. Each key still releases separately.
+      const clustered = chord.some(
+        (key, j) => j > 0 && Math.abs(y(key) - y(chord[j - 1])) < 25,
+      );
+      if (clustered) heads += '<g class="closeChord">';
       let offset = false;
       for (const [j, k] of chord.entries()) {
         let through = i,
@@ -189,6 +201,7 @@ function renderSystem(
           );
         heads += `<g data-from="${i}" data-through="${through}" data-hand="${left ? "left" : "right"}">${shape}</g>`;
       }
+      if (clustered) heads += "</g>";
     }
   }
   return `${targets}<g pointer-events="none">${base}${heads}</g>`;

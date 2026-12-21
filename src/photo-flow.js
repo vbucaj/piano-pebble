@@ -21,7 +21,6 @@ const serverNotice =
 export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
   let current,
     canvas,
-    crop,
     usingServer = false,
     serverAvailable = false;
   const modal = $("modal");
@@ -107,11 +106,8 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
   }
   function scanPreview(server, source = canvas) {
     try {
-      // Keep the upright page in the existing preview. Only its selected
-      // pixels go to the reader. Map detections back to that full page.
-      const selection = cropPhoto(source);
-      canvas = selection.canvas;
-      crop = { offset: selection.offset, height: selection.height };
+      // Keep the full upright photo for review. Only scan the selection.
+      canvas = cropPhoto(source);
       load(null, server);
     } catch {
       $("error").textContent = "Couldn’t crop the page. Try a larger section.";
@@ -140,7 +136,6 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
   function clearPhoto() {
     stop();
     if (canvas) canvas.width = canvas.height = 1;
-    crop = null;
     canvas = null;
     usingServer = false;
     busy(false);
@@ -175,7 +170,6 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
     const { signal } = current;
     usingServer = onServer;
     if (file) {
-      crop = null;
       canvas = null;
       setPhoto("");
     }
@@ -236,16 +230,7 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
       busy(false);
       $("notes").value = text;
       progress("Check the notes before playing.", 1);
-      if (fullReader)
-        openScan({
-          ...result,
-          page: {
-            width: canvas.width,
-            height: crop?.height ?? canvas.height,
-            offset: crop?.offset ?? 0,
-            locations: result.locations,
-          },
-        });
+      if (fullReader) openScan(result);
     } catch (error) {
       if (signal.aborted) return;
       busy(false);

@@ -1,18 +1,14 @@
 import { $ } from "../ui.js";
 import { noteName } from "../notation.js";
 import { rhythmName, staffPage } from "./staff.js";
-import { photoMarkup } from "./page.js";
 
 export function setupSheet(jump) {
   const panel = $("worksheet"),
     toggle = $("sheetToggle"),
-    image = $("sheetImage"),
     drawing = $("sheetDrawing"),
     page = $("sheetPage");
   let song,
     pos,
-    photo,
-    usePhoto,
     highlights,
     aspect,
     active = [],
@@ -31,13 +27,7 @@ export function setupSheet(jump) {
   }
   // Reflow on rotation or browser toolbar changes without restarting audio.
   function reflow() {
-    if (
-      panel.hidden ||
-      usePhoto ||
-      !song ||
-      pos == null ||
-      aspect === staffAspect()
-    )
+    if (panel.hidden || !song || pos == null || aspect === staffAspect())
       return;
     highlights = null;
     follow(pos);
@@ -45,10 +35,8 @@ export function setupSheet(jump) {
   // WebKit can deliver another resize when the SVG viewBox changes.
   new ResizeObserver(() => requestAnimationFrame(reflow)).observe(page);
   function draw() {
-    panel.classList.toggle("staffView", !usePhoto);
-    aspect = usePhoto ? 0 : staffAspect();
-    const view = usePhoto ? photoMarkup(song, photo) : staffPage(song, aspect);
-    image.style.display = usePhoto ? "" : "none";
+    aspect = staffAspect();
+    const view = staffPage(song, aspect);
     page.setAttribute("viewBox", view.viewBox);
     drawing.innerHTML = view.html;
     // Index the whole page once. During playback only the previous and
@@ -59,12 +47,6 @@ export function setupSheet(jump) {
       for (let i = +(jump ?? from); i <= +(jump ?? through); i++)
         highlights[i].push(el);
     }
-    $("mapNote").hidden = !usePhoto || !!photo.locations;
-    $("sheetSource").textContent = usePhoto ? "Follow notes" : "Show photo";
-    page.setAttribute(
-      "aria-label",
-      usePhoto ? "Original worksheet" : "Practice staff",
-    );
   }
   function follow(index) {
     if (pos !== index) fraction = 0;
@@ -75,9 +57,10 @@ export function setupSheet(jump) {
     active = highlights[pos];
     for (const el of active) el.classList.add("current");
     const { keys, bar, beat, b } = song[pos];
-    const line = usePhoto && photo.locations?.[pos]?.line;
-    $("lineLabel").textContent =
-      typeof line === "number" ? "Line " + (line + 1) : "";
+    const line = active.find((el) => el.dataset.jump)?.closest(".staffLine");
+    $("lineLabel").textContent = line?.dataset.line
+      ? "Line " + line.dataset.line
+      : "";
     $("measureLabel").textContent = `Measure ${bar} · Beat ${beat}`;
     const rhythm = rhythmName(b);
     const mixed = keys.some(
@@ -102,22 +85,10 @@ export function setupSheet(jump) {
     $("holdTrack").style.setProperty("--beats", Number.isInteger(b) ? b : 1);
     tick(fraction);
   }
-  // The playable score always has a highlight for every step. The original
-  // photo is an optional reference and may have no reliable note positions.
-  function selectSource(showPhoto) {
-    usePhoto = showPhoto;
-    highlights = null;
-    active = [];
-  }
   toggle.onclick = () => {
     panel.hidden = !panel.hidden;
-    if (!panel.hidden && usePhoto) selectSource(false);
     $("player").classList.toggle("withSheet", !panel.hidden);
     toggle.setAttribute("aria-pressed", !panel.hidden);
-    follow(pos);
-  };
-  $("sheetSource").onclick = () => {
-    selectSource(!usePhoto);
     follow(pos);
   };
   page.addEventListener("click", (e) => {
@@ -125,18 +96,12 @@ export function setupSheet(jump) {
     if (el) jump(+el.dataset.jump);
   });
   return {
-    load(events, source) {
+    load(events) {
       song = events;
       pos = null;
-      photo = source;
-      selectSource(false);
-      $("sheetSource").hidden = !photo;
+      highlights = null;
+      active = [];
       drawing.replaceChildren();
-      if (photo) {
-        image.setAttribute("width", photo.width);
-        image.setAttribute("height", photo.height);
-        image.setAttribute("href", photo.url);
-      } else image.removeAttribute("href");
       if (!events) {
         if (!panel.hidden) toggle.click();
         $("lineLabel").textContent =

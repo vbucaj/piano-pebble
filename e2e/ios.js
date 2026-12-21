@@ -103,10 +103,14 @@ try {
     await page.getAttribute(".beatColumn.current", "data-jump"),
     "0",
   );
-  assert.ok(await page.isHidden("#sheetImage"));
-  await page.tap("#sheetSource");
-  assert.equal(await page.locator(".photoSpot.current").count(), 2);
-  await page.tap("#sheetSource");
+  assert.equal(
+    await page.locator("#worksheet :is(image, img, button)").count(),
+    0,
+  );
+  assert.equal(
+    await page.locator("#sheetDrawing .current .noteHalo:visible").count(),
+    2,
+  );
   await page.tap("#play");
   await page.waitForFunction(() => +document.querySelector("#seek").value > 0);
   await page.tap("#expand");
@@ -138,8 +142,11 @@ try {
     await page.getAttribute(".beatColumn.current", "data-jump"),
     position,
   );
-  assert.ok(await page.isHidden("#sheetSource"));
-  assert.equal(await page.getAttribute("#sheetImage", "href"), null);
+  assert.equal(
+    await page.locator("#worksheet :is(image, img, button)").count(),
+    0,
+  );
+  assert.ok(await page.locator(".current .noteHalo").first().isVisible());
   await page.tap("#ask");
   assert.ok(await page.isHidden("#generate"));
   assert.deepEqual(

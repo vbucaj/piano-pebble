@@ -91,7 +91,7 @@ export function recognize(blob, progress) {
           clearTimeout(timeout);
           active = null;
           try {
-            resolve(transcribe(d.musicxml, d.diagnostics?.sheet));
+            resolve(transcribe(d.musicxml));
           } catch (e) {
             reject(e);
           }
