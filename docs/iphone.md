@@ -1,5 +1,7 @@
 # PianoPebble for iPhone
 
+For signing, uploading and inviting testers, follow the [private TestFlight guide](testflight.md).
+
 This development target supports iOS 17.4 and later. Capacitor loads a bundled copy of the lesson player in WKWebView. The iOS camera plugin handles the camera and Photos picker. The scanner, sheet, piano, audio samples, profiles and built-in practice guide share code with the website.
 
 ## Run on a Mac

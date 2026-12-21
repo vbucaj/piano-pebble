@@ -111,6 +111,8 @@ Open http://127.0.0.1:3000 in a modern browser. For mobile devices, use HTTPS wi
 
 ## iPhone app
 
+Follow the [private TestFlight guide](docs/testflight.md) to install a beta on your iPhone and invite parents or teachers by email.
+
 The [iPhone development guide](docs/iphone.md) covers the Xcode project, native photo capture, offline recognition, optional server setup and device checks.
 
 ## Portable backend
