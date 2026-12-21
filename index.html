@@ -24,6 +24,7 @@
         <button class="link" id="help" aria-label="How it works">
           <span aria-hidden="true">?</span><b>How it works</b>
         </button>
+        <button id="browsePlans" aria-haspopup="dialog" hidden>Plans</button>
         <button class="link" id="home" hidden>← Home</button>
         <button id="profiles" aria-haspopup="dialog">
           <span data-i="person"></span><b id="profileLabel">Profiles</b>
@@ -470,11 +471,16 @@
       <small id="downloadInfo"></small>
       <details id="familyPlans" hidden>
         <summary>Family plans · Parents only</summary>
-        <p>
-          <strong>Test mode · No real charges</strong><br />Scan free on this
-          device. Each successful server scan uses one included scan, then one
-          prepaid credit when your allowance runs out. No automatic top-ups.
-        </p>
+        <div class="planIntro">
+          <b class="eyebrow">For parents · Test mode</b>
+          <p>
+            Every plan includes daily practice, saved lessons, playback and
+            unlimited scans on this device. Only successful server scans count
+            toward your allowance.
+          </p>
+        </div>
+        <div id="planActions"></div>
+        <p id="planStatus" role="status"></p>
         <form id="planForm">
           <label
             >Parent code<input
@@ -486,11 +492,9 @@
           /></label>
           <button id="checkPlan" type="submit">Check plan</button>
         </form>
-        <p id="planStatus" role="status"></p>
-        <div id="planActions"></div>
-        <small
-          >Plus renews monthly until canceled. Extra scans never expire. Billing
-          opens Stripe in this tab. Save any guest lesson before leaving.</small
+        <small id="planTerms"
+          >No real charges. Plus renews monthly until canceled. Manage or cancel
+          in Stripe. Save guest lessons before leaving for checkout.</small
         >
       </details>
       <small id="pickerError" role="alert"></small>

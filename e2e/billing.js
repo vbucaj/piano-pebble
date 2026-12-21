@@ -27,6 +27,18 @@ try {
     });
   });
   await page.route("**/api/v1/billing/**", (route) => {
+    if (route.request().url().endsWith("/plans")) {
+      assert.equal(route.request().method(), "GET");
+      assert.equal(route.request().headers().authorization, undefined);
+      return route.fulfill({
+        json: {
+          plans: [
+            { name: "Plus", mode: "subscription", limit: 25, cost: "USD 4.99" },
+            { name: "Pack10", mode: "payment", limit: 10, cost: "USD 2.99" },
+          ],
+        },
+      });
+    }
     assert.equal(route.request().headers().authorization, "Bearer " + token);
     if (route.request().url().endsWith("/checkout/Plus")) {
       checked = true;
@@ -68,16 +80,29 @@ try {
     route.fulfill({ contentType: "text/html", body: "Simulated checkout" }),
   );
   await page.goto(url);
+  await page.click("#browsePlans");
+  await page.waitForSelector("#planActions .packs");
+  assert.ok(await page.isHidden("#capture"));
+  assert.match(await page.textContent("#planActions"), /4.99\/month/);
+  await page.getByRole("button", { name: "Choose Plus" }).click();
+  assert.equal(
+    await page.evaluate(() => document.activeElement.id),
+    "parentCode",
+  );
+  assert.equal(checked, false);
+  await page.keyboard.press("Escape");
   await page.click("#add");
+  assert.ok(await page.isVisible("#capture"));
   await page.click("#familyPlans summary");
   assert.ok(await page.isHidden("#serverChoice"));
   const check = async () => {
+    await page.waitForSelector("#planActions .tier");
     await page.fill("#parentCode", token);
     await page.click("#checkPlan");
-    await page.waitForSelector("#planActions button");
+    await page.waitForSelector("#planActions .currentPlan");
   };
   await check();
-  assert.equal(await page.locator("#planActions button").count(), 2);
+  assert.equal(await page.locator("#planActions .packs button").count(), 1);
   assert.match(await page.textContent("#planActions"), /2.99 once/);
   assert.match(await page.textContent("#planStatus"), /Free · 2 of 2/);
   assert.ok(await page.isVisible("#serverChoice"));
@@ -90,7 +115,7 @@ try {
   );
   if (process.env.SHOTS)
     await page.screenshot({ path: process.env.SHOTS + "/plans.png" });
-  await page.locator("#planActions button").first().click();
+  await page.getByRole("button", { name: "Choose Plus" }).click();
   await page.waitForURL("https://checkout.stripe.com/test");
   assert.ok(checked);
   paid = true;
@@ -100,6 +125,10 @@ try {
   assert.ok(await page.isHidden("#serverChoice"));
   await check();
   assert.match(await page.textContent("#planStatus"), /2 of 25/);
+  await page.keyboard.press("Escape");
+  await page.click("#add");
+  await page.click("#familyPlans summary");
+  await check();
   await page.check("#serverMode");
   await page.setInputFiles(
     "#file",

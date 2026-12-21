@@ -89,6 +89,26 @@ export function billing(env, db, stripe) {
     };
   }
 
+  async function offersFor(items) {
+    const prices = await Promise.allSettled(items.map(catalog));
+    return {
+      plans: prices.filter((p) => p.status === "fulfilled").map((p) => p.value),
+      unavailable: prices.some((p) => p.status === "rejected"),
+    };
+  }
+
+  // Only public descriptions are cached. Account balances and checkout
+  // eligibility always come from a new authenticated request.
+  let listing,
+    expires = 0;
+  function publicOffers() {
+    if (!listing || Date.now() >= expires) {
+      listing = offersFor(plans);
+      expires = Date.now() + 60000;
+    }
+    return listing;
+  }
+
   // Query the provider rather than trusting a redirect or browser plan.
   async function membership(customer) {
     if (!customer) return {};
@@ -231,6 +251,8 @@ export function billing(env, db, stripe) {
             "Cache-Control": "no-store",
           })
           .end(JSON.stringify(data));
+      if (req.method === "GET" && path === base + "plans")
+        return reply(200, await publicOffers());
       if (req.method !== "POST") return reply(405);
       if (req.headers.origin !== origin) return reply(403);
       const family = identify(req);
@@ -244,14 +266,10 @@ export function billing(env, db, stripe) {
               p.mode === "payment" ||
               (status.name === "Free" && !status.blocked),
           );
-          const prices = await Promise.allSettled(offers.map(catalog));
           return reply(200, {
             ...status,
             manage: !!customer,
-            plans: prices
-              .filter((p) => p.status === "fulfilled")
-              .map((p) => p.value),
-            unavailable: prices.some((p) => p.status === "rejected"),
+            ...(await offersFor(offers)),
           });
         }
         let url;

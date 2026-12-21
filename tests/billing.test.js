@@ -154,6 +154,19 @@ test("an exhausted Free account needs a verified subscription to unlock Plus sca
       },
       body: Buffer.alloc(20000),
     });
+  const listing = await fetch(root + "/api/v1/billing/plans");
+  assert.equal(listing.status, 200);
+  const offers = await listing.json();
+  assert.deepEqual(Object.keys(offers).sort(), ["plans", "unavailable"]);
+  assert.deepEqual(
+    offers.plans.map((p) => p.limit),
+    [25, 10],
+  );
+  assert.ok(
+    offers.plans.every((p) => p.cost.includes("5.00") && !("price" in p)),
+  );
+  assert.equal(customer, undefined);
+  assert.equal((await fetch(root + "/api/v1/billing/status")).status, 405);
   assert.equal((await post("status", { authorization: "" })).status, 401);
   assert.equal(
     (await post("checkout/Plus", { origin: "https://other.example" })).status,
