@@ -1,9 +1,13 @@
 // Only the bundled iOS client gets a cross-origin exception. This controls
 // browser access. It cannot authenticate an app or protect a public API.
 const origin = "capacitor://localhost";
-export function checkOrigin(req, res) {
+export function checkOrigin(
+  req,
+  res,
+  allowIOS = process.env.PIANO_IOS_API === "on",
+) {
   if (req.headers.origin === origin) {
-    if (process.env.PIANO_IOS_API !== "on") {
+    if (!allowIOS) {
       res.writeHead(403);
       res.end();
       return false;
@@ -14,7 +18,7 @@ export function checkOrigin(req, res) {
       res.writeHead(204, {
         "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
         "Access-Control-Allow-Headers":
-          "Content-Type, X-Page-Width, X-Page-Height, X-Page-Encoding",
+          "Content-Type, Authorization, X-Page-Width, X-Page-Height, X-Page-Encoding",
       });
       res.end();
       return false;

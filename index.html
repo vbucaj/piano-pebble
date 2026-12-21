@@ -343,6 +343,23 @@
       </button>
       <div class="tutorSource">
         <small id="tutorStatus" role="status"></small>
+        <label id="familyAccess" hidden>
+          <b>Family access code</b>
+          <input
+            id="tutorCode"
+            type="password"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            maxlength="128"
+            enterkeyhint="go"
+            aria-describedby="tutorStatus"
+          />
+          <small
+            >Ask a grown-up for your invitation code. The app remembers it only
+            for this session.</small
+          >
+        </label>
         <button class="link" id="generate" hidden>Get AI tips</button>
       </div>
     </dialog>

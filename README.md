@@ -61,7 +61,11 @@ The optional server reader needs the Node app, the model files and onnxruntime-n
 
 From a lesson, select **Ask Pebble** to pause on the current step. **Lesson** introduces the score, **This part** explains the selected notes and measure, and **Parent tip** gives an adult a way to help. The speaker reads the tip and exercise when browser speech is available. **Show me slowly** plays the passage with the suggested hands, speed and number of repetitions. **Back to lesson** restores the original score and position. The guide works without an API key.
 
-### Enable OpenAI coaching
+### Private iPhone tutor
+
+Use the [private tutor setup](docs/private-tutor.md) for an invitation-only iPhone beta. The dedicated service requires a family code, accepts only music data, and works independently of photo scanning. A Render Blueprint and a connection check are included.
+
+### Enable OpenAI coaching for local web development
 
 1. Set `OPENAI_API_KEY` in the **server** environment or in a private, git-ignored `.env` next to `serve.js`. Use a dedicated OpenAI API project with billing enabled. Never put the key in client code, in `dist`, or in a chat message.
 2. Optionally set `OPENAI_MODEL` to a Responses model with strict Structured Outputs. The default is `gpt-5.4`. Restart the Node server with `npm start` after configuration changes. Static exports use the built-in guide only.

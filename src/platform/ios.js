@@ -7,8 +7,13 @@ import {
 
 export const nativeIOS = true;
 // Replaced at build time. A local-only build never contacts a remote API.
-export const apiUrl = (path) =>
-  __PIANO_API_ORIGIN__ ? __PIANO_API_ORIGIN__ + path : null;
+export function apiUrl(path) {
+  const origin =
+    path === "/api/tutor" && __PIANO_TUTOR_ORIGIN__
+      ? __PIANO_TUTOR_ORIGIN__
+      : __PIANO_API_ORIGIN__;
+  return origin ? origin + path : null;
+}
 
 export async function pickPhoto(camera) {
   try {

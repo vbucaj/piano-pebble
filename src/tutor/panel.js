@@ -1,4 +1,4 @@
-import { apiUrl } from "#platform";
+import { apiUrl, nativeIOS } from "#platform";
 import { $, icon } from "../ui.js";
 import { contextFor, validAdvice } from "./context.js";
 import { localAdvice } from "./local.js";
@@ -105,16 +105,39 @@ export function setupTutor({ getLesson, practice, save }) {
   };
   const status = $("tutorStatus");
   const generate = $("generate");
+  const access = $("familyAccess"),
+    code = $("tutorCode");
+  let needsCode = false,
+    sessionCode = "",
+    reconnect = false;
+  function clearInput() {
+    code.value = "";
+    access.hidden = true;
+  }
+  function promptCode(message) {
+    status.textContent = message;
+    access.hidden = false;
+    generate.disabled = false;
+    generate.textContent = "Get AI tips";
+    code.focus();
+    generate.scrollIntoView({ block: "nearest" });
+  }
+  code.onkeydown = (e) => {
+    if (e.key === "Enter") generate.click();
+  };
   dialog.onclose = () => {
+    clearInput();
     controller?.abort();
     stop();
   };
   function showAI(value) {
+    clearInput();
     advice = value;
     resetSave();
     generate.hidden = true;
     status.textContent = "AI tips by OpenAI · Check the notes with a grown-up.";
     render();
+    dialog.scrollTop = 0;
   }
   $("ask").onclick = async () => {
     resetSave();
@@ -122,10 +145,12 @@ export function setupTutor({ getLesson, practice, save }) {
     const { song, pos } = lesson;
     context = contextFor(song, pos);
     topic = pos === 0 ? "intro" : "step";
+    controller?.abort();
     controller = new AbortController();
     const { signal } = controller;
     $("where").textContent =
       "Measure " + context.bar + " · Beat " + context.steps[context.focus].beat;
+    clearInput();
     status.textContent = "Built-in guide · Works on this device";
     generate.hidden = true;
     generate.disabled = false;
@@ -139,21 +164,59 @@ export function setupTutor({ getLesson, practice, save }) {
     dialog.showModal();
     dialog.scrollTop = 0;
     if (cached || !endpoint) return;
+    await connect(signal);
+  };
+  async function connect(signal) {
+    reconnect = false;
+    if (nativeIOS)
+      status.textContent = "Built-in guide · Checking for AI tips…";
     try {
       const response = await fetch(endpoint, {
-        signal: AbortSignal.any([signal, AbortSignal.timeout(3000)]),
+        redirect: "error",
+        credentials: "omit",
+        signal: AbortSignal.any([
+          signal,
+          AbortSignal.timeout(nativeIOS ? 60000 : 3000),
+        ]),
       });
-      if (response.ok && (await response.json()).available && !signal.aborted) {
-        status.textContent =
-          "Built-in guide · AI tips send music details to OpenAI. Your photo is excluded.";
-        generate.hidden = false;
-      }
+      if (!response.ok) throw Error();
+      const info = await response.json();
+      if (signal.aborted) return;
+      if (!info.available) throw Error();
+      needsCode = info.requiresCode === true;
+      status.textContent =
+        "Built-in guide · AI tips send musical details to OpenAI. Your photo and name stay out of the request.";
+      generate.textContent = "Get AI tips";
+      generate.hidden = false;
     } catch {
-      /* The guide works even on a static host. */
+      if (!nativeIOS || signal.aborted) return;
+      status.textContent =
+        "The online tutor couldn’t connect. The built-in guide still works.";
+      reconnect = true;
+      generate.textContent = "Reconnect";
+      generate.hidden = false;
+    } finally {
+      if (!signal.aborted) generate.disabled = false;
     }
-  };
+  }
   generate.onclick = async () => {
     const { signal } = controller;
+    if (reconnect) {
+      generate.disabled = true;
+      return connect(signal);
+    }
+    const invitation = needsCode ? sessionCode || code.value.trim() : "";
+    if (needsCode && !invitation)
+      return promptCode(
+        "A grown-up can unlock AI tips. Only musical details go to OpenAI.",
+      );
+    if (/^sk-/i.test(invitation)) {
+      clearInput();
+      return promptCode(
+        "Use your family code here. Never enter an OpenAI key.",
+      );
+    }
+    clearInput();
     const { song, pos } = lesson;
     generate.disabled = true;
     status.textContent = "Pebble is preparing your AI tips…";
@@ -161,14 +224,37 @@ export function setupTutor({ getLesson, practice, save }) {
       const response = await fetch(endpoint, {
         method: "POST",
         redirect: "error",
-        headers: { "Content-Type": "application/json" },
+        credentials: "omit",
+        headers: {
+          "Content-Type": "application/json",
+          ...(invitation ? { Authorization: "Bearer " + invitation } : {}),
+        },
         body: JSON.stringify(context),
         signal: AbortSignal.any([signal, AbortSignal.timeout(23000)]),
       });
+      if (signal.aborted) return;
+      if (response.status === 401 && needsCode) {
+        sessionCode = "";
+        return promptCode(
+          "That family code didn’t work. Check with a grown-up and try again.",
+        );
+      }
+      if (response.status === 429) {
+        const detail = await response.json();
+        if (signal.aborted) return;
+        status.textContent =
+          detail.reason === "family_limit"
+            ? "You’ve used today’s AI tips. Keep practicing with the built-in guide."
+            : "The tutor is busy. Try again in a minute.";
+        generate.hidden = detail.reason === "family_limit";
+        generate.disabled = false;
+        return;
+      }
       if (!response.ok) throw Error();
       const value = await response.json();
       if (signal.aborted) return;
       if (!validAdvice(value, context)) throw Error();
+      sessionCode = invitation;
       if (!cache.has(song)) cache.set(song, new Map());
       cache.get(song).set(pos, value);
       showAI(value);
@@ -183,6 +269,8 @@ export function setupTutor({ getLesson, practice, save }) {
   return function clearTutor() {
     controller?.abort();
     stop();
+    clearInput();
+    sessionCode = "";
     if (lesson) cache.delete(lesson.song);
     lesson = context = advice = controller = null;
     for (const id of ["answer", "pattern", "exercise", "plan", "where"])

@@ -26,7 +26,10 @@
     "e2e:sheet": "node e2e/sheet.js",
     "ios:sync": "node build.js --ios && cap sync ios",
     "ios:open": "npm run ios:sync && cap open ios",
-    "e2e:ios": "node e2e/ios.js"
+    "e2e:ios": "node e2e/ios.js",
+    "tutor:start": "node --env-file-if-exists=.env server/tutor-service.js",
+    "tutor:verify": "node --env-file-if-exists=.env scripts/verify-tutor.js",
+    "e2e:tutor": "node e2e/private-tutor.js"
   },
   "private": true,
   "dependencies": {

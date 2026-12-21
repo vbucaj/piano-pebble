@@ -65,12 +65,14 @@ export function tutorRoute({
   key = process.env.OPENAI_API_KEY,
   model = process.env.OPENAI_MODEL || "gpt-5.4",
   provider = askOpenAI,
+  access,
+  allowIOS,
 } = {}) {
   // Bound spending per server even behind a reverse proxy, without retaining IPs.
   let pending = 0,
     requests = [];
   return async (req, res) => {
-    if (!checkOrigin(req, res)) return;
+    if (!checkOrigin(req, res, allowIOS)) return;
     function reply(code, data = {}) {
       res.writeHead(code, {
         "Content-Type": "application/json",
@@ -79,9 +81,15 @@ export function tutorRoute({
       });
       res.end(JSON.stringify(data));
     }
-    if (req.method === "GET") return reply(200, { available: !!key });
+    if (req.method === "GET")
+      return reply(200, {
+        available: !!key,
+        ...(access ? { requiresCode: true } : {}),
+      });
     if (req.method !== "POST") return reply(405);
     if (!key) return reply(503);
+    const family = access?.authenticate(req.headers.authorization);
+    if (access && !family) return reply(401);
     if (req.headers["content-type"] !== "application/json") return reply(415);
     let context;
     try {
@@ -99,6 +107,8 @@ export function tutorRoute({
     const now = Date.now();
     requests = requests.filter((t) => t > now - 60000);
     if (pending >= 3 || requests.length >= 12) return reply(429);
+    if (access && !access.reserve(family, now))
+      return reply(429, { reason: "family_limit" });
     requests.push(now);
     pending++;
     const controller = new AbortController();

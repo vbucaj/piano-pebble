@@ -24,7 +24,9 @@ After changes to the shared app, run `npm run ios:sync` before building again. I
 
 The default build has no API address. Practice as a guest or create a local nickname to save lessons and plans on this device. Profiles have no cloud sync. Ending a guest session or terminating the app clears the in-memory lesson. Backgrounding the app pauses playback and keeps the session available. Camera captures are processed in memory and are not added to Photos by the app. Selecting a photo leaves its original in the library. Saved lessons contain music data, excluding the page image.
 
-For a connected development build, host the existing Node server with HTTPS and set `PIANO_IOS_API=on` on the server. Configure `OPENAI_API_KEY` only on that server if AI tips are needed. Use your own HTTPS origin in place of the example below.
+For a private beta, follow the [private tutor setup](private-tutor.md). Set only `PIANO_IOS_TUTOR_ORIGIN` to keep scanning on the iPhone. That setting overrides the general server address for tutor requests.
+
+For a connected development build with both APIs, host the existing Node server with HTTPS and set `PIANO_IOS_API=on` on the server. Configure `OPENAI_API_KEY` only on that server if AI tips are needed. Use your own HTTPS origin in place of the example below.
 
 ```sh
 PIANO_IOS_API_ORIGIN=https://piano.example.org npm run ios:open
