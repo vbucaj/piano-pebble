@@ -148,15 +148,26 @@
                 ></button>
               </div>
               <button class="icon" id="sound" aria-label="Mute piano"></button>
-              <div class="progress">
-                <span id="count"></span
-                ><input
-                  id="seek"
-                  type="range"
-                  min="0"
-                  value="0"
-                  aria-label="Lesson position"
-                />
+              <div class="timeline">
+                <label class="rate" title="Playback speed">
+                  <span data-i="speed" aria-hidden="true"></span>
+                  <select id="speed" aria-label="Playback speed">
+                    <option value=".5">0.5×</option>
+                    <option value=".75">0.75×</option>
+                    <option value="1" selected>1×</option>
+                    <option value="1.25">1.25×</option>
+                  </select>
+                </label>
+                <div class="progress">
+                  <span id="count"></span
+                  ><input
+                    id="seek"
+                    type="range"
+                    min="0"
+                    value="0"
+                    aria-label="Lesson position"
+                  />
+                </div>
               </div>
             </div>
           </div>
@@ -229,23 +240,9 @@
           <details id="settings">
             <summary>Practice settings</summary>
             <div class="options">
-              <div class="row">
-                <div class="tools">
-                  <button
-                    class="icon"
-                    id="loop"
-                    data-i="loop"
-                    aria-label="Repeat lesson"
-                    title="Repeat lesson"
-                  ></button
-                  ><select id="speed" aria-label="Playback speed">
-                    <option value=".5">Half speed</option>
-                    <option value=".75">Slower · 0.75×</option>
-                    <option value="1" selected>Normal speed</option>
-                    <option value="1.25">Faster · 1.25×</option>
-                  </select>
-                </div>
-              </div>
+              <button class="icon" id="loop" aria-pressed="false">
+                <span data-i="loop" aria-hidden="true"></span>Repeat lesson
+              </button>
               <div class="picker">
                 <select id="library" aria-label="Choose a lesson"></select
                 ><select id="bars" aria-label="Start at measure"></select>

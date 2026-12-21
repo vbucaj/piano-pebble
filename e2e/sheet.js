@@ -77,6 +77,11 @@ try {
   await page.setViewportSize({ width: 812, height: 282 });
   await checkKeyboard();
   const keyboardHeight = (await piano.boundingBox()).height;
+  for (const control of ["#speed", "#seek", "#play", "#prev", "#next"]) {
+    await page.locator(control).click({ trial: true });
+  }
+  await page.selectOption("#speed", ".75");
+  assert.equal(await page.inputValue("#seek"), "1");
   await tap("#next");
   assert.equal(await label(), "Rest · 1 beat");
   const viewBox = await page.getAttribute("#sheetPage", "viewBox");

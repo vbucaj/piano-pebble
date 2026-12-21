@@ -35,7 +35,7 @@ try {
     const outside = await page.evaluate(() =>
       [
         ...document.querySelectorAll(
-          "#expand,#sound,#play,#prev,#next,.noteTag,.key[data-hand] .face",
+          "#expand,#sound,#play,#prev,#next,#speed,#seek,#sheetToggle,.noteTag,.key[data-hand] .face",
         ),
       ]
         .filter((el) => {
@@ -84,17 +84,52 @@ try {
   await page.setViewportSize({ width: 844, height: 390 });
   await fits();
   assert.ok(await page.isHidden("#rotateHint"));
-  await page.waitForFunction(() =>
-    document.querySelector("#player").classList.contains("quiet"),
-  );
-  assert.ok(+(await page.inputValue("#seek")) > 0);
-  await tap("#piano");
-  assert.equal(await page.locator("audio").evaluate((el) => el.paused), false);
+  // Let the old 2.2s auto-hide deadline pass without touching the page.
+  await page.waitForTimeout(2600);
+  await fits();
+  for (const id of [
+    "play",
+    "prev",
+    "next",
+    "speed",
+    "seek",
+    "sheetToggle",
+    "sound",
+    "expand",
+  ]) {
+    const reachable = await page.locator("#" + id).evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return el.contains(
+        document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2),
+      );
+    });
+    assert.ok(reachable, id + " must accept taps during playback");
+  }
+  const playingStep = +(await page.inputValue("#seek"));
+  assert.ok(playingStep > 0);
+  await page.selectOption("#speed", ".5");
+  assert.ok(+(await page.inputValue("#seek")) >= playingStep);
+  await page.waitForFunction(() => !document.querySelector("audio").paused);
   await tap("#play");
+  assert.equal(await page.textContent("#play"), "Play");
+  const pausedStep = +(await page.inputValue("#seek"));
+  await tap("#next");
+  assert.equal(+(await page.inputValue("#seek")), pausedStep + 1);
+  await tap("#prev");
+  assert.equal(+(await page.inputValue("#seek")), pausedStep);
+  const slider = await page.locator("#seek").boundingBox();
+  const x = slider.x + slider.width * 0.8;
+  const y = slider.y + slider.height / 2;
+  if (phone) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
   const step = await page.inputValue("#seek");
+  assert.ok(+step > pausedStep + 1);
+  await page.selectOption("#speed", "1.25");
+  assert.equal(await page.inputValue("#seek"), step);
   await tap("#expand");
   assert.equal(await page.inputValue("#seek"), step);
   assert.ok(await page.isHidden("#nowPlaying"));
+  assert.equal(await page.inputValue("#speed"), "1.25");
   await tap("#home");
   await tap("#help");
   await tap("#manual");
@@ -107,6 +142,7 @@ try {
   await tap("#expand");
   await page.setViewportSize({ width: 812, height: 290 });
   await fits();
+  const pianoTop = (await page.locator("#piano").boundingBox()).y;
   assert.deepEqual(await notes(), ["C3", "F#4"]);
   assert.deepEqual(await active(), [48, 66]);
   assert.deepEqual(await page.locator(".noteTag strong").allTextContents(), [
@@ -141,6 +177,7 @@ try {
   await tap("#next");
   await page.waitForFunction(() => !document.querySelector(".key[data-hand]"));
   assert.equal(await page.textContent("#nowPlaying"), "Rest");
+  assert.equal((await page.locator("#piano").boundingBox()).y, pianoTop);
   await tap("#next");
   await page.waitForFunction(
     () => document.querySelectorAll(".key[data-hand]").length === 4,
@@ -162,7 +199,7 @@ try {
   );
   assert.deepEqual(errors, []);
   console.log(
-    "Fullscreen, rotation, uninterrupted sound, key labels, held notes, chords, rests and exit passed.",
+    "Fullscreen, rotation, persistent controls, speed, seeking, key labels, held notes, chords, rests and exit passed.",
   );
 } finally {
   await browser.close();

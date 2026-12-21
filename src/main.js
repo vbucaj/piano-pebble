@@ -35,11 +35,10 @@ const pianoView = setupPianoView(() => playing);
 const cue =
   "Press Play to follow along, or use the arrows to go one note at a time.";
 function cueForPlayer() {
-  if (muted)
-    return "Piano muted. Tap the speaker beside Play to turn sound on.";
+  if (muted) return "Piano muted. Tap the speaker to turn sound on.";
   if (drill) {
     if (ended) return "Nice work! Try it again or go back to the lesson.";
-    const speed = drill.plan.speed === 0.5 ? "Half speed" : "¾ speed";
+    const speed = $("speed").selectedOptions[0].textContent;
     return `Practice · Measure ${song[pos].bar} · Round ${drill.round} of ${drill.plan.repeats} · ${speed}`;
   }
   if (ended)
@@ -85,7 +84,6 @@ function pause() {
   profiles.sync();
   playing = false;
   pianoView.clearAudition();
-  pianoView.reveal();
   silence();
   $("play").innerHTML = icon("play") + (ended ? "Replay" : "Play");
   updateCue();
@@ -101,8 +99,7 @@ function playFromPosition(single = false) {
   const events = single ? [song[pos]] : song.slice(pos);
   $("play").innerHTML =
     icon(playing ? "pause" : "play") + (playing ? "Pause" : "Play");
-  const step =
-    beatTime / 1000 / (drill?.plan.speed ?? Number($("speed").value));
+  const step = beatTime / 1000 / Number($("speed").value);
   const loop = () => (drill ? drill.round < drill.plan.repeats : repeat);
   let restSeconds;
   beginMotion();
@@ -175,7 +172,6 @@ function startPlayback() {
   }
   ended = false;
   playing = true;
-  pianoView.reveal();
   show();
   playFromPosition();
 }
@@ -186,6 +182,7 @@ $("play").onclick = () => {
   draw(pos, 1, 1, null);
 };
 $("speed").onchange = () => {
+  updateCue();
   profiles.sync();
   if (playing) playFromPosition();
 };
@@ -269,6 +266,7 @@ function endPractice() {
   if (!drill) return;
   window.speechSynthesis?.cancel();
   ({ song, pos, ended } = drill);
+  $("speed").value = drill.lessonSpeed;
   drill = null;
   profiles.drilling(null);
   $("lesson").classList.remove("practicing");
@@ -281,7 +279,10 @@ $("leaveDrill").onclick = () => {
   $("ask").focus({ preventScroll: true });
 };
 function startPractice(plan, focus = pos, planId) {
-  drill = { song, pos, ended, plan, round: 1 };
+  // A guided exercise starts at its suggested pace. Speed changes made
+  // during practice should not overwrite the learner’s lesson speed.
+  drill = { song, pos, ended, plan, round: 1, lessonSpeed: $("speed").value };
+  $("speed").value = plan.speed === 0.5 ? ".5" : ".75";
   song = practiceEvents(song, focus, plan);
   pos = 0;
   ended = false;
@@ -306,7 +307,7 @@ function snapshot() {
       bar: base.song[base.pos].bar,
       count: base.song.length,
       ended: base.ended,
-      speed: $("speed").value,
+      speed: drill?.lessonSpeed ?? $("speed").value,
     },
   };
 }
