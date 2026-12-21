@@ -126,11 +126,11 @@
                 <button
                   id="sheetToggle"
                   aria-controls="worksheet"
-                  aria-pressed="false"
-                  aria-label="Show sheet with piano"
-                  title="Show sheet with piano"
+                  aria-expanded="false"
+                  title="Show sheet"
                 >
-                  <span data-i="music"></span>Sheet
+                  <span data-i="music"></span
+                  ><span id="sheetAction">Show sheet</span>
                 </button>
                 <button
                   id="expand"
@@ -145,6 +145,7 @@
                   <div class="location">
                     <span id="lineLabel"></span><b id="measureLabel"></b>
                   </div>
+                  <span id="middleC">Middle C</span>
                 </div>
                 <svg id="sheetPage" aria-label="Animated sheet music">
                   <g id="sheetDrawing"></g>
@@ -164,7 +165,9 @@
               <div id="familyCue" hidden>
                 <img src="src/pebble.svg" alt="" />
                 <div role="status" aria-atomic="true">
-                  <b id="phase"></b>
+                  <div class="phaseLine">
+                    <b id="phase"></b><span id="partCount"></span>
+                  </div>
                   <span id="say"></span>
                 </div>
                 <button id="advance" class="primary" hidden></button>
@@ -192,10 +195,16 @@
                   <label class="rate" title="Playback speed">
                     <span data-i="speed" aria-hidden="true"></span>
                     <select id="speed" aria-label="Playback speed">
-                      <option value=".5">0.5×</option>
-                      <option value=".75">0.75×</option>
-                      <option value="1" selected>1×</option>
-                      <option value="1.25">1.25×</option>
+                      <optgroup label="Slow">
+                        <option value=".5">0.5×</option>
+                        <option value=".75">0.75×</option>
+                      </optgroup>
+                      <optgroup label="Normal">
+                        <option value="1" selected>1×</option>
+                      </optgroup>
+                      <optgroup label="Fast">
+                        <option value="1.25">1.25×</option>
+                      </optgroup>
                     </select>
                   </label>
                   <div class="progress">

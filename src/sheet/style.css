@@ -8,7 +8,7 @@
   gap: 6px;
   min-height: 42px;
 }
-#sheetToggle[aria-pressed="true"] {
+#sheetToggle[aria-expanded="true"] {
   background: #6140cf;
   color: white;
   border-color: transparent;
@@ -46,6 +46,35 @@
 }
 #measureLabel {
   font-weight: 850;
+}
+#middleC {
+  white-space: nowrap;
+  font-weight: 800;
+  color: #514765;
+}
+#middleC::before {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 0.55em;
+  border-radius: 50%;
+  background: #7049dc;
+  margin-right: 0.35em;
+}
+@media (orientation: landscape) {
+  .pianoMode #middleC {
+    display: none;
+  }
+}
+@media (max-width: 380px) {
+  #sheetToggle {
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+  #sheetToggle svg,
+  .location:has(#lineLabel:not(:empty)) + #middleC {
+    display: none;
+  }
 }
 #sheetPage {
   display: block;
@@ -317,9 +346,12 @@
     }
     @media (min-width: 1281px) {
       .pianoMode #player.withSheet #sheetToggle {
-        font-size: 15px;
-        gap: 6px;
+        font-size: 14px;
+        padding-inline: 4px;
         width: 90px;
+      }
+      .pianoMode #player.withSheet #sheetToggle svg {
+        display: none;
       }
       .pianoMode #player.withSheet #sound {
         transform: translateX(23px);
@@ -358,7 +390,9 @@
     }
     .pianoMode
       #player.withSheet
-      button:not(.primary):not(.link):not([aria-pressed="true"]) {
+      button:not(.primary):not(.link):not([aria-pressed="true"]):not(
+        [aria-expanded="true"]
+      ) {
       background: #f4f1ff;
     }
   }
