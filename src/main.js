@@ -325,7 +325,6 @@ function clearLearner() {
   pos = 0;
   ended = false;
   $("showScore").open = false;
-  $("original").open = false;
   for (const id of [
     "score",
     "step",
@@ -346,7 +345,7 @@ function clearLearner() {
   $("seek").value = "0";
   $("seek").max = "0";
   draft = saved = stored = scanNotice = "";
-  $("photo").src = $("preview").src = "data:,";
+  $("preview").src = "data:,";
   $("notes").value = "";
   $("library").querySelector('[value="-1"]')?.remove();
   $("library").selectedIndex = 0;
@@ -384,7 +383,6 @@ function loadLesson(id, events, resume) {
   $("modal").close();
   $("explain").close();
   screen(false);
-  $("original").open = false;
   $("showScore").open = false;
   $("settings").open = false;
   window.speechSynthesis?.cancel();
@@ -393,8 +391,6 @@ function loadLesson(id, events, resume) {
   if (resume) $("speed").value = resume.speed;
   beatTime = [600, 750, 640, 580, 640, 850][id] || 720;
   song = events || (id === -1 ? parseExercise(stored) : buildLesson(id));
-  $("original").hidden = id !== -1 || !saved;
-  $("photo").src = id === -1 && saved ? saved : "data:,";
   $("title").textContent =
     books[id]?.[0] || (saved ? "Your photo lesson" : "Your exercise");
   $("sample").textContent = id === -1 ? song.length + " steps" : "Example";

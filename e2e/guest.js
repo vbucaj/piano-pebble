@@ -70,7 +70,16 @@ try {
     0,
   );
   assert.ok(await page.isVisible(".current .noteHalo"));
-  await tap("#next");
+  assert.equal(await page.locator("#showScore img").count(), 0);
+  await tap('.beatColumn[data-jump="1"]');
+  assert.equal(await page.inputValue("#seek"), "1");
+  assert.equal(await page.textContent("#pitchLabel"), "G4");
+  await tap("#sheetToggle");
+  await tap("#sheetToggle");
+  assert.equal(
+    await page.getAttribute(".beatColumn.current", "data-jump"),
+    "1",
+  );
   await tap("#ask");
   await tap("#savePlan");
   await tap("#guest");
