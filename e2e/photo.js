@@ -53,7 +53,14 @@ try {
   );
   assert.equal(await page.textContent("#side"), "Both hands");
   await page.click("#sheetToggle");
-  assert.equal(await page.textContent("#sheetSource"), "Show staff");
+  assert.equal(await page.textContent("#sheetSource"), "Show photo");
+  assert.equal(
+    await page.getAttribute(".beatColumn.current", "data-jump"),
+    "0",
+  );
+  assert.ok(await page.isHidden("#sheetImage"));
+  await page.click("#sheetSource");
+  assert.equal(await page.textContent("#sheetSource"), "Follow notes");
   assert.equal(
     await page.getAttribute("#sheetPage", "viewBox"),
     "0 0 2080 1000",

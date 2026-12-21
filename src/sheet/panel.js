@@ -60,7 +60,7 @@ export function setupSheet(jump) {
         highlights[i].push(el);
     }
     $("mapNote").hidden = !usePhoto || !!photo.locations;
-    $("sheetSource").textContent = usePhoto ? "Show staff" : "Show photo";
+    $("sheetSource").textContent = usePhoto ? "Follow notes" : "Show photo";
     page.setAttribute(
       "aria-label",
       usePhoto ? "Original worksheet" : "Practice staff",
@@ -102,16 +102,22 @@ export function setupSheet(jump) {
     $("holdTrack").style.setProperty("--beats", Number.isInteger(b) ? b : 1);
     tick(fraction);
   }
+  // The playable score always has a highlight for every step. The original
+  // photo is an optional reference and may have no reliable note positions.
+  function selectSource(showPhoto) {
+    usePhoto = showPhoto;
+    highlights = null;
+    active = [];
+  }
   toggle.onclick = () => {
     panel.hidden = !panel.hidden;
+    if (!panel.hidden && usePhoto) selectSource(false);
     $("player").classList.toggle("withSheet", !panel.hidden);
     toggle.setAttribute("aria-pressed", !panel.hidden);
     follow(pos);
   };
   $("sheetSource").onclick = () => {
-    usePhoto = !usePhoto;
-    highlights = null;
-    active = [];
+    selectSource(!usePhoto);
     follow(pos);
   };
   page.addEventListener("click", (e) => {
@@ -122,10 +128,8 @@ export function setupSheet(jump) {
     load(events, source) {
       song = events;
       pos = null;
-      highlights = null;
-      active = [];
       photo = source;
-      usePhoto = !!photo;
+      selectSource(false);
       $("sheetSource").hidden = !photo;
       drawing.replaceChildren();
       if (photo) {

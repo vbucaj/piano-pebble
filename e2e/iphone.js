@@ -20,6 +20,9 @@ try {
     if (req.url().includes("/models/")) models.push(req.url());
   });
   await page.goto("http://127.0.0.1:3000/");
+  await page.tap("#profiles");
+  await page.fill("#entry", "Kai");
+  await page.tap("#confirmEntry");
   async function capture(ext) {
     await page.tap("#add");
     const [chooser] = await Promise.all([
@@ -57,7 +60,14 @@ try {
   assert.deepEqual(models, []);
   assert.equal(await page.textContent("#side"), "Both hands");
   await page.tap("#sheetToggle");
-  assert.equal(await page.textContent("#sheetSource"), "Show staff");
+  assert.equal(await page.textContent("#sheetSource"), "Show photo");
+  assert.ok(await page.isHidden("#sheetImage"));
+  assert.equal(
+    await page.getAttribute(".beatColumn.current", "data-jump"),
+    "0",
+  );
+  await page.tap("#sheetSource");
+  assert.equal(await page.textContent("#sheetSource"), "Follow notes");
   assert.equal(await page.locator(".photoSpot.current").count(), 2);
   await page.tap("#sheetToggle");
   await page.tap("#play");
@@ -102,17 +112,38 @@ try {
   assert.match(await page.textContent("#warning"), /timing in measure 2/);
   // The reader only received the crop. Keep the whole original for reference
   // even if an older reader returns just MusicXML without note positions.
+  await page.tap("#play");
   await page.tap("#sheetToggle");
-  assert.equal(await page.textContent("#sheetSource"), "Show staff");
-  assert.equal(+(await page.getAttribute("#sheetImage", "height")), fullHeight);
+  assert.ok(await page.isHidden("#sheetImage"));
+  assert.ok(await page.isHidden("#mapNote"));
+  assert.equal(await page.locator(".beatColumn").count(), 3);
   assert.equal(
     await page.textContent("#durationLabel"),
     "Dotted half note · 3 beats",
   );
+  await page.waitForFunction(
+    () => document.querySelector(".beatColumn.current")?.dataset.jump === "1",
+    null,
+    { timeout: 6000 },
+  );
+  assert.equal(await page.inputValue("#seek"), "1");
+  assert.equal(await page.textContent("#pitchLabel"), "");
+  assert.equal(await page.textContent("#durationLabel"), "Rest · 3 beats");
+  await page.tap("#play");
+  await page.tap("#sheetSource");
+  assert.equal(await page.textContent("#sheetSource"), "Follow notes");
+  assert.equal(+(await page.getAttribute("#sheetImage", "height")), fullHeight);
+  assert.ok(await page.isVisible("#sheetImage"));
   assert.ok(await page.isVisible("#mapNote"));
   assert.equal(await page.locator(".photoSpot").count(), 0);
-  await page.tap("#sheetSource");
-  assert.equal(await page.locator(".beatColumn").count(), 3);
+  // Closing a static reference and reopening Sheet should follow playback again.
+  await page.tap("#sheetToggle");
+  await page.tap("#sheetToggle");
+  assert.equal(
+    await page.getAttribute(".beatColumn.current", "data-jump"),
+    "1",
+  );
+  assert.ok(await page.isHidden("#sheetImage"));
   await page.tap("#sheetToggle");
   await page.tap("#edit");
   await page.tap("#save");
