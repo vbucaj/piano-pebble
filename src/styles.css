@@ -64,7 +64,7 @@ header,
 .brand,
 .transport,
 .controls,
-.tools,
+.timeline,
 .progress,
 .options,
 .picker,
@@ -314,7 +314,7 @@ textarea {
   padding: 17px 24px 20px;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 22px;
+  gap: 14px;
 }
 .transport {
   gap: 8px;
@@ -325,6 +325,47 @@ textarea {
 .transport .primary {
   width: 130px;
   height: 46px;
+}
+.timeline {
+  flex: 1 1 244px;
+  gap: 10px;
+}
+.rate {
+  position: relative;
+  color: #5537bf;
+  flex: none;
+}
+#speed {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 106px;
+  height: 44px;
+  padding: 0 22px 0 31px;
+  text-align: center;
+  text-align-last: center;
+  font-size: 16px;
+  background: #f4f1ff;
+  border: 1px solid #ded6fb;
+  border-radius: 14px;
+}
+.rate span,
+.rate::after {
+  position: absolute;
+  top: 50%;
+  pointer-events: none;
+}
+.rate span {
+  left: 9px;
+  transform: translateY(-50%);
+}
+.rate::after {
+  content: "";
+  right: 13px;
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-70%) rotate(45deg);
 }
 .progress {
   flex: 1;
@@ -432,9 +473,6 @@ input[type="range"] {
 }
 .picker select {
   max-width: 100%;
-}
-.tools {
-  gap: 6px;
 }
 .on {
   color: var(--purple);
@@ -596,7 +634,7 @@ input[type="range"] {
     gap: 14px;
     padding: 12px 16px;
   }
-  .progress {
+  .timeline {
     flex-basis: 100%;
   }
   .stage > .row {
@@ -1485,7 +1523,9 @@ header nav {
 }
 @media (orientation: landscape) {
   .pianoMode #player {
-    grid-template-columns: auto minmax(0, 1fr) 44px 44px;
+    grid-template-columns:
+      auto auto minmax(0, 1fr) clamp(86px, 15vw, 190px)
+      auto 44px 44px;
     grid-template-rows: auto minmax(0, 1fr);
     column-gap: 6px;
   }
@@ -1494,22 +1534,41 @@ header nav {
     height: 100%;
   }
   .pianoMode #nowPlaying {
-    grid-area: 1/2;
+    grid-area: 1/3;
+    width: 100%;
+    container-type: inline-size;
     padding: 2px 0;
   }
   .pianoMode #rotateHint,
-  .pianoMode .progress {
+  .pianoMode #count {
     display: none;
   }
-  .pianoMode .controls {
+  .pianoMode .controls,
+  .pianoMode .timeline {
     display: contents;
   }
-  .pianoMode #expand {
+  .pianoMode .rate {
+    grid-area: 1/2;
+  }
+  .pianoMode .progress {
     grid-area: 1/4;
+    width: 100%;
+    min-width: 0;
+  }
+  .pianoMode #seek {
+    height: 40px;
+    margin: 0;
+  }
+  .pianoMode #sheetToggle {
+    grid-area: 1/5;
     align-self: center;
   }
   .pianoMode #sound {
-    grid-area: 1/3;
+    grid-area: 1/6;
+  }
+  .pianoMode #expand {
+    grid-area: 1/7;
+    align-self: center;
   }
   .pianoMode .transport {
     grid-area: 1/1;
@@ -1532,17 +1591,57 @@ header nav {
     gap: 0;
     box-shadow: none;
   }
-  .pianoMode .transport,
-  .pianoMode #sound {
-    transition: opacity 0.16s;
+}
+/* Keep the keyboard steady when a single note becomes a chord.
+   Available label width also depends on the phone's safe area. */
+@container (max-width: 330px) {
+  .pianoMode #nowPlaying .noteTag span {
+    display: none;
   }
-  .pianoMode .quiet .transport:not(:has(:focus-visible)),
-  .pianoMode .quiet #sound:not(:focus-visible):not([aria-pressed="true"]) {
-    opacity: 0;
-    pointer-events: none;
+  .pianoMode #nowPlaying .noteTag {
+    padding: 4px 7px;
+    gap: 4px;
+    font-size: 14px;
+  }
+  .pianoMode #nowPlaying.chord .noteTag {
+    font-size: 12px;
+    padding: 3px 5px;
+  }
+  .pianoMode #nowPlaying.chord .noteTag b {
+    font-size: 1.15em;
   }
 }
-@media (max-width: 640px) and (orientation: landscape), (max-width: 360px) {
+@container (max-width: 195px) {
+  .pianoMode #nowPlaying .noteTag {
+    padding: 3px 5px;
+    font-size: 12px;
+  }
+}
+@media (orientation: landscape) and (max-width: 820px) {
+  .pianoMode #speed {
+    width: 78px;
+    padding-left: 6px;
+  }
+  .pianoMode .rate span {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-width: 660px) {
+  .pianoMode #player:not(.withSheet) {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .pianoMode #player:not(.withSheet) .progress {
+    grid-area: 1/3/2/5;
+  }
+  .pianoMode #player:not(.withSheet) #nowPlaying {
+    grid-area: 2/1/3/-1;
+    min-height: 44px;
+  }
+  .pianoMode #player:not(.withSheet) #piano {
+    grid-area: 3/1/4/-1;
+  }
+}
+@media (max-width: 360px) {
   .noteTag {
     padding: 5px 8px;
     gap: 5px;

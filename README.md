@@ -1,6 +1,6 @@
 # PianoPebble
 
-Turn a photo of printed piano music into guided practice. Select **Add a photo** to take a picture or choose one on your device. Select **Try a sample lesson** to explore without a book. Press **Play** or use the arrows for one step at a time. The speaker beside **Play** mutes or restores the piano. Audio uses your device’s media volume. Open **Follow the music** to hear individual notes or **Practice settings** to change lessons, speed or starting measure. Teal means left hand and purple means right hand. A dot marks middle C.
+Turn a photo of printed piano music into guided practice. Select **Add a photo** to take a picture or choose one on your device. Select **Try a sample lesson** to explore without a book. Press **Play** or use the arrows for one step at a time. Choose a speed beside the position slider. The speaker mutes or restores the piano. Audio uses your device’s media volume. Open **Follow the music** to hear individual notes or **Practice settings** to change lessons, repeat the song or pick a starting measure. Teal means left hand and purple means right hand. A dot marks middle C.
 
 ## iPhone app
 
@@ -16,7 +16,7 @@ The yellow band marks the measure and the purple column follows the beat. Each a
 
 Tap the four corners at the top right of the piano and turn your phone sideways. The note names above the keyboard include the octave, so C4 means middle C. Match the circled number to the finger on the highlighted key. Left-hand notes are teal and right-hand notes are purple. Chords show each note, and **Rest** means to lift your fingers and wait.
 
-The playback controls fade during landscape playback. Tap the piano to bring them back. Pause to examine the fingering, step with the arrows, or tap a key to hear and identify it. Tap the inward corners or press Escape to return to the lesson. On browsers that restrict native full screen, the piano fills the available page and browser controls may stay visible.
+The playback controls stay visible when you turn your phone sideways. Drag the slider to jump to a step, or tap the speed menu to choose 0.5×, 0.75×, 1× or 1.25×. Changing speed during playback replays the current step at the new pace. Pause to examine the fingering, step with the arrows, or tap a key to hear and identify it. Tap the inward corners or press Escape to return to the lesson. On browsers that restrict native full screen, the piano fills the available page and browser controls may stay visible.
 
 ## Guest practice
 

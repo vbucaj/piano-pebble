@@ -37,19 +37,12 @@ export function setupPianoView(isPlaying) {
     notes = $("nowPlaying");
   let expanded = false,
     native = false,
-    timer,
     scrollY,
     step,
     audition;
   const outside = [];
   const fullscreen = () =>
     document.fullscreenElement || document.webkitFullscreenElement;
-  function reveal() {
-    clearTimeout(timer);
-    player.classList.remove("quiet");
-    if (expanded && isPlaying())
-      timer = setTimeout(() => player.classList.add("quiet"), 2200);
-  }
   function render() {
     if (!expanded) return;
     const keys = audition ? [{ m: +audition.dataset.midi }] : step.keys;
@@ -96,7 +89,6 @@ export function setupPianoView(isPlaying) {
       window.scrollTo(0, scrollY);
     }
     toggle.focus({ preventScroll: true });
-    reveal();
   }
   function leaveNative() {
     const leave = document.exitFullscreen || document.webkitExitFullscreen;
@@ -130,16 +122,9 @@ export function setupPianoView(isPlaying) {
   document.addEventListener("keydown", (event) => {
     if (!expanded) return;
     if (event.key === "Escape") exit();
-    else reveal();
   });
-  player.addEventListener("pointerdown", reveal);
-  player.addEventListener("pointermove", (e) => {
-    if (e.pointerType === "mouse" && expanded) reveal();
-  });
-  player.addEventListener("focusin", reveal);
   return {
     exit,
-    reveal,
     clearAudition,
     show(event) {
       step = event;

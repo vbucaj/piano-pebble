@@ -52,7 +52,6 @@ try {
   await tap(".resumePiece");
   assert.equal(await page.inputValue("#seek"), "2");
   await tap("#next");
-  await tap("#settings summary");
   await page.selectOption("#speed", ".75");
   await tap("#home");
   await tap("#plansTab");
@@ -60,6 +59,8 @@ try {
   assert.match(await page.textContent(".planCard details"), /Parent tip/);
   await tap(".planCard .primary");
   assert.match(await page.textContent("#cue"), /Round 1/);
+  await page.selectOption("#speed", "1.25");
+  assert.match(await page.textContent("#cue"), /1\.25×/);
   await tap("#completePlan");
   await tap("#leaveDrill");
   assert.equal(await page.inputValue("#seek"), "3");
