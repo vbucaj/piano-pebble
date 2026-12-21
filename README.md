@@ -10,7 +10,7 @@ The [iPhone development guide](docs/iphone.md) covers the Xcode project, native 
 
 Tap **Sheet** above the keys, then **Play**. Sheet opens the music generated from the playable notes, including after a photo scan. Opening it during playback shows the current beat immediately. The whole worksheet stays above the piano, even when you turn your phone sideways in full screen. The keyboard spans the width of the display. In full-screen landscape, the practice staff fits more measures across each line so the notes can grow without reducing the keyboard. Follow the measure and beat, match each highlighted note to its key, or tap a note to hear that step again. For example, a filled quarter note on middle C lasts one beat. A hollow half note with a stem on the same line lasts two. The bar under the notes fills as you hold the key.
 
-The yellow band marks the measure and the purple column follows the beat. Each active note lights up in the color of the hand playing it. Held notes stay highlighted while the other hand moves. To check the original picture separately, open **Follow the music → View lesson photo**. Only the selected crop goes to the reader. Photos are never added to saved lessons.
+The yellow band marks the measure and the purple column follows the beat. Each active note lights up in the color of the hand playing it. Held notes stay highlighted while the other hand moves. During the scan session, **Review notes** lets you check the original picture and correct the transcription. Only the selected crop goes to the reader. Photos are never added to saved lessons.
 
 ## Full-screen piano
 

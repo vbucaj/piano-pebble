@@ -275,12 +275,6 @@ textarea {
 #error {
   color: #a23221;
 }
-#photo {
-  max-height: 38vh;
-  max-width: 100%;
-  margin: auto;
-  display: block;
-}
 #lesson {
   padding: 12px 0 45px;
 }
