@@ -16,9 +16,9 @@ export function checkOrigin(
     res.setHeader("Access-Control-Allow-Origin", origin);
     if (req.method === "OPTIONS") {
       res.writeHead(204, {
-        "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+        "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
         "Access-Control-Allow-Headers":
-          "Content-Type, Authorization, X-Page-Width, X-Page-Height, X-Page-Encoding",
+          "Content-Type, Authorization, If-Match, X-Page-Width, X-Page-Height, X-Page-Encoding",
       });
       res.end();
       return false;

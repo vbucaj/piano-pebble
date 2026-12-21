@@ -1,0 +1,29 @@
+name: Portable API
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ONNXRUNTIME_NODE_INSTALL: skip
+      POSTGRES_PASSWORD: disposable_test_database
+      PIANO_PORT: 33107
+      PIANO_TUTOR_CODES: first:testing-invitation-001,second:another-testing-family-002
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: docker compose up --build --wait
+      - run: docker compose exec -T api node --input-type=module < e2e/database.mjs
+      - run: npx playwright install --with-deps webkit
+      - run: npm run e2e:backups
+      - if: always()
+        run: docker compose down

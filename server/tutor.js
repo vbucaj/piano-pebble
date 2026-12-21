@@ -1,5 +1,5 @@
 import { checkOrigin } from "./ios.js";
-import { askOpenAI } from "./openai.js";
+import { askOpenAI, defaultModel } from "./openai.js";
 
 const within = (n, min, max) => Number.isFinite(n) && n >= min && n <= max;
 const integer = (n, min, max) => Number.isInteger(n) && within(n, min, max);
@@ -63,7 +63,7 @@ export function musicalData({ summary: s, bar, focus, partial, steps }) {
 
 export function tutorRoute({
   key = process.env.OPENAI_API_KEY,
-  model = process.env.OPENAI_MODEL || "gpt-5.4",
+  model = process.env.OPENAI_MODEL || defaultModel,
   provider = askOpenAI,
   access,
   allowIOS,
@@ -107,8 +107,7 @@ export function tutorRoute({
     const now = Date.now();
     requests = requests.filter((t) => t > now - 60000);
     if (pending >= 3 || requests.length >= 12) return reply(429);
-    if (access && !access.reserve(family, now))
-      return reply(429, { reason: "family_limit" });
+
     requests.push(now);
     pending++;
     const controller = new AbortController();
@@ -118,6 +117,8 @@ export function tutorRoute({
       AbortSignal.timeout(20000),
     ]);
     try {
+      if (access && !(await access.reserve(family, now)))
+        return reply(429, { reason: "family_limit" });
       const advice = await provider(context, { key, model, signal });
       reply(200, advice);
     } catch {

@@ -30,7 +30,11 @@ Select **Profiles** on the home screen to create a learner with a nickname. You 
 
 Open **Ask Pebble** on a step and choose **Save practice plan**. This also saves the lesson if needed. **Home → Practice plan** shows saved exercises with their tips, hands, speed and repetitions. Choose **Practice** to play a passage without losing your place in the full song. Use **Mark practiced** when you’ve tried it. When no exercises are pending, Pebble suggests a measure you haven’t added yet. Saving a new tip for the same step updates that exercise.
 
-Select the nickname to switch learners, edit or remove a profile, or continue as a guest. The **•••** menu on a lesson lets you rename it or remove it and its exercises. These profiles are local to the browser and site address. Anyone with that browser can open them. Clearing site data or closing a private session can erase them. There is no password, account service, or cross-device sync. The browser stores nicknames, lesson names, notes or sample references, progress and selected tutor tips in local storage. Photos are excluded. The tutor API receives no profile information.
+Select the nickname to switch learners, edit or remove a profile, or continue as a guest. The **•••** menu on a lesson lets you rename it or remove it and its exercises. These profiles are local to the browser and site address. Anyone with that browser can open them. Clearing site data or closing a private session can erase them. The iPhone app can also back up a selected learner to PostgreSQL with a family code. The browser stores nicknames, lesson names, notes or sample references, progress and selected tutor tips in local storage. Photos are excluded. The tutor API receives no profile information.
+
+## Portable backend
+
+The [Docker and PostgreSQL guide](docs/portable-api.md) covers the versioned API, optional iPhone cloud backup and using a stable domain across hosting providers. Guest sessions stay local.
 
 ## Run the full reader
 
@@ -63,12 +67,12 @@ From a lesson, select **Ask Pebble** to pause on the current step. **Lesson** in
 
 ### Private iPhone tutor
 
-Use the [private tutor setup](docs/private-tutor.md) for an invitation-only iPhone beta. The dedicated service requires a family code, accepts only music data, and works independently of photo scanning. A Render Blueprint and a connection check are included.
+Use the [private tutor setup](docs/private-tutor.md) for an invitation-only iPhone beta. The tutor endpoint requires a family code, accepts only music data, and works independently of photo scanning. A Render Blueprint and a connection check are included.
 
 ### Enable OpenAI coaching for local web development
 
 1. Set `OPENAI_API_KEY` in the **server** environment or in a private, git-ignored `.env` next to `serve.js`. Use a dedicated OpenAI API project with billing enabled. Never put the key in client code, in `dist`, or in a chat message.
-2. Optionally set `OPENAI_MODEL` to a Responses model with strict Structured Outputs. The default is `gpt-5.4`. Restart the Node server with `npm start` after configuration changes. Static exports use the built-in guide only.
+2. Optionally set `OPENAI_MODEL` to a Responses model with strict Structured Outputs. The default is `gpt-6-luna`. Restart the Node server with `npm start` after configuration changes. Static exports use the built-in guide only.
 3. Open **Ask Pebble** and select **Get AI tips** to make a billable request. A successful response shows **AI tips by OpenAI**. If a call fails or times out, the built-in tips and practice player remain available. Successful tips are reused in browser memory for the same lesson and step.
 
 The browser checks availability with `GET /api/tutor` (configuration only, no key validation or lesson data). Only tapping **Get AI tips** posts to the tutor endpoint. The server forwards a summary of music patterns and up to 24 steps from the current measure, including note values, suggested fingers, hands, durations and holds. Photos, filenames, audio, names and free text are excluded. Speech uses the browser’s own voice service, which may run remotely depending on the device.

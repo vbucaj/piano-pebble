@@ -1,6 +1,8 @@
 import { fields, validAdvice } from "../src/tutor/context.js";
 import { noteName } from "../src/notation.js";
 
+export const defaultModel = "gpt-6-luna";
+
 const instructions = `You are Pebble, a piano teacher writing short English tips for a beginner child and their parent.
 Use only the supplied music facts. Summary covers the lesson. Steps are the current measure or a partial excerpt. Focus is a zero-based step index.
 Return plain text, up to two short sentences per field (under 220 characters). Use no links, personal questions or topics outside piano.
@@ -50,6 +52,7 @@ export async function askOpenAI(
   const response = await post("responses", {
     model,
     store: false,
+    ...(model === defaultModel ? { reasoning: { effort: "none" } } : {}),
     instructions,
     input: JSON.stringify(input),
     max_output_tokens: 1200,

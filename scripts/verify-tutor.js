@@ -3,9 +3,9 @@ import { apiOrigin } from "./ios-build.js";
 import { parseExercise } from "../src/notation.js";
 import { contextFor, validAdvice } from "../src/tutor/context.js";
 
-export async function verifyTutor(origin, code) {
+export async function verifyTutor(origin, code, versioned = false) {
   const headers = { Origin: "capacitor://localhost" };
-  const url = origin + "/api/tutor";
+  const url = origin + (versioned ? "/api/v1/tutor" : "/api/tutor");
   async function check(path, expected, options = {}) {
     const r = await fetch(path, {
       headers,
@@ -60,14 +60,18 @@ if (
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {
-  const origin = apiOrigin(process.env.PIANO_IOS_TUTOR_ORIGIN);
+  const origin = apiOrigin(
+    process.env.PIANO_BACKEND_ORIGIN || process.env.PIANO_IOS_TUTOR_ORIGIN,
+  );
   if (!origin)
-    throw Error("Set PIANO_IOS_TUTOR_ORIGIN to the hosted HTTPS address.");
+    throw Error(
+      "Set PIANO_BACKEND_ORIGIN or PIANO_IOS_TUTOR_ORIGIN to the hosted HTTPS address.",
+    );
   const live = process.argv.includes("--live");
   const code = live ? process.env.PIANO_TEST_CODE : undefined;
   if (live && (!code || /^sk-/i.test(code)))
     throw Error("Set PIANO_TEST_CODE to one family code.");
-  await verifyTutor(origin, code);
+  await verifyTutor(origin, code, !!process.env.PIANO_BACKEND_ORIGIN);
   console.log(
     live
       ? "Tutor returned a valid practice plan for a synthetic measure."

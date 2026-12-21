@@ -182,7 +182,10 @@ export function setupTutor({ getLesson, practice, save }) {
       if (!response.ok) throw Error();
       const info = await response.json();
       if (signal.aborted) return;
-      if (!info.available) throw Error();
+      if (!info.available) {
+        status.textContent = "Built-in guide · Works on this device";
+        return;
+      }
       needsCode = info.requiresCode === true;
       status.textContent =
         "Built-in guide · AI tips send musical details to OpenAI. Your photo and name stay out of the request.";

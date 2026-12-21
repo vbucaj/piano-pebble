@@ -53,3 +53,26 @@ test("only listed families can use their own rolling daily allowance", () => {
   assert.equal(access.reserve(a, 86400001), false);
   assert.ok(access.reserve(a, 86400500));
 });
+
+test("database mode requires stable, unique family identifiers and supports code rotation", async () => {
+  const database = {
+    reserve: async (id, limit) => id === "family-1" && limit === 10,
+  };
+  for (const value of [
+    first,
+    "family:" + first + ",family:" + second,
+    "BAD NAME:" + second,
+  ]) {
+    assert.throws(() => familyAccess(value, 10, database), /family-id/);
+  }
+  for (const code of [first, second]) {
+    const access = familyAccess("family-1:" + code, 10, database);
+    const family = access.authenticate("Bearer " + code);
+    assert.equal(family.id, "family-1");
+    assert.equal(await access.reserve(family), true);
+    assert.equal(
+      access.authenticate("Bearer " + (code === first ? second : first)),
+      undefined,
+    );
+  }
+});

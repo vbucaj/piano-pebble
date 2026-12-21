@@ -1566,3 +1566,44 @@ header nav {
     align-self: start;
   }
 }
+
+#backup,
+#backup p {
+  overflow-wrap: anywhere;
+}
+#backup {
+  width: min(430px, 94%);
+}
+#backup p {
+  line-height: 1.45;
+}
+#backupCode,
+#backup button:not(.icon),
+#openBackup {
+  width: 100%;
+  margin-top: 10px;
+}
+#backupCode {
+  font-size: 16px;
+  padding: 12px;
+  border: 1px solid #cac4d9;
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+#cloudActions section {
+  padding: 14px;
+  background: #f4f1ff;
+  border-radius: 16px;
+  margin: 12px 0;
+}
+#cloudActions small {
+  display: block;
+  margin-top: 6px;
+}
+#cloudActions .danger {
+  color: #a13428;
+}
+#backupStatus:not(:empty) {
+  font-weight: 750;
+  color: #5130ab;
+}

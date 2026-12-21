@@ -29,7 +29,8 @@
     "e2e:ios": "node e2e/ios.js",
     "tutor:start": "node --env-file-if-exists=.env server/tutor-service.js",
     "tutor:verify": "node --env-file-if-exists=.env scripts/verify-tutor.js",
-    "e2e:tutor": "node e2e/private-tutor.js"
+    "e2e:tutor": "node e2e/private-tutor.js",
+    "e2e:backups": "node e2e/backups.js"
   },
   "private": true,
   "dependencies": {

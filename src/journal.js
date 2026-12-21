@@ -3,7 +3,7 @@
 export const journalKey = "pianopebble.practice.v1";
 const uid = () =>
   Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
-export function journal(storage) {
+export function journal(storage, onChange) {
   function read() {
     const raw = storage.getItem(journalKey);
     if (!raw) return { selected: null, profiles: [] };
@@ -20,6 +20,7 @@ export function journal(storage) {
     const result = edit(next, person);
     storage.setItem(journalKey, JSON.stringify(next));
     state = next;
+    onChange?.();
     return result;
   }
   function select(id) {
@@ -82,6 +83,34 @@ export function journal(storage) {
     lesson,
     save,
     people: () => state.profiles,
+    rememberVersion(id, expected, version) {
+      change((next) => {
+        const p = next.profiles.find((p) => p.id === id);
+        if (!p || (p.revision ?? null) !== expected)
+          throw Error("Local profile changed.");
+        if (version) p.revision = version;
+        else delete p.revision;
+      });
+    },
+    restoreProfile(profile, expected) {
+      change((next) => {
+        const i = next.profiles.findIndex((p) => p.id === profile.id);
+        if (JSON.stringify(next.profiles[i]) !== expected)
+          throw Error("Local profile changed.");
+        if (
+          next.profiles.some(
+            (p) =>
+              p.id !== profile.id &&
+              p.name.toLowerCase() === profile.name.toLowerCase(),
+          )
+        )
+          throw Error("Rename the other learner with that nickname first.");
+        if (i < 0) next.profiles.push(profile);
+        else next.profiles[i] = profile;
+        next.selected = profile.id;
+      });
+      selected = profile.id;
+    },
     refresh() {
       state = read();
     },
