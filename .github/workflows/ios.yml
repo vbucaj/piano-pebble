@@ -19,6 +19,8 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - run: bash -n scripts/testflight.sh
+      - run: python3 tests/testflight_signing.py
       - run: npm ci
       - run: npm run models
       - run: npm run check

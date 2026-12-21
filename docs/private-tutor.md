@@ -15,7 +15,7 @@ The Blueprint disables automatic deploys. Redeploy manually to publish backend f
 
 ## Verify the server and build the app
 
-You can configure Render in a Windows or Mac browser. For the build, use [a remote Mac from Windows](testflight.md) or your own Mac. In macOS Terminal, from the repository root, replace the sample address with your service’s HTTPS origin. Use the domain alone, without an API path. Leave `PIANO_IOS_API_ORIGIN` unset to keep photo scanning local.
+You can configure Render in a Windows or Mac browser. For [GitHub Actions](testflight.md), set the testflight environment variable `PIANO_IOS_TUTOR_ORIGIN` to the service origin. The workflow checks it and packages the app. For a separate manual check, use Git Bash on Windows or Terminal on Mac in a checkout with Node.js 22.12 or newer. Replace the sample address with your service’s HTTPS origin. Use the domain alone, without an API path. Leave `PIANO_IOS_API_ORIGIN` unset to keep photo scanning local.
 
 ```sh
 export PIANO_IOS_TUTOR_ORIGIN=https://your-service.onrender.com
@@ -30,7 +30,7 @@ npm run tutor:verify -- --live
 
 The live check uses a synthetic three-note measure, consumes one family request and can incur API charges. It checks that a valid plan comes back through the provider and moderation steps. Remove the test code from the file afterward. Never use the OpenAI key as the test code.
 
-Complete the [iPhone prerequisites](iphone.md) and run `npm run ios:open` in the same shell with the exported address. Only the HTTPS origin goes into the app. Changing that address requires a rebuild. For an offline build, unset all three iPhone origin variables and run `npm run ios:sync`.
+For optional local Mac development, complete the [iPhone prerequisites](iphone.md) and run `npm run ios:open` in the same shell with the exported address. Only the HTTPS origin goes into the app. Changing that address requires a rebuild. For an offline Actions build, delete the tutor origin variable and start a fresh workflow. For local Mac builds, unset all three iPhone origin variables and run `npm run ios:sync`.
 
 On the phone, open a sample and tap **Ask Pebble → Get AI tips**. A grown-up pastes the family code and taps **Get AI tips** again. Check for **AI tips by OpenAI**, try **Parent tip** and play **Show me slowly**. End the guest session before handing the phone to another family. Switching learners or ending the session clears the invitation from app memory.
 

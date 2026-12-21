@@ -111,7 +111,7 @@ Open http://127.0.0.1:3000 in a modern browser. For mobile devices, use HTTPS wi
 
 ## iPhone app
 
-Follow the [Windows and Mac TestFlight guide](docs/testflight.md) to install a beta on your iPhone and invite parents or teachers by email. From Windows, use a remote Mac for Xcode signing and upload. Manage the invitations in your Windows browser.
+Follow the [Windows and Mac TestFlight guide](docs/testflight.md) to install a beta on your iPhone and invite parents or teachers by email. GitHub Actions runs Xcode on a hosted Mac. From your browser, choose **iPhone TestFlight → Run workflow → verify** to check signing, then **upload** to send a build to Apple.
 
 The [iPhone development guide](docs/iphone.md) covers the Xcode project, native photo capture, offline recognition, optional server setup and device checks.
 

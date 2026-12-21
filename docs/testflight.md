@@ -1,155 +1,158 @@
-# PianoPebble private iPhone beta
+# PianoPebble private iPhone beta with GitHub Actions
 
 ## Start here on Windows or Mac
 
-**You can manage the beta from Windows without owning a Mac.** For this guide, use a rented Mac desktop to run Xcode, sign the app and upload it to Apple. If you already have a compatible Mac, go straight to step 1. Both routes end with an invitation on your iPhone.
+**GitHub provides the Mac.** You can build PianoPebble and invite testers from a Windows PC. The same steps work from macOS. You need a GitHub account with repository administration access for setup, Apple Developer Program membership and an iPhone running iOS 17.4 or later to test.
 
-| Task                                                       | Windows owner         | Mac owner                    |
-| ---------------------------------------------------------- | --------------------- | ---------------------------- |
-| Enroll with Apple, set up Render if needed, manage testers | Windows browser       | Mac browser                  |
-| Build, sign and upload                                     | Remote Mac desktop    | Local Mac desktop            |
-| Test the camera and audio                                  | iPhone via TestFlight | iPhone via USB or TestFlight |
+| Where                                  | What you do                                                                   |
+| -------------------------------------- | ----------------------------------------------------------------------------- |
+| Your browser                           | Register the app, store secrets in GitHub and start the workflow.             |
+| Git Bash on Windows or Terminal on Mac | Create your signing files once. No Xcode or USB pairing required.             |
+| GitHub’s macOS runner                  | Package the reader, run checks, sign the iPhone app and optionally upload it. |
+| Your iPhone                            | Accept an invitation in TestFlight and test the real camera.                  |
 
-### Windows route
+### What to do first
 
-1. **Start in your Windows browser.** Complete the Apple account instructions in step 1 first. Check that you can sign in to [App Store Connect](https://appstoreconnect.apple.com/) and open the [GitHub repository](https://github.com/vbucaj/piano-pebble). Wait for membership activation before paying for Mac time.
-2. **Choose a remote Mac.** For example, review [MacinCloud](https://www.macincloud.com/) or [MacStadium](https://www.macstadium.com/). Confirm pricing, minimum rental, private persistent access, a Windows-compatible graphical desktop, Xcode 26 or newer with iOS support, permission to install Node.js and access to Apple signing and Keychain. Choose a trusted host. A shell-only plan will not support these Xcode steps.
-3. **Connect from Windows.** Follow the host’s setup email. If supplied with an RDP connection file, open it in Windows Remote Desktop Connection. Otherwise use the provider’s specified client and any required VPN. Verify the host and sign in with the rental credentials. You should see the macOS desktop.
-4. **Work inside that window.** Press Command + Space on the Mac or use Finder → Applications → Utilities → Terminal. Continue with the Xcode instructions in step 1. Clone the repository there even if you have it on Windows. Run all shell blocks in this guide in macOS Terminal. No Windows development tools or USB connection are required.
-5. **After upload**, return to your Windows browser for TestFlight. If you used a rental, retain the release commit, bundle ID and uploaded build number. Before returning the Mac, remove your accounts, credentials and signing keys from that machine, sign out and follow the provider’s data-erasure process. Keep needed signing material secure. Check billing separately.
-
-> **Where to test** — A remote Mac usually cannot see an iPhone plugged into Windows. Use the simulator if available, then install through internal TestFlight in step 5. For optional local Windows development, see [Windows PowerShell setup](iphone.md#windows-pc).
-
-## 1. Apple account and build setup
-
-**Your first milestone is installing PianoPebble from an email on your own iPhone.** Stop after step 5 for your own private test. Continue to step 6 to invite parents or teachers. Both paths use TestFlight. Neither publishes a public App Store listing.
-
-The [iPhone workflow](https://github.com/vbucaj/piano-pebble/actions/runs/50709395646) passed an unsigned simulator build and automated tests. You still need your Apple team to sign and upload a build. The existing repository includes the iPhone project.
-
-### Set up Apple in either browser
-
-1. Sign in to your [Apple Developer account](https://developer.apple.com/account/) with two-factor authentication. If your team already has an active Apple Developer Program membership, use it. Otherwise [enroll](https://developer.apple.com/programs/enroll/). Apple lists US$99 per year, with regional pricing. Individuals publish under their legal name. Organizations usually need a D‑U‑N‑S number and someone authorized to enroll.
-2. Once active, open [App Store Connect](https://appstoreconnect.apple.com/). Have the Account Holder accept pending agreements under **Business**. This guide assumes you are the Account Holder or an Admin. A free Personal Team can run locally but cannot distribute through TestFlight.
-
-### On your local or remote Mac
-
-Install or verify the latest stable [Xcode](https://apps.apple.com/app/xcode/id497799835) compatible with your Mac and [Apple’s upload requirements](https://developer.apple.com/support/upcoming-requirements/). Use Xcode 26 or later with the iOS 26 SDK or later. Open it, install iOS components and add your Apple Account under **Xcode → Settings → Accounts**. PianoPebble itself supports iPhones running iOS 17.4 or later.
-
-### Prepare the project
-
-Install [Node.js 22.12 or later](https://nodejs.org/en/download) with npm. Open **Terminal** on the Mac. Select the current Xcode in **Settings → Locations → Command Line Tools** if the first command below fails. Confirm Git, Python 3 and tar are available.
+1. Merge the reviewed [TestFlight workflow](../.github/workflows/testflight.yml) into the repository’s default branch, `main`. Check **Settings → Actions → General** allows GitHub-hosted runners and GitHub’s checkout and setup-node actions. Review your [Actions usage and budget](https://github.com/settings/billing) before starting a macOS job. Private repositories can incur charges.
+2. On Windows, install [Git for Windows](https://git-scm.com/download/win) and open **Git Bash** from Start. On a Mac, open **Terminal**. Run the commands below in that shell. You can work without a local copy of the app.
+3. Use a private folder outside Git and cloud sync for Apple credentials. Keep an encrypted backup and use a password manager. Never post these files, passwords or encoded values in chat, a commit or an issue.
 
 ```sh
-xcodebuild -version
-node -v
-git --version
-python3 --version
-tar --version
+openssl version
+umask 077
+mkdir -p "$HOME/PianoPebble-signing"
+cd "$HOME/PianoPebble-signing"
 ```
 
-For a fresh checkout, run these commands. If you already have the project, open its folder in Terminal, check out your intended release revision and start at the third command.
+### Your first run
+
+Complete steps 1–3 once, then use **verify** in step 4. It builds and signs an IPA on GitHub without uploading to Apple. Choose **upload** for the next run. Step 5 gets you onto your own phone. Step 6 is for private email invitations to other adults.
+
+> **Two different workflows** — The existing **iPhone** check tests an unsigned simulator build on pull requests. Only a manual **iPhone TestFlight** run from main with **upload** selected sends a build to Apple. It never publishes a public listing.
+
+## 1. Register PianoPebble with Apple
+
+### Join the developer program
+
+1. Sign in to your [Apple Developer account](https://developer.apple.com/account/) with two-factor authentication. Use an existing paid team or [enroll](https://developer.apple.com/programs/enroll/). Apple lists US$99 per year with regional pricing. Individuals publish under their legal name. Organizations usually need a D‑U‑N‑S number and an authorized representative.
+2. Open [App Store Connect](https://appstoreconnect.apple.com/). Have the Account Holder accept pending agreements under **Business**. These setup instructions assume Account Holder or Admin access. A free Personal Team cannot distribute through TestFlight.
+
+### Register an explicit app identifier
+
+In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list) select your team. Reuse the matching identifier if already registered. Otherwise select **Identifiers → + → App IDs → App → Continue**. Enter PianoPebble as the description. Choose **Explicit** and enter the following bundle ID.
+
+```text
+com.vbucaj.pianopebble
+```
+
+Choose **Continue → Register**. If unavailable, choose a unique ID you control. Before building, change `appId` in [capacitor.config.json](../capacitor.config.json) and both `PRODUCT_BUNDLE_IDENTIFIER` values in [the Xcode project](../ios/App/App.xcodeproj/project.pbxproj). Merge the changes into main. Use that same ID for every Apple step.
+
+### Create the App Store Connect record
+
+In [App Store Connect](https://appstoreconnect.apple.com/) go to **Apps → + → New App**. Reuse the existing record if one already exists for this ID.
+
+| Field            | Suggested value                                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------- |
+| Platform         | iOS                                                                                      |
+| Name             | PianoPebble, if available                                                                |
+| Primary language | English (U.S.) if appropriate                                                            |
+| Bundle ID        | The exact explicit ID registered above                                                   |
+| SKU              | A unique internal reference such as `PIANOPEBBLE-IOS-001`                                |
+| User Access      | Limit to team members who need App Store Connect access. Invite beta testers separately. |
+
+> **Checkpoint** — Click **Create** and confirm that PianoPebble appears under Apps. **Prepare for Submission** is normal. Leave the public product page unfinished for this beta.
+
+[Register an App ID](https://developer.apple.com/help/account/identifiers/register-an-app-id/) · [Create an app record](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/)
+
+## 2. Create the Apple signing files
+
+**Use Git Bash on Windows or Terminal on Mac.** If you already have a valid Apple Distribution certificate with its private key in a password-protected P12 and matching App Store profile, reuse those files and skip to the upload key.
+
+### A. Create a certificate request
+
+In the private folder from the first page, run the following command once. Choose a strong passphrase for the private key. Enter your name, email and organization details when asked, and leave the optional challenge password empty.
 
 ```sh
-git clone https://github.com/vbucaj/piano-pebble.git
-cd piano-pebble
-ONNXRUNTIME_NODE_INSTALL=skip npm ci
-npm run models
-npm run check
+cd "$HOME/PianoPebble-signing"
+openssl req -new -newkey rsa:2048 -keyout signing.key -out request.csr
 ```
 
-> **Checkpoint** — Formatting, tests and build pass. Keep this Terminal open in the repository root. The model download needs internet access. Sign in to GitHub if prompted.
-
-## 2. Choose what the beta includes
-
-**Choose one path.** For the quickest first test, use A. To test the private OpenAI tutor with invited adults from the first build, use B. Both keep scanning on the phone. Neither requires a separate website deployment, custom domain or PostgreSQL database.
-
-### A. Local practice and built-in tutoring
+1. Open [Apple Developer → Certificates](https://developer.apple.com/account/resources/certificates/list) → **+ → Apple Distribution → Continue**. Upload only `request.csr`. Download the resulting certificate to the private folder and name it `distribution.cer`. If the team has reached its certificate limit, coordinate with the team before replacing any certificates.
+2. Run the commands below. Supply the private key passphrase, then choose a strong, nonempty export password. Save the **export password** as `P12_PASSWORD` in step 3. Keep the private key file on your computer.
 
 ```sh
-unset PIANO_BACKEND_ORIGIN PIANO_IOS_API_ORIGIN PIANO_IOS_TUTOR_ORIGIN
-npm run ios:open
+openssl x509 -inform DER -in distribution.cer -out distribution.pem
+openssl pkcs12 -export -inkey signing.key -in distribution.pem \
+  -out distribution.p12 -name "Apple Distribution" \
+  -keypbe PBE-SHA1-3DES -certpbe PBE-SHA1-3DES -macalg sha1
 ```
 
-Go to step 3. You can add the online tutor later by following B and uploading a new build.
+### B. Download the matching distribution profile
 
-### B. Private OpenAI tutoring on Render
+Open [Profiles](https://developer.apple.com/account/resources/profiles/list) → **+**. Under Distribution select **App Store Connect** for iOS. Select the app ID from step 1 and the exact distribution certificate from A. Name it **PianoPebble TestFlight**, generate it and save the download as `app.mobileprovision`. You do not need device IDs.
 
-1. Create an [OpenAI project](https://platform.openai.com/) with billing, spend alerts and a server key. Check access to the Responses API, strict structured outputs and moderation. Never put the key in Xcode, GitHub, invitations or reviewer notes.
-2. In your Windows or Mac browser, open [Render](https://dashboard.render.com/) and choose **New → Blueprint**. Connect `vbucaj/piano-pebble`, choose your release branch and review [render.yaml](../render.yaml) and pricing. Supply `OPENAI_API_KEY` in the secret prompt and deploy. In **Environment**, check `OPENAI_MODEL`. The template names `gpt-6-luna`. Verify access or replace it with a compatible model your project can use. Save changes and redeploy.
-3. Copy the service’s HTTPS address. Store the generated `PIANO_TUTOR_CODES` value privately. It is your first tutor code. For each extra family and the reviewer, run `openssl rand -hex 24` separately. In Render, keep all active codes in one comma-separated list and redeploy. Give each adult only their own code. Leave `DATABASE_URL` unset for this guide.
-4. In the local or remote Mac Terminal, replace the example below with your Render address. Use only the HTTPS origin. Keep the same Terminal session through the build.
+### C. Create a team upload key
+
+In App Store Connect open **Users and Access → Integrations → App Store Connect API**. The Account Holder may need to request API access first. Under **Team Keys**, generate a dedicated key named **PianoPebble Upload** with **Developer** access. Team keys can affect multiple apps. Restrict access carefully.
+
+> **Checkpoint** — Save the **Issuer ID**, **Key ID** and one-time private key download. Rename the downloaded file to `upload.p8` in the same folder. This key authenticates uploads to Apple. It is separate from the distribution certificate and any OpenAI key.
+
+## 3. Protect credentials in GitHub
+
+In [the repository](https://github.com/vbucaj/piano-pebble), open **Settings → Environments → New environment**. Name it exactly `testflight`. Under deployment branches and tags, choose **Selected branches and tags** and add a **branch** rule for `main` only. Add a trusted reviewer if supported. Restrict who can modify main and review changes to workflows, build scripts and dependencies before every release.
+
+### Add six environment secrets
+
+Choose **Add environment secret** once per row. Keep them in the testflight environment. If your plan lacks private repository environment secrets, resolve that before proceeding. Never put signing data in plain variables.
+
+| Secret name               | Value                                      |
+| ------------------------- | ------------------------------------------ |
+| `DISTRIBUTION_P12_BASE64` | Encoded distribution.p12                   |
+| `P12_PASSWORD`            | The P12 export password exactly as entered |
+| `PROFILE_BASE64`          | Encoded app.mobileprovision                |
+| `ASC_KEY_ID`              | Apple’s Key ID                             |
+| `ASC_ISSUER_ID`           | Apple’s team Issuer ID                     |
+| `ASC_KEY_BASE64`          | Encoded upload.p8                          |
+
+**Windows Git Bash** — Run one line at a time in the private folder. Each copies one encoded file to your clipboard. Paste into the corresponding secret and save before running the next line. Disable clipboard sharing and history for this step.
 
 ```sh
-unset PIANO_IOS_API_ORIGIN PIANO_BACKEND_ORIGIN
-export PIANO_IOS_TUTOR_ORIGIN=https://your-service.onrender.com
-npm run tutor:verify
+openssl base64 -A -in distribution.p12 | clip.exe
+openssl base64 -A -in app.mobileprovision | clip.exe
+openssl base64 -A -in upload.p8 | clip.exe
 ```
 
-5. This first check verifies the service and access controls. For an actual AI check, add `PIANO_TEST_CODE=your-own-tutor-code` to the private, Git-ignored `.env` in the repository root. Substitute your tutor code. Run the first command below. If it succeeds, remove the test code line and run the second command. The live check uses a synthetic score and can incur a charge.
+**Mac Terminal** — Use the same three commands with `pbcopy` in place of `clip.exe`. Clear the clipboard afterward. Base64 is readable by anyone with the value.
 
-```sh
-npm run tutor:verify -- --live
-npm run ios:open
-```
+### Choose the tutor mode
 
-> **Checkpoint** — Xcode opens the App project. For B, also confirm the live check returned a valid plan. If it fails, check the code, billing and model access in the [tutor guide](private-tutor.md). A Render instance that sleeps may need time to wake up.
+Leave environment variables empty for on-device practice, scanning and built-in help. To enable private AI tips, deploy the [private tutor](private-tutor.md). Under **Environment variables**, add `PIANO_IOS_TUTOR_ORIGIN` with the HTTPS service origin only. The workflow verifies service availability before building. This check makes no paid AI call. Test the model separately. Keep credentials on the server. For [PostgreSQL backups](portable-api.md), use only `PIANO_BACKEND_ORIGIN` instead and check its health manually.
 
-## 3. Sign the app and check the build
+> **Checkpoint** — Confirm all six secret names. Only the upload step receives the Apple upload key. No certificate files belong in the repository. Changing the tutor address requires another build.
 
-**Keep the same app identity throughout.** The project proposes `com.vbucaj.pianopebble`. You must confirm that your team can use it. The name displayed under the icon is PianoPebble.
+## 4. Build and upload on GitHub
 
-### Configure Xcode on your local or remote Mac
+### Run a signing check
 
-1. Let Xcode finish resolving Swift packages. Select the blue **App** project in the left navigator, then **TARGETS → App → Signing & Capabilities**. Enable **Automatically manage signing**, select your paid team and check both Debug and Release.
-2. Confirm the bundle identifier. If another team owns it, choose a unique reverse-domain identifier you control. Update both build configurations and `appId` in [capacitor.config.json](../capacitor.config.json). Run `npm run ios:sync` from the configured Terminal after changing it.
-3. In [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list), check for the exact ID. If automatic signing has not registered it, use **Identifiers → + → App IDs → App → Continue**. Enter a description, choose **Explicit**, enter the same ID, then **Continue → Register**. [Apple’s registration steps](https://developer.apple.com/help/account/identifiers/register-an-app-id/) cover permissions and capabilities.
-4. In **General → Identity**, check **Version** and **Build**. The project starts at `1.0` and `1`. If already uploaded, choose a higher unused build number. In the toolbar choose scheme **App**.
+1. Open [Actions → iPhone TestFlight](https://github.com/vbucaj/piano-pebble/actions/workflows/testflight.yml). If missing, confirm the workflow has merged into main and Actions is enabled.
+2. Click **Run workflow**, select **main**, keep **verify** selected and click the green **Run workflow** button. If you configured approval, open the run and request the designated reviewer’s approval.
+3. Open **release**. GitHub’s macOS runner installs dependencies, downloads the reader, runs checks, syncs the app and signs a release archive. It validates the profile and exports an IPA. Look for **Signed PianoPebble** in the run summary. This checks local signing and export. Apple will validate the upload separately.
 
-### Test with the hardware available
+### Before you distribute
 
-**Windows with a remote Mac** — In Xcode, select an iPhone simulator and press **Run** if supported. Drag `e2e/dancing-kites.png` into the simulator to try Photos. If Xcode reports no registered devices for a development profile, select the generic iOS destination in step 4 and archive for distribution. TestFlight requires no device registration. Test the camera and sound on your iPhone after step 5, before inviting families.
+- Publish a privacy policy covering photos, saved data, deletion, AI, retention and contact details. The project has disclosures but lacks a dedicated policy link. Add one to the help dialog in [index.html](../index.html), confirm it opens and give Apple the URL. Review SDK manifests, permission for third-party AI and child privacy. A family code alone does not establish parental consent.
+- Confirm rights to distribute the examples in [src/lessons.js](../src/lessons.js) or replace them with original material. Review reader, sample and model licenses. Start with adults and nonpersonal scores. [Apple’s guidelines](https://developer.apple.com/app-store/review/guidelines/) apply to TestFlight.
+- Merge any fixes and verify the intended main commit. GitHub-hosted macOS runs may incur charges. Check your Actions budget before repeating runs.
 
-**Local Mac** — Connect and unlock the phone, trust the Mac and enable **Settings → Privacy & Security → Developer Mode** if prompted. Select the phone in Xcode and press **Run**. TestFlight installs skip Developer Mode.
+### Send the build to Apple
 
-Tap **Try a sample lesson → Sheet → Play**. Rotate in full screen, pause, seek and change speed. Use **Add a photo** to scan music you own. Check camera denial and the Photos picker. For B, try **Ask Pebble → Get AI tips** with your own code and verify that the device can still practice offline.
+1. Start a **new** run of the same workflow from **main** and select **upload**. It rebuilds, signs and uploads to App Store Connect. The app version starts at 1.0. The build number uses the workflow run number and attempt, for example `2.1`. Use a fresh run for a new release.
+2. After the upload step succeeds, open **App Store Connect → Apps → PianoPebble → TestFlight → Builds → iOS**. Wait for processing. Check the build number against the GitHub summary and check Apple’s email if processing fails.
+3. For **Missing Compliance**, click **Manage**. Answer the encryption questions for this build and its dependencies and supply any required documentation.
 
-### Resolve before distributing a build
+> **Checkpoint** — The processed build can be selected in TestFlight. Continue to step 5. The workflow does not invite testers or submit an App Store version. Existing groups with automatic distribution may receive new builds.
 
-- The app has a privacy manifest and explanatory text but lacks a dedicated privacy-policy link. Publish a policy on a stable public page covering photos, saved data, deletion, AI, retention and contact details. Add a visible **Privacy Policy** link in the help dialog in [index.html](../index.html), confirm it opens on the phone and give Apple the same URL. Review SDK manifests, permission for third-party AI and child privacy for your build.
-- Confirm distribution rights for examples in [src/lessons.js](../src/lessons.js) or replace them with original material. Review reader, model and audio license obligations. Use adult testers and nonpersonal scores first. A tutor code alone cannot establish parental consent.
-
-> **Checkpoint** — Check the selected team and resolve any distribution signing errors during upload. Apply any needed fixes, rerun `npm run check` and `npm run ios:sync` with the chosen environment, then retest. [Apple’s guidelines](https://developer.apple.com/app-store/review/guidelines/) also apply to TestFlight.
-
-## 4. Create the Apple record and upload
-
-**Create the record once.** If the app already exists under your team, open that record and verify its bundle ID. Creating a record reserves a place for the build in App Store Connect. It does not publish the app.
-
-### Fill out the New App form
-
-In either browser, open [App Store Connect](https://appstoreconnect.apple.com/) → **Apps → + → New App**. Use the following values, then click **Create**.
-
-| Field            | What to enter                                                                                                         |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Platform         | iOS                                                                                                                   |
-| Name             | PianoPebble, if available                                                                                             |
-| Primary language | English (U.S.) if that is your primary language                                                                       |
-| Bundle ID        | Select the exact registered ID from step 3                                                                            |
-| SKU              | A unique internal reference, for example `PIANOPEBBLE-IOS-001`                                                        |
-| User Access      | Limit access to the team members who need it. This controls App Store Connect access, separate from beta invitations. |
-
-If the ID is missing, check the selected Apple team and identifier registration. **Prepare for Submission** is normal. You can leave the public product page unfinished for this beta.
-
-### Upload from Xcode on the local or remote Mac
-
-1. Confirm the **App** scheme. Choose **Any iOS Device (arm64)** or the equivalent generic iOS device destination. If **Archive** is gray, switch away from a simulator.
-2. Choose **Product → Archive**. When it completes, open **Window → Organizer → Archives**. Locate the new PianoPebble archive and verify the version and build number.
-3. Select **Validate App** if available. Fix validation errors. Choose **Distribute App → App Store Connect** and follow the upload prompts. Use automatic signing and check the final team, ID and build number. Click **Upload**. Labels can vary by Xcode version.
-4. **Avoid TestFlight Internal Only** if you want to invite families later. Apple restricts those uploads to internal groups. If you already chose it, upload a new build through App Store Connect.
-5. Wait for processing. In **Apps → PianoPebble → TestFlight → Builds → iOS**, open the uploaded build. If it shows **Missing Compliance**, click **Manage**. Answer Apple’s encryption questions for this exact build and its dependencies. Supply documentation if requested. If processing fails, check Apple’s email and the build details.
-
-> **Checkpoint** — Your processed build is available to add to a TestFlight group. Stay in the **TestFlight** tab. The public App Store submission controls are outside this workflow.
-
-[Create an app record](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/) · [Upload builds](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/) · [Export compliance](https://developer.apple.com/help/app-store-connect/test-a-beta-version/provide-export-compliance-information-for-beta-builds/)
+[Upload builds](https://developer.apple.com/help/app-store-connect/manage-builds/upload-builds/) · [Export compliance](https://developer.apple.com/help/app-store-connect/test-a-beta-version/provide-export-compliance-information-for-beta-builds/)
 
 ## 5. Install your own private beta
 
@@ -168,9 +171,9 @@ If the ID is missing, check the selected Apple team and identifier registration.
 ### Install on your phone
 
 1. Install [Apple’s free TestFlight app](https://apps.apple.com/app/testflight/id899247664) on your iPhone. Use the invited account. Open the invitation email on the phone and tap **View in TestFlight → Accept → Install**. TestFlight can replace a development copy with the same ID. Use disposable test data.
-2. Open PianoPebble **from TestFlight** and confirm the build number. Unplug any USB cable. Check that the lesson runs without the development server.
+2. Open PianoPebble **from TestFlight** and confirm the build number. Check that the lesson runs without the development server.
 3. Save the [Dancing Kites test image](../e2e/dancing-kites.png) to Photos from the repository if you have access. In the app, choose **Add a photo → Choose a photo → Scan on this device**. Check both hands and the moving beat. Test camera capture with your own music too.
-4. Save a lesson under a test nickname and reopen the app. Confirm the saved progress returns. End a guest session and check that the guest work disappears. For B, verify **AI tips by OpenAI** with the separate tutor code.
+4. Save a lesson under a test nickname and reopen the app. Confirm the saved progress returns. End a guest session and check that the guest work disappears. If AI is enabled, verify **AI tips by OpenAI** with the separate tutor code.
 
 > **First milestone reached** — If the TestFlight build opens and plays on your phone, your private internal beta works. Stop here for personal testing. Continue for friends, parents or teachers outside your Apple team.
 
@@ -183,7 +186,7 @@ If the ID is missing, check the selected Apple team and identifier registration.
 ### Prepare the first TestFlight review
 
 1. Go to **Apps → PianoPebble → TestFlight → Additional → Test Information**. Choose the language. Enter the beta description, a monitored feedback email, a privacy policy URL and the required reviewer contact details. Save.
-2. Explain how to reach all features in **Review Notes**. Provide usable, separate review credentials in Apple’s private review fields when needed. For B, keep the server available and the reviewer code active during review. Do not put codes in tester-facing text.
+2. Explain how to reach all features in **Review Notes**. Provide usable, separate review credentials in Apple’s private review fields when needed. For AI testing, keep the server available and the reviewer code active during review. Do not put codes in tester-facing text.
 3. Beside **External Testing**, click **+**. Create **PianoPebble Families**. Open it → **Add Builds** → select the iOS version and build → **Add**. Paste the “What to Test” text from step 5. Select **Automatically notify testers** if you want invitations sent as soon as eligible.
 4. Choose **Submit Review** or **Submit for Review** when prompted. The first external build needs TestFlight App Review. Later builds may offer **Start Testing**. If rejected, open **General → App Review**, address Apple’s feedback and resubmit. This review is for beta access only.
 
@@ -197,7 +200,7 @@ If the ID is missing, check the selected Apple team and identifier registration.
 
 > Guest practice requires no account. Tap Try a sample lesson, then Sheet and Play. Use the full-screen icon and rotate to landscape. Tap Ask Pebble for guidance. To scan, tap Add a photo and choose a picture of printed piano music.
 
-For B, add the steps **Ask Pebble → Get AI tips → enter the dedicated reviewer code → Get AI tips**. Provide that working code only to the reviewer. For A, explain that this build uses the built-in guide.
+For AI testing, add the steps **Ask Pebble → Get AI tips → enter the dedicated reviewer code → Get AI tips**. Provide that working code only to the reviewer. For local practice, explain that this build uses the built-in guide.
 
 ### Send the first private invitation
 
@@ -215,19 +218,20 @@ After approval, open **PianoPebble Families → + next to Testers → Email**. E
 
 ### Fix common problems
 
-| Symptom                                   | Next action                                                                                                                                                                                                       |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Signing fails or the bundle ID is missing | Select the paid team in Xcode and App Store Connect. Confirm the identifier matches exactly and the Account Holder has accepted agreements.                                                                       |
-| Reader assets are missing                 | Run `npm run models` in the project root, then `npm run ios:sync` with the settings from step 2. Build again.                                                                                                     |
-| The upload is missing                     | Check the team, bundle ID, processing status and Apple’s email. Open the iOS build and resolve **Missing Compliance**.                                                                                            |
-| The external group or build is missing    | Create an internal group first. Check that you have the Account Holder, Admin or App Manager role. Replace an Internal Only build with a regular upload.                                                          |
-| The invitation never arrived              | Confirm the email, group membership and assigned build. Check spam, review approval and **Notify Testers**. Resend the invitation from TestFlight if necessary.                                                   |
-| The tutor is missing or fails             | A has no online AI button. For B, check the service is awake, retry the live check and confirm the origin was exported before sync. Verify the code, rate limit and model. A changed origin requires a new build. |
+| Symptom                                   | Next action                                                                                                                                                                  |
+| ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Signing fails or the bundle ID is missing | Check the paid team, bundle ID, P12 export password and certificate expiry. Regenerate the profile with the same valid certificate. Update the affected environment secrets. |
+| Reader assets are missing                 | Inspect the Actions build log for download or hash errors. Retry transient failures with a fresh run.                                                                        |
+| The upload is missing                     | Check the team, bundle ID, processing status and Apple’s email. Open the iOS build and resolve **Missing Compliance**.                                                       |
+| The external group or build is missing    | Create an internal group first. Check that you have the Account Holder, Admin or App Manager role. Replace an Internal Only build with a regular upload.                     |
+| The invitation never arrived              | Confirm the email, group membership and assigned build. Check spam, review approval and **Notify Testers**. Resend the invitation from TestFlight if necessary.              |
+| The tutor is missing or fails             | Check the testflight environment variable and service health. Verify the code, rate limit and model. A changed origin requires a new build.                                  |
+| Upload fails after signing                | Check the team Key ID, Issuer ID, encoded P8, permissions, app record and Apple agreements. For duplicate builds, start a new upload run.                                    |
 
 ### Send fixes and close the test
 
 1. Review **TestFlight → Feedback** for crashes and screenshots. Ask for the build number and reproduction steps. Testers can open TestFlight, select PianoPebble and tap **Send Beta Feedback**.
-2. After edits on Windows, push the changes and check out the same commit on the remote Mac. Repeat the build with the chosen environment on macOS. Increment **Build** in Xcode, for example from `1.0 (1)` to `1.0 (2)`. Archive, upload and assign the new build to the groups. Complete any requested review. Testers tap **Update**.
+2. Merge reviewed changes to main, repeat step 4 and assign the new build to your groups. Complete any requested review. Testers tap **Update**.
 3. Each build lasts up to **90 days from upload**. Upload a replacement before it expires. To end early, expire the build in TestFlight, remove testers as needed and separately revoke unused tutor codes in Render.
 
 > **Keep access separate** — An Apple invitation installs the app. A tutor code authorizes paid coaching. Only the server uses the OpenAI API key. Removing an Apple tester does not revoke that person’s tutor code.
