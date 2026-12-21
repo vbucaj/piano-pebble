@@ -54,6 +54,8 @@ try {
   }
   await page.goto("http://127.0.0.1:3000/");
   await tap("#demo");
+  await tap("#through");
+  await tap("#sheetToggle");
   if (!phone) {
     await tap("#expand");
     await page.waitForFunction(

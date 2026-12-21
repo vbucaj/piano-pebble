@@ -2,6 +2,8 @@ export const $ = (id) => document.getElementById(id);
 const paths = {
   expand: "M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4",
   shrink: "M4 8h4V4m8 0v4h4M4 16h4v4m8 0v-4h4",
+  family:
+    "M10 7a3.5 3.5 0 1 1-7 0a3.5 3.5 0 1 1 7 0M1 20v-1a6 6 0 0 1 10-4M20 10a3 3 0 1 1-6 0a3 3 0 1 1 6 0M12 20a5 5 0 0 1 10 0",
   person: "M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0",
   bookmark: "M6 4q0-1 1-1h10q1 0 1 1v17l-6-4-6 4Z",
   check: "M4 12l5 5L20 6",

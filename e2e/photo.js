@@ -52,7 +52,7 @@ try {
     "E4+LC3 ~LC3+F4 G4+LG3 ~LG3+A4 | G4+E4+LC3:2 F4+D4+LG3:2 | E4+LF3 ~LF3+D4 C4+LG3 ~LG3+D4 | C4+LC3:4",
   );
   assert.equal(await page.textContent("#side"), "Both hands");
-  await page.click("#sheetToggle");
+  assert.ok(await page.isVisible("#worksheet"));
   assert.equal(
     await page.locator("#worksheet :is(image, img, button)").count(),
     0,
@@ -61,7 +61,10 @@ try {
     await page.getAttribute(".beatColumn.current", "data-jump"),
     "0",
   );
-  assert.equal(await page.textContent("#lineLabel"), "Line 1");
+  await page.waitForFunction(
+    () => document.querySelectorAll(".staffLine").length === 1,
+  );
+  assert.equal(await page.locator(".staffMeasure").count(), 4);
   const left = page.locator('#sheetDrawing .current[data-hand="left"]');
   const right = page.locator('#sheetDrawing .current[data-hand="right"]');
   assert.equal(await left.getAttribute("data-from"), "0");
@@ -110,7 +113,7 @@ try {
     await page.getAttribute(".beatColumn.current", "data-jump"),
     "10",
   );
-  assert.equal(await page.textContent("#lineLabel"), "Line 2");
+  assert.equal(await page.textContent("#lineLabel"), "");
   assert.equal(await page.textContent("#measureLabel"), "Measure 4 · Beat 1");
   // Seek to the exact step before exercising the tutor on a real scan.
   await page.locator("#seek").evaluate((input) => {
@@ -137,7 +140,7 @@ try {
     document.querySelector("#cue").textContent.includes("Sound couldn’t start"),
   );
   assert.equal(await page.inputValue("#seek"), step);
-  assert.equal((await page.textContent("#play")).trim(), "Play");
+  assert.equal((await page.textContent("#play")).trim(), "Play part");
   // Retry while native play() is still blocked, using the alternate clock.
   await page.click("#play");
   await page.waitForFunction(
@@ -160,7 +163,7 @@ try {
     null,
     { timeout: 7000 },
   );
-  assert.equal((await page.textContent("#play")).trim(), "Play");
+  assert.equal((await page.textContent("#play")).trim(), "Play part");
   await page.click("#play");
   await page.waitForFunction(
     () => +document.querySelector("#seek").value > 0,

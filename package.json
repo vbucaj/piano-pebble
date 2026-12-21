@@ -24,6 +24,7 @@
     "e2e:guest": "node e2e/guest.js",
     "e2e:fullscreen": "node e2e/fullscreen.js",
     "e2e:sheet": "node e2e/sheet.js",
+    "e2e:together": "node e2e/together.js",
     "ios:sync": "node build.js --ios && cap sync ios",
     "ios:open": "npm run ios:sync && cap open ios",
     "e2e:ios": "node e2e/ios.js",

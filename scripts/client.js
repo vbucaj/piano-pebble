@@ -35,10 +35,10 @@ const font = await readFile(
 );
 const license = await readFile(fontRoot + "LICENSE", "utf8");
 const art = await readFile("src/pebble.svg", "base64");
-const html = (await readFile("index.html", "utf8")).replaceAll(
-  "src/pebble.svg",
-  "data:image/svg+xml;base64," + art,
-);
+const family = await readFile("src/together.webp", "base64");
+const html = (await readFile("index.html", "utf8"))
+  .replace("src/together.webp", "data:image/webp;base64," + family)
+  .replaceAll("src/pebble.svg", "data:image/svg+xml;base64," + art);
 const css =
   "/* " +
   license +
@@ -47,7 +47,8 @@ const css =
     "nunito.woff2",
     "data:font/woff2;base64," + font,
   ) +
-  (await readFile("src/sheet/style.css", "utf8"));
+  (await readFile("src/sheet/style.css", "utf8")) +
+  (await readFile("src/together.css", "utf8"));
 function render(bundle, styles = css) {
   return html
     .replace(

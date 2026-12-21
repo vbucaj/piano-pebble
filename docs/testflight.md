@@ -169,13 +169,13 @@ Leave environment variables empty for on-device practice, scanning and built-in 
 
 ### Suggested “What to Test” text
 
-> Try a sample and check whether the highlighted notes, fingers and sound stay together. Turn the phone sideways, pause and change speed. Scan a page you have permission to use, without names or handwriting. Try Ask Pebble. Report the iPhone model, iOS version, build number and steps if anything goes wrong. Please omit personal photos and access codes.
+> Try the sample in Practice together. When the music pauses, is it clear what to try at the piano? Tell us which prompt helped and where you got stuck. Try Play through and check whether the highlighted notes, fingers and sound stay together. Turn the phone sideways, pause and change speed. Scan a page you have permission to use, without names or handwriting. Try Ask Pebble. Report the iPhone model, iOS version, build number and steps if anything goes wrong. Please omit personal photos and access codes.
 
 ### Install on your phone
 
 1. Install [Apple’s free TestFlight app](https://apps.apple.com/app/testflight/id899247664) on your iPhone. Use the invited account. Open the invitation email on the phone and tap **View in TestFlight → Accept → Install**. TestFlight can replace a development copy with the same ID. Use disposable test data.
 2. Open PianoPebble **from TestFlight** and confirm the build number. Check that the lesson runs without the development server.
-3. Save the [Dancing Kites test image](../e2e/dancing-kites.png) to Photos from the repository if you have access. In the app, choose **Add a photo → Choose a photo → Scan on this device**. Check both hands and the moving beat. Test camera capture with your own music too.
+3. Save the [Dancing Kites test image](../e2e/dancing-kites.png) to Photos from the repository if you have access. In the app, choose **Scan a lesson → Choose a photo → Scan on this device**. Check both hands and the moving beat. Test camera capture with your own music too.
 4. Save a lesson under a test nickname and reopen the app. Confirm the saved progress returns. End a guest session and check that the guest work disappears. If AI is enabled, verify **AI tips by OpenAI** with the separate tutor code.
 
 > **First milestone reached** — If the TestFlight build opens and plays on your phone, your private internal beta works. Stop here for personal testing. Continue for friends, parents or teachers outside your Apple team.
@@ -197,11 +197,11 @@ Leave environment variables empty for on-device practice, scanning and built-in 
 
 **Beta App Description**
 
-> PianoPebble turns printed beginner piano music into a practice lesson. Scan a page on iPhone, hear the notes, follow the highlighted sheet and watch the suggested fingering. We’re testing camera recognition, playback and guided practice with adult testers.
+> PianoPebble helps you practice with your child, even if you can’t read music. Scan a beginner exercise on your iPhone. Your child can follow the highlighted notes and fingers. You get a question to ask and a tip on what to listen for. The music pauses so your child can try each part at the piano. We’re testing camera recognition, playback and guided practice with adult testers.
 
 **Review Notes**
 
-> Guest practice requires no account. Tap Try a sample lesson, then Sheet and Play. Use the full-screen icon and rotate to landscape. Tap Ask Pebble for guidance. To scan, tap Add a photo and choose a picture of printed piano music.
+> Guest practice requires no account. Tap Try a sample lesson, then Play part. The sheet appears above the piano. At Your turn, tap Hear again or Next part. Select Play through for uninterrupted playback. Use the full-screen icon and rotate to landscape. Tap Ask Pebble for guidance. To scan, tap Scan a lesson and choose a picture of printed piano music.
 
 For AI testing, add the steps **Ask Pebble → Get AI tips → enter the dedicated reviewer code → Get AI tips**. Provide that working code only to the reviewer. For local practice, explain that this build uses the built-in guide.
 
@@ -217,7 +217,7 @@ After approval, open **PianoPebble Families → + next to Testers → Email**. E
 
 ### Message to send with the invitation
 
-> I’ve invited you to try PianoPebble privately. Install Apple’s TestFlight app, then open the invitation email on your iPhone. Tap View in TestFlight, Accept, Install and Open. Start with Try a sample lesson, then tap Sheet and Play. Please try rotating the phone and changing speed. Use a page you own with no personal details if you test the camera. Send feedback through TestFlight and leave out any private photos or codes.
+> I’ve invited you to try PianoPebble privately. Install Apple’s TestFlight app, then open the invitation email on your iPhone. Tap View in TestFlight, Accept, Install and Open. Start with Try a sample lesson, then tap Play part. When you see Your turn, let your child try it on the piano. Did you know what to listen for? Please try rotating the phone and changing speed. Use a page you own with no personal details if you test the camera. Send feedback through TestFlight and leave out any private photos or codes.
 
 ### Fix common problems
 
