@@ -6,7 +6,7 @@ This development target supports iOS 17.4 and later. Capacitor loads a bundled c
 
 ## Windows PC
 
-For an iPhone beta, follow the [Windows route in the TestFlight guide](testflight.md). You can handle enrollment, hosting and invitations in Windows. Use Xcode on a rented Mac desktop for signing and upload. The existing GitHub Actions workflow compiles an unsigned simulator build. Running it alone does not upload a beta.
+Follow the [GitHub Actions TestFlight guide](testflight.md) to sign and upload on GitHub’s macOS runner. The **iPhone** pull request check only compiles an unsigned simulator build. The separate **iPhone TestFlight** workflow accepts manual runs on main. No Mac rental, USB device or local build is required for TestFlight.
 
 ### Optional local web preview in PowerShell
 
@@ -25,9 +25,9 @@ npm.cmd start
 
 Open http://127.0.0.1:3000 on the PC. Choose **Add a photo** and select `e2e/dancing-kites.png`. Stop the server with Ctrl+C. This checks the web experience. For real iPhone testing, continue through TestFlight.
 
-If you edited code, commit and push the intended branch. Run `git rev-parse HEAD` on Windows. In a fresh checkout on the remote Mac, run `git fetch origin`, then `git switch --detach COMMIT_SHA` using the printed commit. Verify with `git rev-parse HEAD`. Install dependencies and download the models again on macOS. Never copy Windows `node_modules`, secrets or generated build folders between machines.
+If you edited code, push your branch and merge reviewed changes into main before starting the release workflow. Keep signing files outside the repository.
 
-## Run on a local or remote Mac
+## Optional local Mac development
 
 Install Xcode 26 with an iPhone simulator runtime and Node.js 22.12 or newer. From the repository root run
 
@@ -41,7 +41,7 @@ The first build needs network access for npm, model downloads and Swift packages
 
 In Xcode select the **App** scheme and an iPhone simulator. Press **Run**. Drag `e2e/dancing-kites.png` onto the simulator to add it to Photos. In PianoPebble tap **Add a photo → Choose a photo**, select the image and tap **Scan on this device**. Use a physical iPhone to test the camera.
 
-To sign the app on either Mac, select the **App** target and open **Signing & Capabilities**. Select your Apple development team and enable automatic signing. The proposed identifier is `com.vbucaj.pianopebble`. If your team needs a different identifier, change both Xcode build configurations and `appId` in `capacitor.config.json`. For a remote Mac, use the [TestFlight upload instructions](testflight.md) and test the camera after installation. On a local Mac, connect your iPhone, trust the Mac and enable Developer Mode when prompted. Choose the phone as the destination and run.
+To sign the app locally, select the **App** target and open **Signing & Capabilities**. Select your Apple development team and enable automatic signing. The proposed identifier is `com.vbucaj.pianopebble`. If your team needs a different identifier, change both Xcode build configurations and `appId` in `capacitor.config.json`. Connect your iPhone, trust the Mac and enable Developer Mode when prompted. Choose the phone as the destination and run.
 
 After changes to the shared app, run `npm run ios:sync` before building again. It regenerates `ios-web/` and copies the assets into `ios/App/App/public/`. Edit the source in `src/` or the Xcode project instead of editing generated files. The web build still uses `npm run build`.
 

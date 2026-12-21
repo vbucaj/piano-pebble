@@ -6,3 +6,12 @@ dist/
 
 ios-web/
 !.env.example
+
+# Apple signing and upload credentials
+*.p8
+*.p12
+*.mobileprovision
+*.csr
+*.cer
+*.key
+*.pem

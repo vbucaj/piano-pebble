@@ -30,7 +30,7 @@ For native Node development install dependencies with `npm ci --prefix server`. 
 
 ## Stable domain and iPhone builds
 
-`api.pianopebble.com` is an example. Configure only a domain you control. Add the API hostname to the hosting service, create the DNS records the service requests, and verify a valid certificate for that exact name. Test health over HTTPS before compiling the phone app. Run the following block in macOS Terminal on a [remote Mac from Windows](testflight.md) or a local Mac.
+`api.pianopebble.com` is an example. Configure only a domain you control. Add the API hostname to the hosting service, create the DNS records the service requests, and verify a valid certificate for that exact name. Test health over HTTPS before compiling the phone app. For [GitHub Actions](testflight.md), set the testflight environment variable `PIANO_BACKEND_ORIGIN` to the verified HTTPS origin and remove `PIANO_IOS_TUTOR_ORIGIN`. Check the hosted health endpoint before running the workflow. Use the following block only for local Mac development with the tutor enabled.
 
 ```sh
 export PIANO_BACKEND_ORIGIN=https://api.pianopebble.com
