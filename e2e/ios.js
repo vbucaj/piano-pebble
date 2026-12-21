@@ -60,6 +60,9 @@ try {
     (await readFile("e2e/dancing-kites.png")).toString("base64"),
   );
   await page.goto(origin);
+  await page.tap("#profiles");
+  await page.fill("#entry", "Maya");
+  await page.tap("#confirmEntry");
   await page.tap("#add");
   await page.tap("#capture");
   assert.ok(await page.isVisible("#source"));
@@ -96,7 +99,18 @@ try {
   );
   assert.equal(await page.textContent("#error"), "");
   await page.tap("#sheetToggle");
-  assert.equal(await page.locator(".photoSpot.current").count(), 2);
+  assert.equal(
+    await page.getAttribute(".beatColumn.current", "data-jump"),
+    "0",
+  );
+  assert.equal(
+    await page.locator("#worksheet :is(image, img, button)").count(),
+    0,
+  );
+  assert.equal(
+    await page.locator("#sheetDrawing .current .noteHalo:visible").count(),
+    2,
+  );
   await page.tap("#play");
   await page.waitForFunction(() => +document.querySelector("#seek").value > 0);
   await page.tap("#expand");
@@ -106,7 +120,33 @@ try {
       document.querySelector("#worksheet").getBoundingClientRect().bottom <=
       document.querySelector("#piano").getBoundingClientRect().top + 1,
   );
+  await page.waitForFunction(() => +document.querySelector("#seek").value >= 2);
+  assert.ok(
+    await page.evaluate(
+      () =>
+        document.querySelector(".beatColumn.current").dataset.jump ===
+        document.querySelector("#seek").value,
+    ),
+  );
   await page.tap("#expand");
+  await page.setViewportSize({ width: 393, height: 852 });
+  await page.tap("#play");
+  await page.tap("#keep");
+  await page.fill("#entry", "Kites");
+  await page.tap("#confirmEntry");
+  const position = await page.inputValue("#seek");
+  await page.reload();
+  await page.tap(".resumePiece");
+  await page.tap("#sheetToggle");
+  assert.equal(
+    await page.getAttribute(".beatColumn.current", "data-jump"),
+    position,
+  );
+  assert.equal(
+    await page.locator("#worksheet :is(image, img, button)").count(),
+    0,
+  );
+  assert.ok(await page.locator(".current .noteHalo").first().isVisible());
   await page.tap("#ask");
   assert.ok(await page.isHidden("#generate"));
   assert.deepEqual(

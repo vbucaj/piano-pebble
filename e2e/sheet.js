@@ -22,7 +22,10 @@ try {
   await tap("#play");
   assert.ok(await page.isHidden("#worksheet"));
   await tap("#sheetToggle");
-  assert.ok(await page.isHidden("#sheetSource"));
+  assert.equal(
+    await page.locator("#worksheet :is(image, img, button)").count(),
+    0,
+  );
   assert.equal(await label(), "Quarter note · 1 beat");
   await tap('.beatColumn[data-jump="1"]');
   assert.equal(await page.inputValue("#seek"), "1");
@@ -90,6 +93,10 @@ try {
     2,
   );
   assert.equal(await page.locator(".key[data-hand]").count(), 2);
+  assert.equal(
+    await page.locator("#sheetDrawing .current .noteHalo:visible").count(),
+    2,
+  );
   await tap("#sheetToggle");
   assert.ok(await panel.isHidden());
   assert.equal(await page.inputValue("#seek"), "4");
@@ -112,6 +119,7 @@ try {
   assert.equal((await piano.boundingBox()).height, keyboardHeight);
   await tap('.beatColumn[data-jump="22"]');
   assert.equal(await page.textContent("#measureLabel"), "Measure 9 · Beat 1");
+  assert.equal(await page.textContent("#lineLabel"), "Line 2");
   await tap("#play");
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForFunction(

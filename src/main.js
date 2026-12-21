@@ -31,7 +31,6 @@ let book = 0,
   beatTime = 700;
 
 const sheet = setupSheet(jump);
-let worksheetPhoto;
 const pianoView = setupPianoView(() => playing);
 const cue =
   "Press Play to follow along, or use the arrows to go one note at a time.";
@@ -258,7 +257,7 @@ function screen(home) {
   window.scrollTo(0, 0);
 }
 function drawLesson() {
-  sheet.load(song, !drill && book === -1 ? worksheetPhoto : null);
+  sheet.load(song);
   piano(song, book === -1, drill?.song);
   $("seek").max = song.length - 1;
   const render = drill || book === -1 ? practiceStrip : renderScore;
@@ -319,7 +318,6 @@ function clearLearner() {
   pause();
   clearRecording();
   clearPhoto();
-  worksheetPhoto = null;
   sheet.load(null);
   pianoView.show({ keys: [] });
   clearPiano();
@@ -463,10 +461,7 @@ $("newPhoto").onclick = $("add").onclick = () => {
   $("source").showModal();
 };
 $("closeDialog").onclick = () => $("modal").close();
-function openScan({ text, events, notice, page }, resume) {
-  if (page && draft) worksheetPhoto = { ...page, url: draft };
-  else if (!draft || draft !== saved) worksheetPhoto = null;
-  else if (worksheetPhoto && text !== stored) worksheetPhoto.locations = null;
+function openScan({ text, events, notice }, resume) {
   if (!$("library").querySelector('[value="-1"]'))
     $("library").add(new Option("My lesson", -1));
   stored = text;

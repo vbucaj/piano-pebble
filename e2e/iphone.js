@@ -20,6 +20,9 @@ try {
     if (req.url().includes("/models/")) models.push(req.url());
   });
   await page.goto("http://127.0.0.1:3000/");
+  await page.tap("#profiles");
+  await page.fill("#entry", "Kai");
+  await page.tap("#confirmEntry");
   async function capture(ext) {
     await page.tap("#add");
     const [chooser] = await Promise.all([
@@ -57,14 +60,28 @@ try {
   assert.deepEqual(models, []);
   assert.equal(await page.textContent("#side"), "Both hands");
   await page.tap("#sheetToggle");
-  assert.equal(await page.textContent("#sheetSource"), "Show staff");
-  assert.equal(await page.locator(".photoSpot.current").count(), 2);
-  await page.tap("#sheetToggle");
+  assert.equal(
+    await page.locator("#worksheet :is(image, img, button)").count(),
+    0,
+  );
+  assert.equal(
+    await page.getAttribute(".beatColumn.current", "data-jump"),
+    "0",
+  );
+  assert.equal(
+    await page.locator("#sheetDrawing .current .noteHalo:visible").count(),
+    2,
+  );
   await page.tap("#play");
   await page.waitForFunction(
     () => Number(document.querySelector("#seek").value) > 0,
   );
   assert.equal(await page.locator("audio").evaluate((a) => a.paused), false);
+  assert.equal(
+    await page.getAttribute(".beatColumn.current", "data-jump"),
+    await page.inputValue("#seek"),
+  );
+  await page.tap("#sheetToggle");
   await page.tap("#home");
   await capture("png");
   await page.tap("#phoneScan");
@@ -102,19 +119,37 @@ try {
   assert.match(await page.textContent("#warning"), /timing in measure 2/);
   // The reader only received the crop. Keep the whole original for reference
   // even if an older reader returns just MusicXML without note positions.
+  await page.tap("#play");
   await page.tap("#sheetToggle");
-  assert.equal(await page.textContent("#sheetSource"), "Show staff");
-  assert.equal(+(await page.getAttribute("#sheetImage", "height")), fullHeight);
+  assert.equal(
+    await page.locator("#worksheet :is(image, img, button)").count(),
+    0,
+  );
+  assert.equal(await page.locator(".beatColumn").count(), 3);
   assert.equal(
     await page.textContent("#durationLabel"),
     "Dotted half note · 3 beats",
   );
-  assert.ok(await page.isVisible("#mapNote"));
-  assert.equal(await page.locator(".photoSpot").count(), 0);
-  await page.tap("#sheetSource");
-  assert.equal(await page.locator(".beatColumn").count(), 3);
+  await page.waitForFunction(
+    () => document.querySelector(".beatColumn.current")?.dataset.jump === "1",
+    null,
+    { timeout: 6000 },
+  );
+  assert.equal(await page.inputValue("#seek"), "1");
+  assert.equal(await page.textContent("#pitchLabel"), "");
+  assert.equal(await page.textContent("#durationLabel"), "Rest · 3 beats");
+  await page.tap("#play");
+  // Closing and reopening Sheet should follow playback at the same rest.
+  await page.tap("#sheetToggle");
+  await page.tap("#sheetToggle");
+  assert.equal(
+    await page.getAttribute(".beatColumn.current", "data-jump"),
+    "1",
+  );
+  assert.equal(await page.locator(".current .noteHalo").count(), 0);
   await page.tap("#sheetToggle");
   await page.tap("#edit");
+  assert.equal((await dims())[1], fullHeight);
   await page.tap("#save");
   await page.waitForFunction(
     () => !document.querySelector("audio").paused,

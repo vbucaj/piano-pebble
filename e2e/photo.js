@@ -53,23 +53,29 @@ try {
   );
   assert.equal(await page.textContent("#side"), "Both hands");
   await page.click("#sheetToggle");
-  assert.equal(await page.textContent("#sheetSource"), "Show staff");
   assert.equal(
-    await page.getAttribute("#sheetPage", "viewBox"),
-    "0 0 2080 1000",
+    await page.locator("#worksheet :is(image, img, button)").count(),
+    0,
+  );
+  assert.equal(
+    await page.getAttribute(".beatColumn.current", "data-jump"),
+    "0",
   );
   assert.equal(await page.textContent("#lineLabel"), "Line 1");
-  assert.equal(await page.getAttribute(".playhead.current", "data-from"), "0");
-  const spots = page.locator(".photoSpot.current");
-  assert.equal(await spots.count(), 2);
-  const firstNote = page.locator('.photoSpot.current[data-hand="right"]');
-  assert.ok(Math.abs(+(await firstNote.getAttribute("cx")) - 418) < 10);
-  assert.ok(Math.abs(+(await firstNote.getAttribute("cy")) - 354) < 10);
+  const left = page.locator('#sheetDrawing .current[data-hand="left"]');
+  const right = page.locator('#sheetDrawing .current[data-hand="right"]');
+  assert.equal(await left.getAttribute("data-from"), "0");
+  assert.equal(await right.getAttribute("data-from"), "0");
+  assert.equal(
+    await page.locator("#sheetDrawing .current .noteHalo:visible").count(),
+    2,
+  );
   await page.click("#play");
   await page.waitForFunction(() =>
     document.querySelector("#guide").textContent.includes("F4"),
   );
-  assert.ok(+(await firstNote.getAttribute("cx")) > 450);
+  assert.equal(await left.getAttribute("data-from"), "0");
+  assert.equal(await right.getAttribute("data-from"), "1");
   assert.equal(await page.textContent("#measureLabel"), "Measure 1 · Beat 2");
   // Inspect the media signal while a recognized lesson is playing.
   const peak = await page.evaluate(async () => {
@@ -99,20 +105,18 @@ try {
   assert.equal(await page.locator("audio").evaluate((a) => a.muted), false);
   await page.click("#play");
   assert.equal(await page.locator("audio").evaluate((a) => a.paused), true);
-  await page.click('.photoSpot[data-jump="10"]');
+  await page.click('.beatColumn[data-jump="10"]');
   assert.equal(
-    await page.getAttribute("#sheetPage", "viewBox"),
-    "0 0 2080 1000",
+    await page.getAttribute(".beatColumn.current", "data-jump"),
+    "10",
   );
-  assert.equal(await page.getAttribute(".playhead.current", "data-from"), "10");
+  assert.equal(await page.textContent("#lineLabel"), "Line 2");
   assert.equal(await page.textContent("#measureLabel"), "Measure 4 · Beat 1");
   // Seek to the exact step before exercising the tutor on a real scan.
   await page.locator("#seek").evaluate((input) => {
     input.value = "1";
     input.dispatchEvent(new Event("input"));
   });
-  await page.click("#sheetSource");
-  assert.equal(await page.textContent("#sheetSource"), "Show photo");
   await page.click("#sheetToggle");
   await tutorChecks(page);
   await page.click("#edit");
