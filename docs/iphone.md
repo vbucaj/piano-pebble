@@ -6,7 +6,7 @@ This development target supports iOS 17.4 and later. Capacitor loads a bundled c
 
 ## Windows PC
 
-Follow the [GitHub Actions TestFlight guide](testflight.md) to sign and upload on GitHub’s macOS runner. The **iPhone** pull request check only compiles an unsigned simulator build. The separate **iPhone TestFlight** workflow accepts manual runs on main. No Mac rental, USB device or local build is required for TestFlight.
+Start with the [GitHub Actions TestFlight guide](testflight.md). The workflow is already installed. Set up signing before running it. The **iPhone** pull request check only compiles an unsigned simulator build. The separate **iPhone TestFlight** workflow accepts manual runs on main. No Mac rental, USB device or local build is required for TestFlight.
 
 ### Optional local web preview in PowerShell
 
@@ -25,7 +25,7 @@ npm.cmd start
 
 Open http://127.0.0.1:3000 on the PC. Choose **Add a photo** and select `e2e/dancing-kites.png`. Stop the server with Ctrl+C. This checks the web experience. For real iPhone testing, continue through TestFlight.
 
-If you edited code, push your branch and merge reviewed changes into main before starting the release workflow. Keep signing files outside the repository.
+Only the code on `main` goes into a TestFlight build. Local edits stay on your PC until you submit them to the repository. Keep signing files outside the repository.
 
 ## Optional local Mac development
 
