@@ -4,7 +4,30 @@ For signing, uploading and inviting testers, follow the [private TestFlight guid
 
 This development target supports iOS 17.4 and later. Capacitor loads a bundled copy of the lesson player in WKWebView. The iOS camera plugin handles the camera and Photos picker. The scanner, sheet, piano, audio samples, profiles and built-in practice guide share code with the website.
 
-## Run on a Mac
+## Windows PC
+
+For an iPhone beta, follow the [Windows route in the TestFlight guide](testflight.md). You can handle enrollment, hosting and invitations in Windows. Use Xcode on a rented Mac desktop for signing and upload. The existing GitHub Actions workflow compiles an unsigned simulator build. Running it alone does not upload a beta.
+
+### Optional local web preview in PowerShell
+
+For local edits and a browser preview, install [Git for Windows](https://git-scm.com/download/win), [Node.js 22.12 or later](https://nodejs.org/en/download) with npm, and Python 3. Open a new PowerShell window. Check that Windows includes `tar.exe`. For an existing checkout, open PowerShell in its root and skip the clone and directory change.
+
+```powershell
+tar.exe --version
+git clone https://github.com/vbucaj/piano-pebble.git
+Set-Location piano-pebble
+$env:ONNXRUNTIME_NODE_INSTALL = "skip"
+npm.cmd ci
+npm.cmd run models
+npm.cmd run check
+npm.cmd start
+```
+
+Open http://127.0.0.1:3000 on the PC. Choose **Add a photo** and select `e2e/dancing-kites.png`. Stop the server with Ctrl+C. This checks the web experience. For real iPhone testing, continue through TestFlight.
+
+If you edited code, commit and push the intended branch. Run `git rev-parse HEAD` on Windows. In a fresh checkout on the remote Mac, run `git fetch origin`, then `git switch --detach COMMIT_SHA` using the printed commit. Verify with `git rev-parse HEAD`. Install dependencies and download the models again on macOS. Never copy Windows `node_modules`, secrets or generated build folders between machines.
+
+## Run on a local or remote Mac
 
 Install Xcode 26 with an iPhone simulator runtime and Node.js 22.12 or newer. From the repository root run
 
@@ -18,7 +41,7 @@ The first build needs network access for npm, model downloads and Swift packages
 
 In Xcode select the **App** scheme and an iPhone simulator. Press **Run**. Drag `e2e/dancing-kites.png` onto the simulator to add it to Photos. In PianoPebble tap **Add a photo → Choose a photo**, select the image and tap **Scan on this device**. Use a physical iPhone to test the camera.
 
-For a physical device, select the **App** target and open **Signing & Capabilities**. Select your Apple development team and enable automatic signing. The proposed identifier is `com.vbucaj.pianopebble`. If your team needs a different identifier, change both Xcode build configurations and `appId` in `capacitor.config.json`. Connect your iPhone, trust the Mac and enable Developer Mode when prompted. Choose the phone as the destination and run.
+To sign the app on either Mac, select the **App** target and open **Signing & Capabilities**. Select your Apple development team and enable automatic signing. The proposed identifier is `com.vbucaj.pianopebble`. If your team needs a different identifier, change both Xcode build configurations and `appId` in `capacitor.config.json`. For a remote Mac, use the [TestFlight upload instructions](testflight.md) and test the camera after installation. On a local Mac, connect your iPhone, trust the Mac and enable Developer Mode when prompted. Choose the phone as the destination and run.
 
 After changes to the shared app, run `npm run ios:sync` before building again. It regenerates `ios-web/` and copies the assets into `ios/App/App/public/`. Edit the source in `src/` or the Xcode project instead of editing generated files. The web build still uses `npm run build`.
 
