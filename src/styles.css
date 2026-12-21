@@ -231,6 +231,60 @@ dialog p {
 #source {
   width: min(450px, 94%);
 }
+#familyPlans {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #f4f1ff;
+  font-size: 15px;
+  line-height: 1.4;
+}
+#familyPlans summary {
+  color: #5537bf;
+  cursor: pointer;
+  font-weight: 850;
+}
+#familyPlans p {
+  margin: 12px 0;
+}
+#familyPlans :is(form, label, #planActions) {
+  display: grid;
+  gap: 6px;
+}
+#familyPlans label {
+  font-weight: 800;
+  min-width: 0;
+}
+#familyPlans input {
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid #cec4ed;
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+}
+#familyPlans button {
+  color: #5537bf;
+  min-height: 44px;
+}
+#familyPlans #checkPlan {
+  color: white;
+  background: var(--purple);
+}
+#planActions button {
+  background: white;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 10px;
+  padding: 10px 12px;
+}
+#planActions strong {
+  color: #282340;
+}
+#familyPlans small {
+  display: block;
+  margin-top: 10px;
+}
 #source > .photoPick {
   width: 100%;
   padding: 14px;

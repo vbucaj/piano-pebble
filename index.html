@@ -467,6 +467,31 @@
         />Scan on server to skip the download</label
       >
       <small id="downloadInfo"></small>
+      <details id="familyPlans" hidden>
+        <summary>Family plans · Parents only</summary>
+        <p>
+          <strong>Test mode · No real charges</strong><br />Scan free on this
+          device or share a monthly server scan limit with your family. Each
+          successful server scan uses one slot. No overage fees.
+        </p>
+        <form id="planForm">
+          <label
+            >Parent code<input
+              id="parentCode"
+              type="password"
+              autocomplete="off"
+              maxlength="128"
+              required
+          /></label>
+          <button id="checkPlan" type="submit">Check plan</button>
+        </form>
+        <p id="planStatus" role="status"></p>
+        <div id="planActions"></div>
+        <small
+          >Plans renew monthly until canceled. Billing opens Stripe in this tab.
+          Save any guest lesson before leaving.</small
+        >
+      </details>
       <small id="pickerError" role="alert"></small>
     </dialog>
     <dialog id="modal" aria-labelledby="modalTitle">

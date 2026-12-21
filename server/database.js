@@ -67,6 +67,53 @@ export async function openDatabase(connectionString) {
   return {
     close: () => pool.end(),
     healthy: () => pool.query("SELECT 1"),
+    async scanCustomer(family) {
+      const result = await pool.query(
+        "SELECT customer_id FROM scan_customers WHERE family_id=$1",
+        [family],
+      );
+      return result.rows[0]?.customer_id;
+    },
+    async bindScanCustomer(family, customer) {
+      await pool.query(
+        "INSERT INTO scan_customers VALUES ($1,$2) ON CONFLICT (family_id) DO NOTHING",
+        [family, customer],
+      );
+      return this.scanCustomer(family);
+    },
+    // Check and reserve under the same family lock on every replica.
+    // A crashed reader loses its slot after two minutes (reader timeout is 90s).
+    scanAllowance(family, { start, end, limit }, reserve = false) {
+      return scoped(pool, family, async (c) => {
+        const {
+          rows: [row],
+        } = await c.query(
+          `SELECT count(*)::int AS used,
+             now() >= to_timestamp($2) AND now() < to_timestamp($3) AS current
+           FROM scan_usage WHERE family_id=$1 AND started_at >= to_timestamp($2)
+           AND started_at < to_timestamp($3)
+           AND (completed OR started_at > now()-interval '2 minutes')`,
+          [family, start, end],
+        );
+        const remaining = row.current ? Math.max(0, limit - row.used) : 0;
+        if (!reserve || !remaining) return { remaining };
+        const id = randomUUID();
+        await c.query("INSERT INTO scan_usage (id,family_id) VALUES ($1,$2)", [
+          id,
+          family,
+        ]);
+        return { id, remaining: remaining - 1 };
+      });
+    },
+    async finishScan(id, success) {
+      const result = await pool.query(
+        success
+          ? "UPDATE scan_usage SET completed=true WHERE id=$1 AND NOT completed AND started_at > clock_timestamp()-interval '2 minutes'"
+          : "DELETE FROM scan_usage WHERE id=$1 AND NOT completed",
+        [id],
+      );
+      return result.rowCount === 1;
+    },
     reserve(family, limit) {
       return scoped(pool, family, async (c) => {
         await c.query(

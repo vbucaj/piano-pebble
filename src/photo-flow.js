@@ -4,6 +4,7 @@ import { photoCanvas, png } from "./photo.js";
 import { cropPhoto, resetCrop } from "./crop.js";
 import { scan } from "./scanner.js";
 import { cancelScan, recognize } from "./recognizer.js";
+import { setupPlans } from "./plans.js";
 import { serverScan } from "./server-scan.js";
 
 const fullReader = nativeIOS || ["http:", "https:"].includes(location.protocol);
@@ -21,6 +22,8 @@ const serverNotice =
 export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
   let current,
     canvas,
+    parentCode = "",
+    scanCode = "",
     usingServer = false,
     serverAvailable = false;
   const modal = $("modal");
@@ -42,6 +45,17 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
     fetch(endpoint)
       .then((r) => (r.ok ? r.json() : null))
       .then((status) => {
+        if (status?.billing) {
+          if (!nativeIOS)
+            setupPlans((code) => {
+              parentCode = code;
+              serverAvailable = !!code;
+              $("serverChoice").hidden = appleMobile || !serverAvailable;
+              if (!code) toggle.checked = false;
+              describe();
+            }, status.available);
+          return;
+        }
         serverAvailable = status?.available === true;
         describe();
         $("serverChoice").hidden = appleMobile || !serverAvailable;
@@ -101,8 +115,8 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
     };
   }
   function updateOptions() {
-    $("fastOption").hidden = !serverAvailable;
-    $("phoneScan").classList.toggle("primary", !serverAvailable);
+    $("fastOption").hidden = !(serverAvailable || scanCode);
+    $("phoneScan").classList.toggle("primary", !(serverAvailable || scanCode));
   }
   function scanPreview(server, source = canvas) {
     try {
@@ -137,9 +151,13 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
     stop();
     if (canvas) canvas.width = canvas.height = 1;
     canvas = null;
+    scanCode = "";
     usingServer = false;
     busy(false);
   }
+  window.addEventListener("pagehide", () => {
+    scanCode = "";
+  });
   modal.onclose = () => {
     if (!modal.open) clearPhoto();
   };
@@ -149,7 +167,7 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
     else $("meter").value = fraction;
   }
   function alternative() {
-    $("alternative").hidden = !serverAvailable || !canvas;
+    $("alternative").hidden = !(serverAvailable || scanCode) || !canvas;
     $("switchScan").textContent = usingServer
       ? "Scan on this device instead"
       : "Scan on server instead";
@@ -161,6 +179,7 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
   }
   async function load(file, onServer = false) {
     stop();
+    if (file && $("source").open) scanCode = parentCode;
     $("source").close();
     $("explain").close();
     toggle.checked = false;
@@ -208,7 +227,7 @@ export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
       let result;
       if (usingServer) {
         progress("Preparing a grayscale copy…");
-        result = await serverScan(canvas, signal, progress);
+        result = await serverScan(canvas, signal, progress, scanCode);
       } else if (fullReader) {
         progress("Preparing the music reader…", 0.02);
         const blob = await png(canvas);

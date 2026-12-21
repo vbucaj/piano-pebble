@@ -86,6 +86,10 @@ Open **Ask Pebble** on a step and choose **Save practice plan**. This also saves
 
 Select the nickname to switch learners, edit or remove a profile, or continue as a guest. The **•••** menu on a lesson lets you rename it or remove it and its exercises. These profiles are local to the browser and site address. Anyone with that browser can open them. Clearing site data or closing a private session can erase them. The iPhone app can also back up a selected learner to PostgreSQL with a family code. The browser stores nicknames, lesson names, notes or sample references, progress and selected tutor tips in local storage. Photos are excluded. The tutor API receives no profile information.
 
+## Family plans sandbox
+
+[Architecture, requirements and setup](docs/family-plans.md) for an optional parent checkout on the web. Test Basic and Plus plans limit successful server scans by family and billing period. On-device scanning and practice remain free. Billing is disabled by default and rejects live keys.
+
 ## Taking a photo
 
 Use **Scan a lesson** and include the clefs and all five staff lines. JPEG and PNG use the browser's image decoder. The hosted app also loads a HEIC decoder on demand for browsers without native HEIC support. The reader limits the long edge to 2,048 pixels on iPhone and iPad and 2,400 elsewhere.
