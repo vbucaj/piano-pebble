@@ -12,7 +12,9 @@ For distribution, follow the [release checklist](README.md). The workflow is alr
 
 ### Optional local web preview in PowerShell
 
-For local edits and a browser preview, install [Git for Windows](https://git-scm.com/download/win), [Node.js 22.12 or later](https://nodejs.org/en/download) with npm, and Python 3. Open a new PowerShell window. Check that Windows includes `tar.exe`. For an existing checkout, open PowerShell in its root and skip the clone and directory change.
+For photo scanning, saved lessons and real OpenAI tips together, follow [Run the full app locally](README.md#run-the-full-app-locally).
+
+For a quick preview with built-in tips, install [Git for Windows](https://git-scm.com/download/win), [Node.js 22.12 or later](https://nodejs.org/en/download) with npm, and Python 3. Open a new PowerShell window. Check that Windows includes `tar.exe`. For an existing checkout, open PowerShell in its root and skip the clone and directory change.
 
 ```powershell
 tar.exe --version
