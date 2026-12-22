@@ -377,7 +377,7 @@ $("leaveDrill").onclick = () => {
   endPractice();
   $("ask").focus({ preventScroll: true });
 };
-function startPractice(plan, focus = pos, planId) {
+function startPractice(plan, focus = pos, planId, dailyBar) {
   // A guided exercise starts at its suggested pace. Speed changes made
   // during practice should not overwrite the learner’s lesson speed.
   drill = {
@@ -394,7 +394,7 @@ function startPractice(plan, focus = pos, planId) {
   pos = 0;
   ended = false;
   $("lesson").classList.add("practicing");
-  profiles.drilling(planId);
+  profiles.drilling(planId, dailyBar);
   $("leaveDrill").hidden = false;
   drawLesson();
   startPlayback();

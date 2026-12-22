@@ -1,6 +1,6 @@
 import { apiUrl } from "#platform";
 import { transcribe } from "./musicxml.js";
-export async function serverScan(canvas, signal, progress) {
+export async function serverScan(canvas, signal, progress, code) {
   const { width, height } = canvas;
   const { data } = canvas.getContext("2d").getImageData(0, 0, width, height);
   const gray = new Uint8Array(width * height);
@@ -13,6 +13,7 @@ export async function serverScan(canvas, signal, progress) {
     "X-Page-Width": String(width),
     "X-Page-Height": String(height),
   };
+  if (code) headers.Authorization = "Bearer " + code;
   let body = gray;
   if (typeof CompressionStream !== "undefined") {
     const stream = new Blob([gray])
@@ -39,6 +40,10 @@ export async function serverScan(canvas, signal, progress) {
       "The scan was interrupted. Check your connection and try again.",
     );
   }
+  if (response.status === 401 || response.status === 402)
+    throw Error(
+      "No server scans available. Check your family plan or scan on this device for free.",
+    );
   if (response.status === 422)
     throw Error(
       "No clear music found. Crop to one line of music and include the clefs.",

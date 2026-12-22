@@ -2,7 +2,7 @@ import { createServer } from "node:http";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { resolve, sep, extname } from "node:path";
-import { scanRoute } from "./server/scan.js";
+import { scanAvailable, scanRoute } from "./server/scan.js";
 import { pictureRoute } from "./server/picture-route.js";
 import { tutorRoute } from "./server/tutor.js";
 if (process.loadEnvFile) {
@@ -22,7 +22,21 @@ const picture =
   process.env.OPENAI_API_KEY &&
   pictureRoute({ key: process.env.OPENAI_API_KEY });
 const tutor = tutorRoute({ questions, pictures });
-const scan = scanRoute();
+let plans;
+if (process.env.PIANO_BILLING && process.env.PIANO_BILLING !== "off") {
+  const { settings, billing } = await import("./server/billing.js");
+  settings(process.env);
+  const { openDatabase } = await import("./server/database.js");
+  const { createStripe, validate } = await import("./server/stripe.js");
+  const database = await openDatabase(process.env.DATABASE_URL);
+  plans = billing(
+    process.env,
+    database,
+    createStripe(process.env.STRIPE_SECRET_KEY),
+  );
+  plans.validate = validate;
+}
+const scan = scanRoute(undefined, undefined, plans);
 const root = resolve("dist");
 const types = {
   ".html": "text/html; charset=utf-8",
@@ -35,6 +49,14 @@ const types = {
 createServer(async (req, res) => {
   try {
     const path = new URL(req.url, "http://localhost").pathname;
+    if (
+      plans &&
+      path.startsWith("/api/v1/billing/checkout/") &&
+      !scanAvailable()
+    )
+      return res.writeHead(503).end();
+    if (plans && path.startsWith("/api/v1/billing/"))
+      return await plans.route(req, res, path);
     if (path === "/api/scan") return await scan(req, res);
     if (path === "/api/tutor/picture" && picture)
       return await picture(req, res);

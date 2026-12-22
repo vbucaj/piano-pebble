@@ -1,3 +1,4 @@
+import { localDay, weekCount, dailyFocus } from "./daily.js";
 import { setupBackups } from "./backups.js";
 import { $, icon } from "./ui.js";
 import { journal, journalKey } from "./journal.js";
@@ -136,6 +137,8 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
     $("firstHello").hidden = !active;
     $("guestInfo").hidden = !!active;
     $("endGuest").hidden = !!active || !snapshot();
+    $("today").replaceChildren();
+    $("today").hidden = !showDesk || plans;
     if (!showDesk) $("shelf").replaceChildren();
     if (!active) {
       $("hello").textContent = $("firstHello").textContent = "";
@@ -151,6 +154,7 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
     list.replaceChildren();
     const lessons = ordered(active);
     if (!plans) {
+      renderToday(lessons);
       for (const item of lessons) {
         const row = element("div", "", "practiceRow");
         const open = button("", () => openItem(item), "resumePiece");
@@ -217,10 +221,45 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
       ),
     );
   }
-  function openItem(item, plan) {
+  function renderToday(lessons) {
+    const card = $("today");
+    const days = store.practiceDays();
+    const now = new Date();
+    const count = weekCount(days, now);
+    const head = element("div", "", "row");
+    head.append(
+      element("b", "Today’s practice", "eyebrow"),
+      element("small", count + " of the last 7 days"),
+    );
+    card.append(head);
+    if (days.includes(localDay(now))) {
+      card.append(
+        element("h2", "You practiced today!"),
+        element("p", "Come back tomorrow for your next exercise."),
+      );
+      return;
+    }
+    try {
+      const { item, plan } = dailyFocus(lessons, music, store.lastPractice());
+      card.append(
+        element("h2", item.title + " · Measure " + plan.bar),
+        element("p", plan.advice.exercise),
+        button(
+          "Start today’s practice",
+          () => openItem(item, plan, true),
+          "primary",
+        ),
+      );
+    } catch {
+      // A damaged local lesson must not hide the rest of the library.
+      card.hidden = true;
+    }
+  }
+  function openItem(item, plan, daily = false) {
     try {
       restore(item, music(item));
-      if (plan) run(plan.advice, plan.pos, plan.id);
+      if (plan)
+        run(plan.advice, plan.pos, plan.id, daily ? plan.bar : undefined);
     } catch {
       $("storageAlert").hidden = false;
       $("storageAlert").textContent =
@@ -568,8 +607,22 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
     stop();
     save();
   };
-  function drilling(id) {
-    playingPlan = id;
+  function drilling(id, dailyBar) {
+    playingPlan = dailyBar || id;
+    if (dailyBar) {
+      $("keep").hidden = true;
+      const complete = $("completePlan");
+      complete.hidden = false;
+      complete.disabled = false;
+      complete.textContent = "Finish today’s practice";
+      complete.onclick = () =>
+        attempt(() => {
+          store.finishDaily(currentId, id, localDay(), dailyBar);
+          complete.disabled = true;
+          complete.textContent = "Practiced today ✓";
+        });
+      return;
+    }
     $("keep").hidden = home || id !== null;
     $("completePlan").hidden = !id;
     if (id) {

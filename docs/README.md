@@ -22,7 +22,7 @@
 | Feature                                                                                     | Offline | Tutor service                 | Tutor service + PostgreSQL    |
 | ------------------------------------------------------------------------------------------- | ------- | ----------------------------- | ----------------------------- |
 | Camera and photo import, on-device sheet music reading, piano audio and both practice modes | Yes     | Yes                           | Yes                           |
-| Local learner profiles, tutor nickname and avatar, saved lessons and plans                  | Yes     | Yes                           | Yes                           |
+| Local learner profiles, tutor nickname and avatar, saved lessons, daily practice and plans  | Yes     | Yes                           | Yes                           |
 | Built-in tips, **See the music** keyboard, fingering and beat diagrams                      | Yes     | Yes                           | Yes                           |
 | **Coach me** for AI tips and exercises                                                      | —       | Key + family code             | Key + family code             |
 | **Ask a question** and follow-ups                                                           | —       | Enable questions              | Enable questions              |
@@ -32,7 +32,7 @@
 
 **For a private beta with everything above**, deploy the backend once, connect PostgreSQL, add the API key and family invitations, and enable both switches in [Connect OpenAI](#connect-openai). In GitHub, set only `PIANO_BACKEND_ORIGIN`. For just AI and local saving, skip PostgreSQL and set only `PIANO_IOS_TUTOR_ORIGIN`. To try the offline app first, leave both unset.
 
-**What is actually installed?** This table describes a build from this code. The signed workflow takes its code from `main`. A feature branch or a new web preview does not update a TestFlight installation. For new features, release the updated server and install a matching app build. See [step 2](#2-choose-what-goes-into-the-app). This flow has no subscription checkout or server photo upload.
+**What is actually installed?** This table describes a build from this code. The signed workflow takes its code from `main`. A feature branch or a new web preview does not update a TestFlight installation. For new features, release the updated server and install a matching app build. See [step 2](#2-choose-what-goes-into-the-app). The iPhone build has no subscription checkout or server photo upload. The [family plans pilot](family-plans.md) tests optional web scan credits with test payments only. Billing stays off by default.
 
 ## Run the full app locally
 

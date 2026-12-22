@@ -231,6 +231,224 @@ dialog p {
 #source {
   width: min(450px, 94%);
 }
+#browsePlans {
+  color: var(--purple);
+  border-color: #d7cdf9;
+  padding: 9px 14px;
+  min-height: 44px;
+}
+.planSummary {
+  width: 100%;
+  text-align: left;
+  display: grid;
+  justify-content: stretch;
+  gap: 4px;
+  margin-top: 20px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  padding: 14px 0 4px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #59546b;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.summaryLead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 3px 8px;
+  font-weight: 850;
+  color: #282340;
+}
+.summaryLead span {
+  color: #5432bd;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.summaryPrice {
+  text-wrap: balance;
+}
+#deskActions:has(+ .planSummary) {
+  margin: 18px 0 0;
+}
+#desk .planSummary {
+  margin: 15px 0 18px;
+}
+@media (max-width: 800px) {
+  #desk:has(.planSummary) {
+    margin-top: 14px;
+  }
+  #welcome:has(.planSummary) .family {
+    width: min(72vw, 32svh, 300px);
+    margin-bottom: 12px;
+  }
+  #welcome:has(.planSummary) .invitation {
+    width: min(100%, 420px);
+  }
+  #welcome:has(.planSummary) p {
+    margin: 18px auto 14px;
+  }
+  #welcome:has(.planSummary) .welcomeActions {
+    gap: 6px;
+  }
+  .planSummary {
+    margin-top: 8px;
+    padding-top: 11px;
+    font-size: 14px;
+  }
+}
+@media (max-width: 800px) and (max-height: 720px) {
+  #desk:has(.planSummary) #today {
+    padding: 12px 14px;
+    margin-top: 10px;
+  }
+  #desk:has(.planSummary) #today .eyebrow {
+    font-size: 12px;
+    letter-spacing: 0.04em;
+  }
+  #desk:has(.planSummary) #today h2 {
+    font-size: 18px;
+  }
+  #desk:has(.planSummary) .greeting img {
+    max-width: 88px;
+  }
+  #desk .planSummary {
+    margin-top: 10px;
+  }
+  #welcome:has(.planSummary) .family {
+    width: min(50vw, 22svh);
+    margin-bottom: 6px;
+  }
+  #welcome:has(.planSummary) p {
+    margin: 12px auto;
+  }
+  #welcome:has(.planSummary) {
+    padding-block: 0 12px;
+  }
+}
+#help[hidden] ~ #browsePlans {
+  display: none;
+}
+@media (max-width: 460px) {
+  header:has(#browsePlans:not([hidden])) .brand {
+    font-size: 0;
+    gap: 0;
+  }
+}
+#source.plansOnly {
+  width: min(580px, 94%);
+  padding: clamp(16px, 4vw, 28px);
+}
+#source.plansOnly > :not(.row, #familyPlans),
+.plansOnly #familyPlans summary {
+  display: none;
+}
+.plansOnly #familyPlans {
+  padding: 0;
+  background: transparent;
+  margin: 0;
+}
+.plansOnly > .row:first-child {
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 1;
+}
+#familyPlans {
+  margin-top: 16px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #f4f1ff;
+  font-size: 15px;
+  line-height: 1.4;
+}
+#familyPlans summary {
+  color: #5537bf;
+  cursor: pointer;
+  font-weight: 850;
+}
+#familyPlans p {
+  margin: 12px 0;
+}
+#familyPlans :is(form, label, #planActions) {
+  display: grid;
+  gap: 6px;
+}
+#familyPlans label {
+  font-weight: 800;
+  min-width: 0;
+}
+#familyPlans input {
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid #cec4ed;
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+}
+#familyPlans button {
+  color: #5537bf;
+  min-height: 44px;
+}
+#familyPlans #checkPlan {
+  color: white;
+  background: var(--purple);
+}
+#familyPlans #planActions {
+  gap: 12px;
+}
+#planActions .tier {
+  border: 1px solid var(--line);
+  padding: 14px;
+  border-radius: 18px;
+  background: white;
+}
+#planActions .tier:nth-child(2) {
+  background: #f4f1ff;
+  border-color: #c6b6fc;
+}
+#planActions h3 {
+  font-size: 19px;
+  margin: 0;
+}
+#planActions .row {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+#planActions p {
+  margin: 6px 0 10px;
+}
+#planActions .tier button {
+  width: 100%;
+  padding: 8px;
+}
+#planActions .tier:nth-child(2) button {
+  background: var(--purple);
+  color: white;
+}
+.currentPlan {
+  color: #116454;
+}
+#planActions .packs button {
+  background: white;
+  width: 100%;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 10px;
+  margin-bottom: 5px;
+  padding: 10px 12px;
+}
+#planActions strong {
+  color: #282340;
+}
+#familyPlans small {
+  display: block;
+  margin-top: 10px;
+}
 #source > .photoPick {
   width: 100%;
   padding: 14px;
@@ -1362,6 +1580,31 @@ header nav {
 .greeting h1 {
   font-size: clamp(32px, 5vw, 47px);
   margin-top: 5px;
+}
+#today {
+  margin-top: 18px;
+  padding: 18px;
+  border-radius: 20px;
+  background: #e3f6ef;
+}
+#today .row {
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#today :is(.eyebrow, small) {
+  color: #006759;
+  font-weight: 850;
+}
+#today h2 {
+  font-size: 20px;
+  margin: 10px 0 4px;
+}
+#today p {
+  margin: 0;
+  line-height: 1.4;
+}
+#today button {
+  margin: 14px 0 4px;
 }
 #deskActions {
   margin: 26px 0;
