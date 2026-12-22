@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { contextFor } from "../src/tutor/context.js";
+import { parseExercise } from "../src/notation.js";
 import { familyAccess } from "../server/access.js";
 import { createTutorService } from "../server/tutor-service.js";
 
@@ -81,17 +83,26 @@ test("mobile question and image gates respect origin, family and shared allowanc
   const code = "mobile-test-family-000111";
   const env = {
     OPENAI_API_KEY: "stub",
-    PIANO_TUTOR_CODES: code,
-    PIANO_TUTOR_DAILY_LIMIT: "1",
+    PIANO_TUTOR_CODES: code + "," + second,
+    PIANO_TUTOR_DAILY_LIMIT: "3",
     PIANO_TUTOR_QUESTIONS: "on",
     PIANO_TUTOR_PICTURES: "on",
   };
   let images = 0;
   const server = createTutorService({
     env,
-    generate: async (id) => {
+    provider: async (_, { chat, pictures }) => {
+      assert.ok(pictures);
+      return {
+        answer: "Try it slowly.",
+        illustration: chat.question.includes("short")
+          ? "A bouncing ball."
+          : "A ribbon floats in one curve.",
+      };
+    },
+    generate: async (caption) => {
       images++;
-      assert.equal(id, "staccato");
+      assert.equal(caption, "A bouncing ball.");
       return Response.json({
         data: [
           {
@@ -118,7 +129,25 @@ test("mobile question and image gates respect origin, family and shared allowanc
     "Content-Type": "application/json",
     Authorization: "Bearer " + code,
   };
-  const scene = { scene: "staccato", adultConfirmed: true };
+  async function ask(question) {
+    const r = await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        ...contextFor(parseExercise("C4 D4"), 0),
+        question,
+        adultConfirmed: true,
+      }),
+    });
+    assert.equal(r.status, 200);
+    return (await r.json()).scene;
+  }
+  const firstIdea = await ask("How do I play short notes?");
+  const nextIdea = await ask("How do I play smoothly?");
+  assert.notEqual(firstIdea.id, nextIdea.id);
+  assert.equal(firstIdea.caption, "A bouncing ball.");
+  assert.equal(nextIdea.caption, "A ribbon floats in one curve.");
+  const scene = { scene: firstIdea.id, adultConfirmed: true };
   const send = (data, extra = {}) =>
     fetch(url + "/picture", {
       method: "POST",
@@ -134,7 +163,12 @@ test("mobile question and image gates respect origin, family and shared allowanc
     (await send(scene, { Origin: "https://unknown.example" })).status,
     403,
   );
+  assert.equal(
+    (await send(scene, { Authorization: "Bearer " + second })).status,
+    400,
+  );
   for (const invalid of [
+    { scene: "steadyBeat" },
     { adultConfirmed: false },
     { scene: "invalid" },
     { prompt: "private" },

@@ -34,8 +34,8 @@ const tip = {
 };
 let images = 0;
 const server = createTutorService({
-  generate: async (id) => {
-    assert.equal(id, "steadyBeat");
+  generate: async (description) => {
+    assert.equal(description, "A metronome swings evenly.");
     images++;
     const png = await readFile("e2e/dancing-kites.png");
     return Response.json({ data: [{ b64_json: png.toString("base64") }] });
@@ -52,7 +52,12 @@ const server = createTutorService({
         assert.ok(!init.body.includes(code));
         if (url.endsWith("/moderations")) {
           moderations++;
-          return Response.json({ results: [{ flagged: false }] });
+          const input = JSON.parse(init.body).input;
+          return Response.json({
+            results: (Array.isArray(input) ? input : [input]).map(() => ({
+              flagged: false,
+            })),
+          });
         }
         assert.equal(url, "https://api.openai.com/v1/responses");
         assert.equal(JSON.parse(init.body).store, false);
@@ -69,7 +74,10 @@ const server = createTutorService({
                   type: "output_text",
                   text: JSON.stringify(
                     opts.chat
-                      ? { answer: "Count each step.", scene: "steadyBeat" }
+                      ? {
+                          answer: "Count each step.",
+                          illustration: "A metronome swings evenly.",
+                        }
                       : tip,
                   ),
                 },
@@ -168,6 +176,10 @@ try {
   assert.ok(await page.isVisible(".illustratedKeys"));
   await tap(".musicGuide .icon");
   await tap(".reply .visualAction:last-child");
+  assert.equal(
+    await page.innerText(".sceneCaption"),
+    "A metronome swings evenly.",
+  );
   assert.equal(images, 0);
   await page.check(".pictureCheck input");
   await tap(".picturePrompt button");

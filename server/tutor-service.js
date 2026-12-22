@@ -1,7 +1,7 @@
 // Run behind HTTPS. The mobile API does not serve static files or accept photo uploads.
 import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
-import { pictureRoute } from "./picture-route.js";
+import { createPictures } from "./picture-route.js";
 import { tutorRoute } from "./tutor.js";
 import { checkOrigin } from "./ios.js";
 import { profilesRoute } from "./profiles.js";
@@ -23,11 +23,11 @@ export function createTutorService({
   );
   const profiles = database && profilesRoute(database, access);
   const questions = env.PIANO_TUTOR_QUESTIONS === "on";
-  const pictures = questions && env.PIANO_TUTOR_PICTURES === "on";
-  const picture =
+  const pictures =
+    questions &&
+    env.PIANO_TUTOR_PICTURES === "on" &&
     key &&
-    pictures &&
-    pictureRoute({
+    createPictures({
       key,
       access,
       generate,
@@ -60,11 +60,11 @@ export function createTutorService({
         )
           return res.writeHead(403).end();
         if (
-          picture &&
+          pictures &&
           (req.url === "/api/tutor/picture" ||
             req.url === "/api/v1/tutor/picture")
         ) {
-          if (checkOrigin(req, res, true)) await picture(req, res);
+          if (checkOrigin(req, res, true)) await pictures.handle(req, res);
           return;
         }
         if (req.url === "/api/tutor" || req.url === "/api/v1/tutor")

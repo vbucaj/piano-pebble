@@ -68,7 +68,7 @@ export function tutorRoute({
   provider = askOpenAI,
   access,
   questions = false,
-  pictures = false,
+  pictures,
   allowIOS,
 } = {}) {
   const canAsk = Boolean(key && questions && (!allowIOS || access));
@@ -149,8 +149,18 @@ export function tutorRoute({
     try {
       if (access && !(await access.reserve(family, now)))
         return reply(429, { reason: "family_limit" });
-      const advice = await provider(context, { key, model, signal, chat });
-      reply(200, advice);
+      const advice = await provider(context, {
+        key,
+        model,
+        signal,
+        chat,
+        pictures: Boolean(chat && pictures),
+      });
+      if (!chat) return reply(200, advice);
+      const result = { answer: advice.answer };
+      if (pictures && advice.illustration)
+        result.scene = pictures.offer(advice.illustration, family);
+      reply(200, result);
     } catch (error) {
       if (res.destroyed) return;
       if (error instanceof TutorError)

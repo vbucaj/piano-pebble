@@ -3,7 +3,7 @@ import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { resolve, sep, extname } from "node:path";
 import { scanAvailable, scanRoute } from "./server/scan.js";
-import { pictureRoute } from "./server/picture-route.js";
+import { createPictures } from "./server/picture-route.js";
 import { tutorRoute } from "./server/tutor.js";
 if (process.loadEnvFile) {
   try {
@@ -16,11 +16,11 @@ if (process.loadEnvFile) {
 const questions =
   (process.env.HOST || "127.0.0.1") === "127.0.0.1" &&
   process.env.PIANO_TUTOR_QUESTIONS !== "off";
-const pictures = questions && process.env.PIANO_TUTOR_PICTURES !== "off";
-const picture =
-  pictures &&
+const pictures =
+  questions &&
+  process.env.PIANO_TUTOR_PICTURES !== "off" &&
   process.env.OPENAI_API_KEY &&
-  pictureRoute({ key: process.env.OPENAI_API_KEY });
+  createPictures({ key: process.env.OPENAI_API_KEY });
 const tutor = tutorRoute({ questions, pictures });
 let plans;
 if (process.env.PIANO_BILLING && process.env.PIANO_BILLING !== "off") {
@@ -58,8 +58,8 @@ createServer(async (req, res) => {
     if (plans && path.startsWith("/api/v1/billing/"))
       return await plans.route(req, res, path);
     if (path === "/api/scan") return await scan(req, res);
-    if (path === "/api/tutor/picture" && picture)
-      return await picture(req, res);
+    if (path === "/api/tutor/picture" && pictures)
+      return await pictures.handle(req, res);
     if (path === "/api/tutor") return await tutor(req, res);
     const file = resolve(root, "." + (path === "/" ? "/index.html" : path));
     if (!file.startsWith(root + sep) || !["GET", "HEAD"].includes(req.method))

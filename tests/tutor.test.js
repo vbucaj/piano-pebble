@@ -218,15 +218,13 @@ test("screen question and reply, rejecting unsafe inputs before generation", asy
         });
       assert.equal(body.store, false);
       assert.equal(JSON.parse(body.input).question, chat.question);
-      return Response.json(
-        response({ answer: "Try C with your thumb.", scene: "fingering" }),
-      );
+      return Response.json(response({ answer: "Try C with your thumb." }));
     };
     const reply = askOpenAI(ctx, { chat, request });
     if (flag === -1) {
       const result = await reply;
       assert.equal(result.answer, "Try C with your thumb.");
-      assert.equal(result.scene.id, "fingering");
+      assert.equal(result.illustration, undefined);
     } else await assert.rejects(reply, { reason: "safety" });
     assert.deepEqual(
       paths,
@@ -261,15 +259,65 @@ test("map provider failures to safe categories without forwarding error messages
   }
 });
 
-test("pictures use curated prompts only and do not accept arbitrary input", async () => {
+test("only a screened illustration specific to this reply is offered", async () => {
+  const answer = "Count aloud while the music pauses.";
+  const scene = "A quiet train waits while the station clock keeps ticking.";
+  for (const [illustration, flagged, expected] of [
+    [scene, false, scene],
+    [scene, true, undefined],
+    [scene, undefined, undefined],
+    ["My name is Alex", false, undefined],
+    ["", false, undefined],
+    ["x".repeat(321), false, undefined],
+  ]) {
+    const request = async (url, { body }) => {
+      const data = JSON.parse(body);
+      if (url.endsWith("/moderations")) {
+        if (Array.isArray(data.input)) {
+          assert.deepEqual(data.input, [answer, scene]);
+          return Response.json({ results: [{ flagged: false }, { flagged }] });
+        }
+        return Response.json({ results: [{ flagged: false }] });
+      }
+      assert.deepEqual(data.text.format.schema.properties.illustration, {
+        type: "string",
+      });
+      assert.doesNotMatch(
+        data.instructions,
+        /steadyBeat|stepping stones|songbird/i,
+      );
+      return Response.json(response({ answer, illustration }));
+    };
+    const result = await askOpenAI(ctx, {
+      pictures: true,
+      chat: { question: "How long is this rest?" },
+      request,
+    });
+    assert.equal(result.answer, answer);
+    assert.equal(result.illustration, expected);
+  }
+});
+
+test("image requests illustrate the selected explanation without a fixed subject", async () => {
   const { generatePicture } = await import("../server/pictures.js");
   const calls = [];
   const request = async (url, options) =>
     calls.push({ url, body: JSON.parse(options.body) });
-  await assert.rejects(generatePicture("arbitrary user text", { request }));
-  await generatePicture("staccato", { key: "test", request });
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].body.n, 1);
-  assert.match(calls[0].body.prompt, /lily pad/);
+  const ideas = [
+    "One kite traces a continuous curve.",
+    "Raindrops bounce off a drum in short bursts.",
+  ];
+  for (const idea of ideas)
+    await generatePicture(idea, { key: "test", request });
+  assert.equal(calls.length, 2);
+  for (const [i, call] of calls.entries()) {
+    assert.equal(call.body.n, 1);
+    assert.ok(call.body.prompt.includes(ideas[i]));
+    assert.ok(!call.body.prompt.includes(ideas[1 - i]));
+    assert.doesNotMatch(
+      call.body.prompt,
+      /stepping stones|songbird|headphones/i,
+    );
+  }
   assert.equal(calls[0].url, "https://api.openai.com/v1/images/generations");
 });
