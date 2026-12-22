@@ -1,8 +1,9 @@
-import { generatePicture, sceneIds } from "./pictures.js";
+import { randomUUID } from "node:crypto";
+import { generatePicture } from "./pictures.js";
 import { providerFailure, TutorError } from "./openai.js";
 
 // Image requests have their own, stricter cost limit.
-export function pictureRoute({
+export function createPictures({
   key,
   access,
   generate = generatePicture,
@@ -10,7 +11,18 @@ export function pictureRoute({
 }) {
   let busy = false,
     requests = [];
-  return async function picture(req, res) {
+  // Only moderated ideas from this tutor can be redeemed. Never accept prompt
+  // text from the picture endpoint or hold the original conversation here.
+  const ideas = new Map();
+  function offer(caption, family) {
+    const id = randomUUID();
+    const expiry = setTimeout(() => ideas.delete(id), 30 * 60 * 1000);
+    expiry.unref();
+    ideas.set(id, { caption, family });
+    return { id, title: "Picture it", caption };
+  }
+
+  async function handle(req, res) {
     const fail = (status, reason) => {
       res.writeHead(status, {
         "Content-Type": "application/json",
@@ -30,7 +42,7 @@ export function pictureRoute({
       return fail(403, "origin");
     if (req.headers["content-type"] !== "application/json")
       return fail(415, "type");
-    let id;
+    let idea;
     try {
       const chunks = [];
       let bytes = 0;
@@ -41,12 +53,13 @@ export function pictureRoute({
       }
       const data = JSON.parse(Buffer.concat(chunks).toString());
       if (
-        !sceneIds.includes(data.scene) ||
+        typeof data.scene !== "string" ||
         data.adultConfirmed !== true ||
         Object.keys(data).length !== 2
       )
         return fail(400, "scene");
-      id = data.scene;
+      idea = ideas.get(data.scene);
+      if (!idea || idea.family !== family) return fail(400, "scene");
     } catch {
       return fail(400, "scene");
     }
@@ -62,7 +75,7 @@ export function pictureRoute({
       if (access && !(await access.reserve(family, Date.now())))
         return fail(429, "family_limit");
       requests.push(Date.now());
-      const response = await generate(id, { key, signal, model });
+      const response = await generate(idea.caption, { key, signal, model });
       if (!response.ok) throw await providerFailure(response);
       const encoded = (await response.json()).data?.[0]?.b64_json;
       if (typeof encoded !== "string" || encoded.length > 16000000)
@@ -88,5 +101,6 @@ export function pictureRoute({
     } finally {
       busy = false;
     }
-  };
+  }
+  return { offer, handle };
 }

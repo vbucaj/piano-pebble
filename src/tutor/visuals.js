@@ -215,6 +215,7 @@ function pictureGuide(scene, signal, connection) {
       cache.delete(scene.id);
       if (signal.aborted || !dialog.open) return;
       const messages = {
+        scene: "This idea has expired. Ask me again for a fresh picture idea.",
         quota: "Picture credits have run out. Ask a grown-up to check billing.",
         access: "This account doesn’t have access to the image model.",
         picture_limit: "We’ve reached the hourly picture limit.",
@@ -225,7 +226,7 @@ function pictureGuide(scene, signal, connection) {
       status.textContent = Object.hasOwn(messages, error.message)
         ? messages[error.message]
         : "I couldn’t finish this picture. You can still see the keys.";
-      prompt.hidden = false;
+      prompt.hidden = error.message === "scene";
       adult.checked = false;
       create.disabled = true;
     }
@@ -249,7 +250,7 @@ function pictureGuide(scene, signal, connection) {
     el(
       "small",
       "",
-      "Only a prepared picture idea is sent. Your question, name and sheet music stay out of the image request.",
+      "I’ll draw the idea above. Check it for personal details before you continue.",
     ),
     confirm,
     create,

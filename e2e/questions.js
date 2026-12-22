@@ -29,9 +29,12 @@ try {
       json: {
         answer: "Tap twice and play.",
         scene: {
-          id: "staccato",
-          title: "Light, short hops",
-          caption: "Release each note like a little hop.",
+          id: "reply-" + calls.length,
+          title: "Picture it",
+          caption:
+            calls.length === 1
+              ? "Two drumsticks tap together."
+              : "A parade moves in slow motion.",
         },
       },
     });
@@ -39,7 +42,7 @@ try {
   let pictures = 0;
   await page.route("**/api/tutor/picture", async (route) => {
     assert.deepEqual(route.request().postDataJSON(), {
-      scene: "staccato",
+      scene: "reply-" + (pictures + 1),
       adultConfirmed: true,
     });
     pictures++;
@@ -98,6 +101,18 @@ try {
   await page.locator(".reply").nth(1).waitFor();
   assert.equal(calls[1].previous.question, calls[0].question);
   assert.equal(calls[1].previous.answer, "Tap twice and play.");
+  await page.locator(".reply").nth(1).locator(".visualAction").last().click();
+  assert.equal(
+    await page.innerText(".sceneCaption"),
+    "A parade moves in slow motion.",
+  );
+  assert.ok(await page.isDisabled(".picturePrompt button"));
+  assert.equal(pictures, 1);
+  await page.check(".pictureCheck input");
+  await page.click(".picturePrompt button");
+  await page.waitForSelector(".sceneImage");
+  assert.equal(pictures, 2);
+  await page.click(".musicGuide .icon");
   await page.click("#tipsView");
   await page.click('[data-topic="parent"]');
   await page.click("#chatView");
