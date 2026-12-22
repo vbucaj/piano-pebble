@@ -1,6 +1,7 @@
 import { apiUrl, nativeIOS } from "#platform";
 import { $, icon } from "../ui.js";
 import { contextFor, validAdvice } from "./context.js";
+import { questionPanel, tutorMessage } from "./questions.js";
 import { localAdvice } from "./local.js";
 
 const titles = {
@@ -14,6 +15,8 @@ const dialog = $("tutor");
 
 export function setupTutor({ getLesson, practice, save }) {
   let lesson, context, topic, advice, controller;
+  const questions = questionPanel(endpoint, stop);
+  let allowQuestions = false;
   const buttons = [...$("topics").querySelectorAll("button")];
   $("bird").append(document.querySelector(".tip svg").cloneNode(true));
   const speech = window.speechSynthesis;
@@ -23,7 +26,7 @@ export function setupTutor({ getLesson, practice, save }) {
     speaking = null;
     speech?.cancel();
     $("listen").innerHTML = icon("volume");
-    $("listen").setAttribute("aria-label", "Read Pebble’s tip aloud");
+    $("listen").setAttribute("aria-label", "Read this tip aloud");
   }
   function render() {
     stop();
@@ -118,7 +121,7 @@ export function setupTutor({ getLesson, practice, save }) {
     status.textContent = message;
     access.hidden = false;
     generate.disabled = false;
-    generate.textContent = "Get AI tips";
+    generate.textContent = "Coach me";
     code.focus();
     generate.scrollIntoView({ block: "nearest" });
   }
@@ -126,6 +129,7 @@ export function setupTutor({ getLesson, practice, save }) {
     if (e.key === "Enter") generate.click();
   };
   dialog.onclose = () => {
+    questions.reset();
     clearInput();
     controller?.abort();
     stop();
@@ -135,11 +139,12 @@ export function setupTutor({ getLesson, practice, save }) {
     advice = value;
     resetSave();
     generate.hidden = true;
-    status.textContent = "AI tips by OpenAI · Check the notes with a grown-up.";
+    status.textContent = "Here’s my tip for this part. Let’s try it slowly!";
     render();
     dialog.scrollTop = 0;
   }
   $("ask").onclick = $("parentHelp").onclick = async (event) => {
+    questions.reset();
     resetSave();
     lesson = getLesson();
     const { song, pos } = lesson;
@@ -159,7 +164,7 @@ export function setupTutor({ getLesson, practice, save }) {
     status.textContent = "Built-in guide · Works on this device";
     generate.hidden = true;
     generate.disabled = false;
-    generate.textContent = "Get AI tips";
+    generate.textContent = "Coach me";
     const cached = cache.get(song)?.get(pos);
     if (cached) showAI(cached);
     else {
@@ -168,6 +173,8 @@ export function setupTutor({ getLesson, practice, save }) {
     }
     dialog.showModal();
     dialog.scrollTop = 0;
+    if (cached && allowQuestions)
+      questions.open(context, signal, topic === "parent");
     if (cached || !endpoint) return;
     await connect(signal);
   };
@@ -192,14 +199,16 @@ export function setupTutor({ getLesson, practice, save }) {
         return;
       }
       needsCode = info.requiresCode === true;
+      allowQuestions = !nativeIOS && !needsCode && info.questions === true;
+      if (allowQuestions) questions.open(context, signal, topic === "parent");
       status.textContent =
-        "Built-in guide · AI tips send musical details to OpenAI. Your photo and name stay out of the request.";
-      generate.textContent = "Get AI tips";
+        "Built-in guide · Choose Coach me to share musical details with your online AI tutor. Your photo stays here.";
+      generate.textContent = "Coach me";
       generate.hidden = false;
     } catch {
       if (!nativeIOS || signal.aborted) return;
       status.textContent =
-        "The online tutor couldn’t connect. The built-in guide still works.";
+        "I couldn’t connect. We can still practice with the built-in guide.";
       reconnect = true;
       generate.textContent = "Reconnect";
       generate.hidden = false;
@@ -216,18 +225,16 @@ export function setupTutor({ getLesson, practice, save }) {
     const invitation = needsCode ? sessionCode || code.value.trim() : "";
     if (needsCode && !invitation)
       return promptCode(
-        "A grown-up can unlock AI tips. Only musical details go to OpenAI.",
+        "Ask a grown-up to unlock my tips. Only musical details go to the online AI tutor.",
       );
     if (/^sk-/i.test(invitation)) {
       clearInput();
-      return promptCode(
-        "Use your family code here. Never enter an OpenAI key.",
-      );
+      return promptCode("Use your family code here. Never enter an API key.");
     }
     clearInput();
     const { song, pos } = lesson;
     generate.disabled = true;
-    status.textContent = "Pebble is preparing your AI tips…";
+    status.textContent = "Let me look at this measure…";
     try {
       const response = await fetch(endpoint, {
         method: "POST",
@@ -258,7 +265,14 @@ export function setupTutor({ getLesson, practice, save }) {
         generate.disabled = false;
         return;
       }
-      if (!response.ok) throw Error();
+      if (!response.ok) {
+        const detail = await response.json().catch(() => ({}));
+        if (signal.aborted) return;
+        status.textContent = tutorMessage(detail.reason);
+        generate.textContent = "Try again";
+        generate.disabled = false;
+        return;
+      }
       const value = await response.json();
       if (signal.aborted) return;
       if (!validAdvice(value, context)) throw Error();
@@ -268,13 +282,13 @@ export function setupTutor({ getLesson, practice, save }) {
       showAI(value);
     } catch {
       if (signal.aborted) return;
-      status.textContent =
-        "AI tips are unavailable. You can keep practicing with the built-in guide.";
-      generate.textContent = "Try AI again";
+      status.textContent = tutorMessage();
+      generate.textContent = "Try again";
       generate.disabled = false;
     }
   };
   return function clearTutor() {
+    questions.reset();
     controller?.abort();
     stop();
     clearInput();

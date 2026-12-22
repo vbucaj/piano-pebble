@@ -31,10 +31,20 @@ export function journal(storage, onChange) {
     });
     selected = id;
   }
-  function nameProfile(name, id) {
+  // Store tutor nicknames outside learner records so they never sync to backups.
+  function tutorName(id = selected) {
+    const value = state.tutorNames?.[id];
+    return id && typeof value === "string" ? value : "";
+  }
+  function nameProfile(name, id, tutor) {
     const fresh = !id;
     id ??= uid();
     change((next) => {
+      if (tutor !== undefined) {
+        if (tutor.trim())
+          (next.tutorNames ??= {})[id] = tutor.trim().slice(0, 18);
+        else if (next.tutorNames) delete next.tutorNames[id];
+      }
       if (fresh) {
         next.profiles.push({ id, name, lessons: [] });
         next.selected = id;
@@ -44,6 +54,7 @@ export function journal(storage, onChange) {
   }
   function removeProfile(id) {
     change((next) => {
+      if (next.tutorNames) delete next.tutorNames[id];
       next.profiles = next.profiles.filter((p) => p.id !== id);
       if (next.selected === id) next.selected = null;
     });
@@ -78,6 +89,7 @@ export function journal(storage, onChange) {
     active,
     select,
     nameProfile,
+    tutorName,
     removeProfile,
     find,
     lesson,

@@ -39,6 +39,12 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
     /* Guest playback stays available. */
   }
   const person = () => store?.active();
+  const tutorName = () => store?.tutorName() || "Pebble";
+  function showTutorName() {
+    const name = tutorName();
+    $("askLabel").textContent = $("tutorTitle").textContent = "Ask " + name;
+    $("tutorHello").textContent = "Hi, I’m " + name + "!";
+  }
   const current = () => store?.lesson(currentId);
 
   function failed() {
@@ -106,6 +112,7 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
     plans = false;
     currentId = playingPlan = lastProgress = null;
     $("accountInfo").textContent = $("accountError").textContent = "";
+    $("tutorName").value = "";
     $("entry").value = "";
     $("accountForm").onsubmit = null;
     $("removeItem").onclick = null;
@@ -121,6 +128,7 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
   }
   function render() {
     const active = person();
+    showTutorName();
     $("profileLabel").textContent = active?.name || "Profiles";
     const showDesk = home && !!active?.lessons.length;
     $("welcome").hidden = !home || showDesk;
@@ -204,7 +212,7 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
     list.append(
       element(
         "small",
-        "In any lesson, open Ask Pebble to save another exercise.",
+        "In any lesson, open Ask " + tutorName() + " to save another exercise.",
         "planHint",
       ),
     );
@@ -231,7 +239,7 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
       element(
         "span",
         !plan.id
-          ? "Pebble suggests"
+          ? tutorName() + " suggests"
           : plan.done
             ? "✓ Practiced"
             : "Measure " + plan.bar,
@@ -268,7 +276,7 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
     );
     const tips = element("details");
     tips.append(
-      element("summary", "Pebble’s tips"),
+      element("summary", tutorName() + "’s tips"),
       element("p", advice.step),
       element("b", "Parent tip"),
       element("p", advice.parent),
@@ -340,6 +348,8 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
     modal.scrollTop = 0;
   }
   function form(label, value, submit, save, max = 60) {
+    $("tutorNameRow").hidden = label !== "Nickname";
+    $("tutorName").value = "";
     $("accountForm").hidden = false;
     $("entryLabel").textContent = label;
     $("entry").placeholder = label === "Nickname" ? "Maya" : label;
@@ -388,7 +398,8 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
             "That nickname is taken. Try a different one.";
           return;
         }
-        store.nameProfile(name, edit?.id);
+        store.nameProfile(name, edit?.id, $("tutorName").value);
+        showTutorName();
         if (edit) {
           modal.close();
           render();
@@ -396,6 +407,7 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
       },
       24,
     );
+    if (edit) $("tutorName").value = store.tutorName(edit.id);
     if (!edit) $("guest").hidden = false;
     if (edit) {
       $("removeItem").hidden = false;
@@ -573,5 +585,5 @@ export function setupProfiles({ snapshot, restore, reset, stop, run }) {
         });
     }
   }
-  return { bind, screen, sync, save, drilling };
+  return { bind, screen, sync, save, drilling, tutorName };
 }

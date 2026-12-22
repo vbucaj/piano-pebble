@@ -36,7 +36,7 @@ The live check uses a synthetic three-note measure, consumes one family request 
 
 For optional local Mac development, complete the [iPhone prerequisites](iphone.md) and run `npm run ios:open` in the same shell with the exported address. Only the HTTPS origin goes into the app. Changing that address requires a rebuild. For an offline Actions build, delete the tutor origin variable and start a fresh workflow. For local Mac builds, unset all three iPhone origin variables and run `npm run ios:sync`.
 
-On the phone, open a sample and tap **Ask Pebble → Get AI tips**. A grown-up pastes the family code and taps **Get AI tips** again. Check for **AI tips by OpenAI**, try **Parent tip** and play **Show me slowly**. End the guest session before handing the phone to another family. Switching learners or ending the session clears the invitation from app memory.
+On the phone, open a sample and tap **Ask Pebble → Coach me**. A grown-up pastes the family code and taps **Coach me** again. Check for **Here’s my tip for this part**, try **Parent tip** and play **Show me slowly**. End the guest session before handing the phone to another family. Switching learners or ending the session clears the invitation from app memory.
 
 Once the service checks pass, [return to the iPhone build and test steps](README.md#3-test-on-an-iphone).
 
