@@ -1,5 +1,7 @@
 # Portable PianoPebble API
 
+[Start here · iPhone release checklist](README.md) / Optional server and learner backups
+
 The same Docker image can run on Render, Cloud Run or a container host with a reverse proxy. PostgreSQL holds the family library and rolling tutor usage. The iPhone uses a versioned HTTPS API. Practice, audio and scanning still run locally.
 
 ## Local development

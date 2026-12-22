@@ -2,6 +2,10 @@
 
 **Piano practice, together.** Help your child practice even if you can’t read music. Take a photo of an exercise from their piano book. PianoPebble shows them which keys to press and gives you a question to ask and one thing to listen for.
 
+> **[Start here · Run PianoPebble and release it on iPhone](docs/README.md)**
+>
+> [Try Ask Pebble locally](docs/README.md#test-ask-pebble-locally), set up TestFlight, connect the optional OpenAI tutor and publish on the App Store.
+
 ## Try it with one phone
 
 <p align="center">
@@ -20,7 +24,7 @@
 
 ![Dancing Kites playing in PianoPebble. A moving column follows the beat while teal and purple notes light up above the matching keys and numbered fingers.](docs/images/dancing-kites.gif)
 
-[Watch with sound (12s)](docs/images/dancing-kites.mp4?raw=1) · [Sample score](e2e/dancing-kites.png) · [Run locally](#run-the-full-reader) · [iPhone setup](#iphone-app)
+[Watch with sound (12s)](docs/images/dancing-kites.mp4?raw=1) · [Sample score](e2e/dancing-kites.png) · [Run locally](#run-the-full-reader) · [iPhone release checklist](docs/README.md)
 
 **Watch the first two beats of _Dancing Kites_.** The left little finger holds C3 for two beats while the right hand moves from E4 to F4. Look for one hollow half note below two filled quarter notes. Can you hear the low note ringing under both high notes?
 
@@ -127,9 +131,7 @@ Open http://127.0.0.1:3000 in a modern browser. For mobile devices, use HTTPS wi
 
 ## iPhone app
 
-Follow the [Windows and Mac TestFlight guide](docs/testflight.md) to install a beta on your iPhone and invite parents or teachers by email. GitHub Actions runs Xcode on a hosted Mac. The [iPhone TestFlight workflow](https://github.com/vbucaj/piano-pebble/actions/workflows/testflight.yml) is already installed. Complete the Apple and GitHub setup in the guide before starting your first build.
-
-The [iPhone development guide](docs/iphone.md) covers the Xcode project, native photo capture, offline recognition, optional server setup and device checks.
+Use the [release checklist](docs/README.md) for signing, TestFlight, optional AI and App Store submission. For development only, see [local iPhone setup](docs/iphone.md).
 
 ## Portable backend
 
@@ -142,6 +144,8 @@ The [Docker and PostgreSQL guide](docs/portable-api.md) covers the versioned API
 Use the [private tutor setup](docs/private-tutor.md) for an invitation-only iPhone beta. The tutor endpoint requires a family code, accepts only music data, and works independently of photo scanning. A Render Blueprint and a connection check are included.
 
 ### Enable OpenAI coaching for local web development
+
+For a Windows walkthrough, see [Test Ask Pebble locally](docs/README.md#test-ask-pebble-locally). It covers private key storage, startup, the sample lesson and invitation testing.
 
 1. Set `OPENAI_API_KEY` in the **server** environment or in a private, git-ignored `.env` next to `serve.js`. Use a dedicated OpenAI API project with billing enabled. Never put the key in client code, in `dist`, or in a chat message.
 2. Optionally set `OPENAI_MODEL` to a Responses model with strict Structured Outputs. The default is `gpt-6-luna`. Restart the Node server with `npm start` after configuration changes. Static exports use the built-in guide only.

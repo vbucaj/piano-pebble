@@ -1,8 +1,10 @@
 # PianoPebble private iPhone beta with GitHub Actions
 
+[Start here · iPhone release checklist](README.md) / Apple signing and beta testing
+
 ## Start here on Windows or Mac
 
-**PianoPebble’s TestFlight workflow is already installed.** There’s no code to review or merge to get started. GitHub provides the Mac that builds the app. You can do the setup from a Windows PC or a Mac and test on an iPhone running iOS 17.4 or later.
+**PianoPebble’s TestFlight workflow is already installed.** It builds the code on GitHub’s `main` branch. Check that the changes you want are there before starting a release. GitHub provides the Mac that builds the app. You can do the setup from a Windows PC or a Mac and test on an iPhone running iOS 17.4 or later.
 
 ### Find the workflow in GitHub
 
@@ -182,6 +184,8 @@ Leave environment variables empty for on-device practice, scanning and built-in 
 
 [Apple’s internal testing instructions](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/) · [Installing TestFlight builds](https://testflight.apple.com/)
 
+If your own device test is enough, [return to the release checklist](README.md#4-submit-and-release). External testing is optional.
+
 ## 6. Invite parents and teachers privately
 
 **Use an external group with email invitations only.** Keep the public link disabled. Testers need an iPhone with iOS 17.4 or later and TestFlight. They do not need a paid membership, repository access or a role in App Store Connect.
@@ -209,7 +213,7 @@ For AI testing, add the steps **Ask Pebble → Get AI tips → enter the dedicat
 
 After approval, open **PianoPebble Families → + next to Testers → Email**. Enter one adult’s name and email, then confirm **Add** or **Invite**. If manual notification is enabled, go to **TestFlight → Builds → iOS** and click **Notify Testers** for this build. Share any tutor code separately with the adult.
 
-> **Second milestone reached** — Confirm the tester installed and played a lesson. Check their installation in TestFlight. Leave the public link off and stop before public App Store submission.
+> **Second milestone reached** — Confirm the tester installed and played a lesson. Check their installation in TestFlight. Leave the public link off for a private beta. When the release build is ready, [continue to App Store submission](README.md#4-submit-and-release).
 
 [Apple’s test information fields](https://developer.apple.com/help/app-store-connect/test-a-beta-version/provide-test-information/) · [Email invitations and review](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/)
 
