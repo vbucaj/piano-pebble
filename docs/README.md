@@ -41,12 +41,45 @@ Test-Path .\dist\index.html
 
 **Expect `True`.** Keep the same PowerShell window open. Repeat installation only when dependencies change. Rebuild after changing the page or client code.
 
-### B. Add the OpenAI key privately
+### B. Add your OpenAI key to the project `.env`
 
-1. In the [OpenAI API dashboard](https://platform.openai.com/), choose a dedicated project. Check API billing, set a spending alert and [create a project key](https://developers.openai.com/api/docs/quickstart). API usage is billed separately from ChatGPT. Keep the key out of Git, screenshots, chat, browser code and the family code box.
-2. Pick **one** file below. A Git ignore rule prevents ordinary staging but does not restrict who can read a file. On a shared PC, check **Properties → Security** before adding a key. Only use a file private to your account and trusted administrators.
+PianoPebble automatically reads `.env` beside `serve.js`. Set it up once. For built-in tips only, skip to C.
 
-**Recommended for a shared checkout.** Keep a local `.env` in your Windows profile. This preserves the existing project file.
+1. Choose a dedicated project in the [OpenAI API dashboard](https://platform.openai.com/). Check API billing, set a spending alert and [create a project key](https://developers.openai.com/api/docs/quickstart). API usage is billed separately from ChatGPT.
+2. From the project folder, check that Git ignores the file. Expect `.env` from the first command and no output from the second. If either check fails, stop before adding the key.
+
+```powershell
+git check-ignore .env
+git ls-files -- .env
+```
+
+3. Check **Properties → Security** in Windows. Git ignore rules do not restrict local access. If the project is read-only or other users can read the file, use the [private file alternative](#alternative-setup-for-a-private-key-file) below. Otherwise open the existing file or create it from the example if missing.
+
+```powershell
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item .env.example .env }
+notepad.exe .env
+```
+
+4. In Notepad, update the existing lines or add them if missing. Replace the placeholder with your key. The model line is optional. Keep other settings intact, save as `.env` without a `.txt` extension and close Notepad. Keep the key out of Git, chat, browser code and the family code box.
+
+```dotenv
+OPENAI_API_KEY=replace_with_your_project_key
+OPENAI_MODEL=gpt-6-luna
+```
+
+### C. Start PianoPebble
+
+From the project folder, run this each time you want to start the app with the project `.env`.
+
+```powershell
+npm.cmd start
+```
+
+The default address is `127.0.0.1:3000`. If port 3000 is busy, set `$env:PORT = '3002'` before starting and use [port 3002](http://127.0.0.1:3002/) for all links below. Keep using the same address and port to see saved lessons.
+
+#### Alternative setup for a private key file
+
+Skip this if you used the project file. To store your key outside the checkout, run these lines once. Check the file permissions and save the same key settings shown in B.
 
 ```powershell
 $folder = Join-Path $env:LOCALAPPDATA 'PianoPebble'
@@ -56,36 +89,17 @@ if (-not (Test-Path -LiteralPath $config)) { New-Item -ItemType File -Path $conf
 notepad.exe $config
 ```
 
-**Alternative for a private, writable project folder.** Use the `.env` beside `serve.js`. Confirm `git check-ignore .env` prints `.env`. If it does not, stop and check the ignore rules. Open the existing file or create it from the example only if missing.
+For this option, start the app from the project folder with the following command **instead of** `npm.cmd start`. It also works in a new PowerShell window.
 
 ```powershell
-git check-ignore .env
-$config = Join-Path (Get-Location) '.env'
-if (-not (Test-Path -LiteralPath $config)) { Copy-Item .env.example $config }
-notepad.exe $config
+node --env-file="$env:LOCALAPPDATA\PianoPebble\.env" serve.js
 ```
 
-**Save the key.** In Notepad, edit existing entries or add missing ones. Replace the placeholder with your key. Keep other settings intact. Save as `.env`, with no `.txt` extension. Leave the model line out to use the project default.
+Existing shell variables take precedence over either file. The server still reads the project `.env` for missing settings. Keep the key in one place and restart after editing it.
 
-```dotenv
-OPENAI_API_KEY=replace_with_your_project_key
-OPENAI_MODEL=gpt-6-luna
-```
+#### Check the running app
 
-### C. Start PianoPebble
-
-1. In the **same** window, start the server. These settings keep the server on this PC. OpenAI usage can still cost money. The command works with either file from B. The server also reads the project `.env` for missing settings. Existing shell values take precedence, so start with a clean shell if switching keys.
-
-```powershell
-$env:HOST = '127.0.0.1'
-$env:PORT = '3000'
-node --env-file="$config" serve.js
-```
-
-**When you reopen PowerShell**, return to the project folder, repeat just the `$config = ...` line from B for your file (for the profile option, also repeat the `$folder = ...` line), then run the three startup lines above.
-
-2. Leave PowerShell running. Open [PianoPebble](http://127.0.0.1:3000/) in Chrome or Edge. Use this address each time so your saved lessons appear.
-3. In separate tabs, open [reader status](http://127.0.0.1:3000/api/scan) and [tutor status](http://127.0.0.1:3000/api/tutor). Both should show `{"available":true}`. This checks for reader files and a configured key. Only a real request confirms OpenAI access.
+Leave PowerShell running. Open [PianoPebble](http://127.0.0.1:3000/) in Chrome or Edge. Check [reader status](http://127.0.0.1:3000/api/scan) and [tutor status](http://127.0.0.1:3000/api/tutor). With models installed and a key set, both should show `{"available":true}`. Tutor status checks for a key without contacting OpenAI. If you skipped the key, expect `false` and use built-in tips in D.
 
 ### D. Try a complete lesson
 
@@ -98,7 +112,7 @@ node --env-file="$config" serve.js
 
 | Symptom                                   | What to check                                                                                                                                                                                                                                                                                                    |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The server is silent or says `EADDRINUSE` | Silence is normal. Try the local check. If the port is occupied, stop the old server or choose another port and change both URLs.                                                                                                                                                                                |
+| The server is silent or says `EADDRINUSE` | Silence is normal. Try the local check. If the port is occupied, stop the old server or choose another port and update all links.                                                                                                                                                                                |
 | Reader status is false                    | Stop the server, rerun `npm.cmd run models` and `npm.cmd run build`, check that `PIANO_SERVER_SCAN` is not set to `off`, then restart.                                                                                                                                                                           |
 | No **Get AI tips**                        | Use the local HTTP URL. An exported HTML file or the hosted demo cannot read your PC’s settings. Check the filename, restart and check `/api/tutor` again.                                                                                                                                                       |
 | Available is true but AI fails            | Check project credits, key permissions, [model access](https://developers.openai.com/api/docs/models/gpt-6-luna) and [Moderation](https://developers.openai.com/api/docs/guides/moderation). A 429 from this server means wait before retrying. A 502 can mean provider failure, timeout or a rejected response. |
@@ -107,9 +121,10 @@ node --env-file="$config" serve.js
 
 The full web app is ready after D. Only continue here to test the iPhone invitation requirement. Port 3010 serves an API with no web page.
 
-Stop the website first. In the same window, use the same key file and a temporary invitation. Use a test configuration with no `DATABASE_URL` set in the shell or the chosen file. The service runs database migrations on startup if it finds that variable.
+Stop the website first. These commands assume the project file. For the private file, replace the first line with `$config = Join-Path $env:LOCALAPPDATA 'PianoPebble\.env'`. Use a test configuration with no `DATABASE_URL` set in the shell or the chosen file. The service runs database migrations on startup if it finds that variable.
 
 ```powershell
+$config = '.env'
 $env:HOST = '127.0.0.1'
 $env:PORT = '3010'
 $env:PIANO_TUTOR_CODES = node -p "require('node:crypto').randomBytes(24).toString('hex')"
