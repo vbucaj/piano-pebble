@@ -10,7 +10,7 @@ const assets = [
   "models/encoder.onnx",
   "models/decoder_loop.onnx",
 ];
-function available() {
+export function scanAvailable() {
   return (
     process.env.PIANO_SERVER_SCAN !== "off" &&
     assets.every((f) => existsSync("dist/" + f))
@@ -56,7 +56,7 @@ function readPage(pixels, width, height, signal) {
 
 // The client sends a bounded grayscale raster, with no original file or EXIF.
 // No uploads are written to disk, logged, or sent to other services.
-export function scanRoute(reader = readPage, enabled = available) {
+export function scanRoute(reader = readPage, enabled = scanAvailable, billing) {
   let running = false;
   return async (req, res) => {
     if (!checkOrigin(req, res)) return;
@@ -69,7 +69,11 @@ export function scanRoute(reader = readPage, enabled = available) {
       });
       res.end(JSON.stringify(body));
     }
-    if (req.method === "GET") return send(200, { available: enabled() });
+    if (req.method === "GET")
+      return send(200, {
+        available: enabled(),
+        ...(billing ? { billing: true } : {}),
+      });
     if (req.method !== "POST") return send(405);
     if (!enabled()) return send(503);
     if (req.headers["content-type"] !== "application/octet-stream")
@@ -103,6 +107,7 @@ export function scanRoute(reader = readPage, enabled = available) {
     if (running) return send(429);
     running = true;
     const controller = new AbortController();
+    let slot;
     const timer = setTimeout(() => controller.abort(), 90000);
     res.once("close", () => controller.abort());
     try {
@@ -115,13 +120,31 @@ export function scanRoute(reader = readPage, enabled = available) {
         }
       }
       if (pixels.length !== size) return send(400);
+      if (billing) {
+        slot = await billing.reserve(req);
+        if (slot.status) return send(slot.status);
+        if (controller.signal.aborted) return send(504);
+      }
       const scan = await reader(pixels, width, height, controller.signal);
       if (!scan) return send(422);
-      send(200, typeof scan === "string" ? { xml: scan } : scan);
+      const result = typeof scan === "string" ? { xml: scan } : scan;
+      if (slot) {
+        try {
+          billing.validate(result.xml);
+        } catch {
+          return send(422);
+        }
+        if (controller.signal.aborted) return send(504);
+        if (!(await slot.finish(true))) return send(503);
+        slot = null;
+      }
+      send(200, result);
     } catch {
       send(controller.signal.aborted ? 504 : 503);
     } finally {
       clearTimeout(timer);
+      // A database outage leaves a short-lived reservation, never a debit.
+      if (slot?.finish) await slot.finish(false).catch(() => {});
       running = false;
     }
   };

@@ -218,12 +218,16 @@ test("screen question and reply, rejecting unsafe inputs before generation", asy
         });
       assert.equal(body.store, false);
       assert.equal(JSON.parse(body.input).question, chat.question);
-      return Response.json(response({ answer: "Try C with your thumb." }));
+      return Response.json(
+        response({ answer: "Try C with your thumb.", scene: "fingering" }),
+      );
     };
     const reply = askOpenAI(ctx, { chat, request });
-    if (flag === -1)
-      assert.deepEqual(await reply, { answer: "Try C with your thumb." });
-    else await assert.rejects(reply, { reason: "safety" });
+    if (flag === -1) {
+      const result = await reply;
+      assert.equal(result.answer, "Try C with your thumb.");
+      assert.equal(result.scene.id, "fingering");
+    } else await assert.rejects(reply, { reason: "safety" });
     assert.deepEqual(
       paths,
       flag === 0
@@ -255,4 +259,17 @@ test("map provider failures to safe categories without forwarding error messages
     const result = await send(route, ctx);
     assert.deepEqual(result.data, { reason });
   }
+});
+
+test("pictures use curated prompts only and do not accept arbitrary input", async () => {
+  const { generatePicture } = await import("../server/pictures.js");
+  const calls = [];
+  const request = async (url, options) =>
+    calls.push({ url, body: JSON.parse(options.body) });
+  await assert.rejects(generatePicture("arbitrary user text", { request }));
+  await generatePicture("staccato", { key: "test", request });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].body.n, 1);
+  assert.match(calls[0].body.prompt, /lily pad/);
+  assert.equal(calls[0].url, "https://api.openai.com/v1/images/generations");
 });

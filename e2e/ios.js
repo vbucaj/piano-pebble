@@ -149,6 +149,10 @@ try {
   assert.ok(await page.locator(".current .noteHalo").first().isVisible());
   await page.tap("#ask");
   assert.ok(await page.isHidden("#generate"));
+  await page.tap("#tipVisuals button");
+  assert.ok(await page.isVisible(".musicGuide .illustratedKeys"));
+  assert.ok(await page.isVisible(".beatBlock[aria-pressed=true]"));
+  await page.tap(".musicGuide .icon");
   assert.deepEqual(
     requests.filter(
       (url) =>

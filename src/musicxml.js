@@ -5,8 +5,8 @@ const get = (node, selector) =>
 const round = (x) => Math.round(x * 10000) / 10000;
 // Read each part independently. MusicXML backup/forward movements reposition
 // the cursor within a measure for independent voices and the lower staff.
-export function transcribe(xml) {
-  const doc = new DOMParser().parseFromString(xml, "application/xml");
+export function transcribe(xml, Parser = DOMParser) {
+  const doc = new Parser().parseFromString(xml, "application/xml");
   const measures = [];
   for (const part of doc.querySelectorAll("score-partwise > part")) {
     let meter,

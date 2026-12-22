@@ -1,6 +1,7 @@
 // Run behind HTTPS. The mobile API does not serve static files or accept photo uploads.
 import { createServer } from "node:http";
 import { pathToFileURL } from "node:url";
+import { pictureRoute } from "./picture-route.js";
 import { tutorRoute } from "./tutor.js";
 import { checkOrigin } from "./ios.js";
 import { profilesRoute } from "./profiles.js";
@@ -10,6 +11,7 @@ import { familyAccess } from "./access.js";
 export function createTutorService({
   env = process.env,
   provider,
+  generate,
   database,
 } = {}) {
   const key = env.OPENAI_API_KEY?.trim();
@@ -20,7 +22,20 @@ export function createTutorService({
     database,
   );
   const profiles = database && profilesRoute(database, access);
+  const questions = env.PIANO_TUTOR_QUESTIONS === "on";
+  const pictures = questions && env.PIANO_TUTOR_PICTURES === "on";
+  const picture =
+    key &&
+    pictures &&
+    pictureRoute({
+      key,
+      access,
+      generate,
+      model: env.OPENAI_IMAGE_MODEL || undefined,
+    });
   const tutor = tutorRoute({
+    questions,
+    pictures,
     key: key || "",
     model: env.OPENAI_MODEL || defaultModel,
     access,
@@ -44,6 +59,14 @@ export function createTutorService({
           req.headers.origin !== "capacitor://localhost"
         )
           return res.writeHead(403).end();
+        if (
+          picture &&
+          (req.url === "/api/tutor/picture" ||
+            req.url === "/api/v1/tutor/picture")
+        ) {
+          if (checkOrigin(req, res, true)) await picture(req, res);
+          return;
+        }
         if (req.url === "/api/tutor" || req.url === "/api/v1/tutor")
           return await tutor(req, res);
         if (

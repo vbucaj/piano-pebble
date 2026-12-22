@@ -76,3 +76,92 @@ test("database mode requires stable, unique family identifiers and supports code
     );
   }
 });
+
+test("mobile question and image gates respect origin, family and shared allowance", async (t) => {
+  const code = "mobile-test-family-000111";
+  const env = {
+    OPENAI_API_KEY: "stub",
+    PIANO_TUTOR_CODES: code,
+    PIANO_TUTOR_DAILY_LIMIT: "1",
+    PIANO_TUTOR_QUESTIONS: "on",
+    PIANO_TUTOR_PICTURES: "on",
+  };
+  let images = 0;
+  const server = createTutorService({
+    env,
+    generate: async (id) => {
+      images++;
+      assert.equal(id, "staccato");
+      return Response.json({
+        data: [
+          {
+            b64_json:
+              "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIW2P4//8/AwAI/AL+O2gF1wAAAABJRU5ErkJggg==",
+          },
+        ],
+      });
+    },
+  });
+  await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+  t.after(() => server.close());
+  const base = "http://127.0.0.1:" + server.address().port;
+  const url = base + "/api/v1/tutor";
+  const info = await (await fetch(url)).json();
+  assert.deepEqual(info, {
+    available: true,
+    questions: true,
+    pictures: true,
+    requiresCode: true,
+  });
+  const headers = {
+    Origin: "capacitor://localhost",
+    "Content-Type": "application/json",
+    Authorization: "Bearer " + code,
+  };
+  const scene = { scene: "staccato", adultConfirmed: true };
+  const send = (data, extra = {}) =>
+    fetch(url + "/picture", {
+      method: "POST",
+      headers: { ...headers, ...extra },
+      body: JSON.stringify(data),
+    });
+  assert.equal(
+    (await fetch(url + "/picture", { method: "OPTIONS", headers })).status,
+    204,
+  );
+  assert.equal((await send(scene, { Authorization: "" })).status, 401);
+  assert.equal(
+    (await send(scene, { Origin: "https://unknown.example" })).status,
+    403,
+  );
+  for (const invalid of [
+    { adultConfirmed: false },
+    { scene: "invalid" },
+    { prompt: "private" },
+    { scene: "constructor" },
+  ])
+    assert.equal((await send({ ...scene, ...invalid })).status, 400);
+  assert.equal(images, 0);
+  const result = await send(scene);
+  assert.equal(result.status, 200);
+  assert.equal(result.headers.get("content-type"), "image/png");
+  assert.equal(result.headers.get("cache-control"), "no-store");
+  assert.equal((await send(scene)).status, 429);
+  assert.equal(images, 1);
+});
+test("default mobile backend has neither typed chat nor picture generation", async (t) => {
+  const server = createTutorService({
+    env: { OPENAI_API_KEY: "test", PIANO_TUTOR_CODES: first },
+  });
+  await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+  t.after(() => server.close());
+  const base = "http://127.0.0.1:" + server.address().port;
+  assert.deepEqual(await (await fetch(base + "/api/tutor")).json(), {
+    available: true,
+    requiresCode: true,
+  });
+  assert.equal(
+    (await fetch(base + "/api/tutor/picture", { method: "POST" })).status,
+    404,
+  );
+});

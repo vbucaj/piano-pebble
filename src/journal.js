@@ -56,6 +56,7 @@ export function journal(storage, onChange) {
     change((next) => {
       if (next.tutorNames) delete next.tutorNames[id];
       next.profiles = next.profiles.filter((p) => p.id !== id);
+      if (next.daily) delete next.daily[id];
       if (next.selected === id) next.selected = null;
     });
     if (selected === id) selected = null;
@@ -132,13 +133,37 @@ export function journal(storage, onChange) {
       );
     },
     removeLesson(id) {
-      change((_, p) => {
+      change((next, p) => {
+        if (next.daily?.[selected]?.lessonId === id)
+          next.daily[selected] = { days: next.daily[selected].days };
         p.lessons = p.lessons.filter((l) => l.id !== id);
       });
     },
     complete(id, planId, done) {
       editLesson(id, (l) => {
         l.plans.find((p) => p.id === planId).done = done;
+      });
+    },
+    // Daily check-ins stay local and out of cloud profile snapshots.
+    practiceDays() {
+      return state.daily?.[selected]?.days ?? [];
+    },
+    lastPractice() {
+      return state.daily?.[selected];
+    },
+    finishDaily(id, planId, day, bar) {
+      change((next, person) => {
+        const lesson = person.lessons.find((item) => item.id === id);
+        if (!lesson) throw Error("Missing lesson");
+        if (planId) lesson.plans.find((plan) => plan.id === planId).done = true;
+        next.daily ??= {};
+        const days = next.daily[selected]?.days ?? [];
+        next.daily[selected] = {
+          days: [...new Set([...days, day])].sort().slice(-7),
+          lessonId: id,
+          bookmark: lesson.pos,
+          bar,
+        };
       });
     },
     removePlan(id, planId) {

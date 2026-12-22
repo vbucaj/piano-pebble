@@ -24,6 +24,7 @@
         <button class="link" id="help" aria-label="How it works">
           <span aria-hidden="true">?</span><b>How it works</b>
         </button>
+        <button id="browsePlans" aria-haspopup="dialog" hidden>Plans</button>
         <button class="link" id="home" hidden>← Home</button>
         <button id="profiles" aria-haspopup="dialog">
           <span data-i="person"></span><b id="profileLabel">Profiles</b>
@@ -43,6 +44,7 @@
             <h1 id="hello"></h1>
           </div>
         </div>
+        <section id="today" aria-label="Today’s practice" hidden></section>
         <div class="row" id="deskActions">
           <button class="primary" id="another">
             <span data-i="camera"></span>Scan a lesson
@@ -434,6 +436,17 @@
         <small id="askNotice"
           >For grown-ups. Leave out names and personal details.</small
         >
+        <label id="chatAccess" hidden
+          >Family access code
+          <input
+            type="password"
+            autocomplete="off"
+            id="chatCode"
+            autocapitalize="none"
+            spellcheck="false"
+            maxlength="128"
+          />
+        </label>
         <label id="askConsent" hidden
           ><input type="checkbox" id="adultConfirmed" required />
           <span
@@ -466,6 +479,7 @@
           </div>
           <p id="answer"></p>
           <p id="pattern"></p>
+          <div id="tipVisuals"></div>
           <small id="voiceStatus" role="status" hidden
             >Read-aloud is unavailable on this device. You can still play the
             example.</small
@@ -544,6 +558,34 @@
         />Scan on server to skip the download</label
       >
       <small id="downloadInfo"></small>
+      <details id="familyPlans" hidden>
+        <summary>Family plans · Parents only</summary>
+        <div class="planIntro">
+          <b class="eyebrow">For parents · Test mode</b>
+          <p>
+            Practice, playback and on-device scans are free. Server scans let
+            you skip the reader download. Only successful server scans count,
+            including rescans.
+          </p>
+        </div>
+        <div id="planActions"></div>
+        <p id="planStatus" role="status"></p>
+        <form id="planForm">
+          <label
+            >Parent code<input
+              id="parentCode"
+              type="password"
+              autocomplete="off"
+              maxlength="128"
+              required
+          /></label>
+          <button id="checkPlan" type="submit">Check plan</button>
+        </form>
+        <small id="planTerms"
+          >No real charges. Plus renews monthly until canceled. Manage or cancel
+          in Stripe. Save guest lessons before leaving for checkout.</small
+        >
+      </details>
       <small id="pickerError" role="alert"></small>
     </dialog>
     <dialog id="modal" aria-labelledby="modalTitle">

@@ -1,3 +1,4 @@
+import { visualTools } from "./visuals.js";
 import { noteName } from "../notation.js";
 import { $ } from "../ui.js";
 import { safePianoText } from "./context.js";
@@ -16,6 +17,8 @@ export function tutorMessage(reason) {
       return "Ask about the music without names, links or contact details.";
     case "safety":
       return "Let’s try a different question about the notes or rhythm.";
+    case "family_limit":
+      return "We’ve used today’s family allowance. Let’s try Practice tips.";
     case "busy":
       return "The tutor is busy. Try again in a minute.";
     default:
@@ -56,6 +59,8 @@ export function questionPanel(endpoint, stop) {
     for (const id of ["countPrompt", "fingerPrompt", "slowPrompt"])
       $(id).onclick = null;
     form.reset();
+    $("chatCode").value = "";
+    $("chatAccess").hidden = true;
     field.disabled = send.disabled = false;
     field.placeholder = "Why use this finger?";
     log.replaceChildren();
@@ -72,9 +77,12 @@ export function questionPanel(endpoint, stop) {
     }
     line.append(document.createTextNode(text));
     log.append(line);
+    return line;
   }
-  function open(context, signal, parent) {
+  function open(context, signal, parent, pictures, family) {
     let previous;
+    const input = $("chatCode");
+    $("chatAccess").hidden = !family.required || !!family.code;
     $("tutorViews").hidden = false;
     $("tutor").classList.add("asking");
     const { notes } = context.steps[context.focus];
@@ -127,6 +135,17 @@ export function questionPanel(endpoint, stop) {
         status.textContent = tutorMessage("privacy");
         return;
       }
+      const invitation = family.required
+        ? family.code || input.value.trim()
+        : "";
+      if (family.required && (!invitation || /^sk-/i.test(invitation))) {
+        input.value = "";
+        $("chatAccess").hidden = false;
+        status.textContent =
+          "Ask a grown-up for a family code. Never enter an API key.";
+        input.focus();
+        return;
+      }
       status.textContent = "Let me think about that…";
       field.disabled = send.disabled = adult.disabled = true;
       $("tutor").classList.add("thinking");
@@ -135,7 +154,10 @@ export function questionPanel(endpoint, stop) {
           method: "POST",
           redirect: "error",
           credentials: "omit",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            ...(invitation ? { Authorization: "Bearer " + invitation } : {}),
+          },
           body: JSON.stringify({
             ...context,
             question,
@@ -146,18 +168,37 @@ export function questionPanel(endpoint, stop) {
         });
         const data = await res.json();
         if (signal.aborted) return;
+        if (res.status === 401 && family.required) {
+          family.code = "";
+          input.value = "";
+          $("chatAccess").hidden = false;
+          status.textContent =
+            "That family code didn’t work. Please check it with a grown-up.";
+          input.focus();
+          return;
+        }
         if (!res.ok || !safePianoText(data.answer, 600)) {
           status.textContent = tutorMessage(
             data.reason || (res.status === 429 ? "busy" : undefined),
           );
           return;
         }
+        family.code = invitation;
+        input.value = "";
+        $("chatAccess").hidden = true;
         previous = { question, answer: data.answer };
         $("helloPebble").hidden = true;
         $("promptIdeas").hidden = true;
         log.hidden = false;
         message(question, "question");
-        message(data.answer, "reply");
+        const reply = message(data.answer, "reply");
+        const tools = visualTools(
+          context,
+          signal,
+          pictures ? data.scene : null,
+          { endpoint, family },
+        );
+        reply.append(tools);
         while (log.childElementCount > 6) log.firstElementChild.remove();
         log.scrollTop = log.scrollHeight;
         consent.hidden = true;

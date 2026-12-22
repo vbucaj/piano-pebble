@@ -67,6 +67,81 @@ export async function openDatabase(connectionString) {
   return {
     close: () => pool.end(),
     healthy: () => pool.query("SELECT 1"),
+    async scanCustomer(family) {
+      const result = await pool.query(
+        "SELECT customer_id FROM scan_customers WHERE family_id=$1",
+        [family],
+      );
+      return result.rows[0]?.customer_id;
+    },
+    async bindScanCustomer(family, customer) {
+      await pool.query(
+        "INSERT INTO scan_customers (family_id,customer_id) VALUES ($1,$2) ON CONFLICT (family_id) DO UPDATE SET customer_id=$2 WHERE scan_customers.customer_id IS NULL",
+        [family, customer],
+      );
+      return this.scanCustomer(family);
+    },
+    async registerPack(family, session, price, credits) {
+      await pool.query(
+        "INSERT INTO scan_packs(family_id,session_id,price_id,credits) VALUES($1,$2,$3,$4) ON CONFLICT(session_id) DO NOTHING",
+        [family, session, price, credits],
+      );
+    },
+    async pendingPacks(family) {
+      const { rows } = await pool.query(
+        "SELECT session_id,price_id FROM scan_packs WHERE family_id=$1 AND state='pending'",
+        [family],
+      );
+      return rows;
+    },
+    async settlePack(family, session, state) {
+      await pool.query(
+        "UPDATE scan_packs SET state=$3 WHERE family_id=$1 AND session_id=$2 AND state='pending'",
+        [family, session, state],
+      );
+    },
+    // Spend the monthly allowance before prepaid credits. Every pending
+    // scan holds one slot, even across replicas, until the reader finishes.
+    scanAllowance(family, { start, end, limit }, reserve = false) {
+      return scoped(pool, family, async (c) => {
+        const {
+          rows: [row],
+        } = await c.query(
+          `SELECT count(*) FILTER (WHERE NOT prepaid AND started_at >= to_timestamp($2)
+                    AND started_at < to_timestamp($3))::int AS used,
+             now() >= to_timestamp($2) AND now() < to_timestamp($3) AS current,
+             (SELECT coalesce(sum(credits),0) FROM scan_packs
+               WHERE family_id=$1 AND state='paid') - count(*) FILTER (WHERE prepaid) AS balance
+           FROM scan_usage WHERE family_id=$1
+           AND (completed OR started_at > now()-interval '2 minutes')`,
+          [family, start, end],
+        );
+        const remaining = row.current ? Math.max(0, limit - row.used) : 0;
+        const credits = Math.max(0, Number(row.balance));
+        if (!reserve || !row.current || !(remaining || credits))
+          return { remaining, credits };
+        const id = randomUUID();
+        // Free families don't need a Stripe customer to use their allowance.
+        await c.query(
+          "INSERT INTO scan_customers(family_id) VALUES ($1) ON CONFLICT DO NOTHING",
+          [family],
+        );
+        await c.query(
+          "INSERT INTO scan_usage (id,family_id,prepaid) VALUES ($1,$2,$3)",
+          [id, family, !remaining],
+        );
+        return { id };
+      });
+    },
+    async finishScan(id, success) {
+      const result = await pool.query(
+        success
+          ? "UPDATE scan_usage SET completed=true WHERE id=$1 AND NOT completed AND started_at > clock_timestamp()-interval '2 minutes'"
+          : "DELETE FROM scan_usage WHERE id=$1 AND NOT completed",
+        [id],
+      );
+      return result.rowCount === 1;
+    },
     reserve(family, limit) {
       return scoped(pool, family, async (c) => {
         await c.query(

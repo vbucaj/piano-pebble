@@ -21,9 +21,32 @@ try {
   await page.route("**/api/tutor", (route) => {
     const r = route.request();
     if (r.method() === "GET")
-      return route.fulfill({ json: { available: true, questions: true } });
+      return route.fulfill({
+        json: { available: true, questions: true, pictures: true },
+      });
     calls.push(r.postDataJSON());
-    return route.fulfill({ json: { answer: "Tap twice and play." } });
+    return route.fulfill({
+      json: {
+        answer: "Tap twice and play.",
+        scene: {
+          id: "staccato",
+          title: "Light, short hops",
+          caption: "Release each note like a little hop.",
+        },
+      },
+    });
+  });
+  let pictures = 0;
+  await page.route("**/api/tutor/picture", async (route) => {
+    assert.deepEqual(route.request().postDataJSON(), {
+      scene: "staccato",
+      adultConfirmed: true,
+    });
+    pictures++;
+    return route.fulfill({
+      contentType: "image/png",
+      body: await readFile("e2e/dancing-kites.png"),
+    });
   });
   await page.goto("http://127.0.0.1:" + server.address().port);
   await page.click("#profiles");
@@ -48,6 +71,24 @@ try {
   await page.click("#sendQuestion");
   await page.waitForSelector(".reply");
   assert.ok(calls[0].steps.length);
+  await page.click(".reply .visualAction:first-child");
+  assert.match(await page.innerText(".fingerList"), /E4/);
+  await page.click('[aria-label="Next step"]');
+  assert.match(await page.innerText(".fingerList"), /D4/);
+  await page.click(".beatBlock:first-child");
+  assert.match(await page.innerText(".fingerList"), /E4/);
+  await page.click(".musicGuide .icon");
+  await page.click(".reply .visualAction:last-child");
+  assert.equal(pictures, 0);
+  assert.ok(await page.isDisabled(".picturePrompt button"));
+  await page.check(".pictureCheck input");
+  await page.click(".picturePrompt button");
+  await page.waitForSelector(".sceneImage");
+  await page.click(".musicGuide .icon");
+  await page.click(".reply .visualAction:last-child");
+  await page.waitForSelector(".sceneImage");
+  assert.equal(pictures, 1);
+  await page.click(".musicGuide .icon");
   assert.ok(
     !JSON.stringify(calls).includes("Pip") &&
       !JSON.stringify(calls).includes("Test learner"),
