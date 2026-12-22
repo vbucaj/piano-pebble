@@ -4,7 +4,7 @@
 
 > **[Start here · Run PianoPebble and release it on iPhone](docs/README.md)**
 >
-> [Try Ask Pebble locally](docs/README.md#test-ask-pebble-locally), set up TestFlight, connect the optional OpenAI tutor and publish on the App Store.
+> [Run the full app locally](docs/README.md#run-the-full-app-locally), set up TestFlight, connect the optional OpenAI tutor and publish on the App Store.
 
 ## Try it with one phone
 
@@ -118,7 +118,7 @@ LC3+E4 ~LC3+F4 G4:2 | C4+E4+G4:2 -:2
 
 ## Run the full reader
 
-On Windows, use the [PowerShell instructions](docs/iphone.md#windows-pc). On macOS or Linux, use Node.js 22.12 or later, npm, Python 3 and tar. The initial model setup needs internet access and about 250 MB of storage for the recognition assets.
+On Windows, use the [full app setup](docs/README.md#run-the-full-app-locally). On macOS or Linux, use Node.js 22.12 or later, npm, Python 3 and tar. The initial model setup needs internet access and about 250 MB of storage for the recognition assets.
 
 ```sh
 ONNXRUNTIME_NODE_INSTALL=skip npm ci
@@ -145,7 +145,7 @@ Use the [private tutor setup](docs/private-tutor.md) for an invitation-only iPho
 
 ### Enable OpenAI coaching for local web development
 
-For a Windows walkthrough, see [Test Ask Pebble locally](docs/README.md#test-ask-pebble-locally). It covers private key storage, startup, the sample lesson and invitation testing.
+For a Windows walkthrough, see [Run the full app locally](docs/README.md#run-the-full-app-locally). It covers scanning, playback, saved practice and connecting Ask Pebble to OpenAI.
 
 1. Set `OPENAI_API_KEY` in the **server** environment or in a private, git-ignored `.env` next to `serve.js`. Use a dedicated OpenAI API project with billing enabled. Never put the key in client code, in `dist`, or in a chat message.
 2. Optionally set `OPENAI_MODEL` to a Responses model with strict Structured Outputs. The default is `gpt-6-luna`. Restart the Node server with `npm start` after configuration changes. Static exports use the built-in guide only.

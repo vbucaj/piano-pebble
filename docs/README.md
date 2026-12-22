@@ -1,25 +1,25 @@
 # Start here · Run PianoPebble locally and release it on iPhone
 
-**Want to try Ask Pebble on your PC?** [Run the local test](#test-ask-pebble-locally). It takes you from a Windows checkout to an AI answer without deploying anything.
+**[Run the full app locally](#run-the-full-app-locally)** on Windows. Scan sheet music, play and save lessons, then get AI tips from OpenAI in the same browser window.
 
 **Ready to ship?** Start by playing a lesson on your own iPhone through TestFlight. GitHub runs Xcode on a hosted Mac. The camera, on-device music reader, piano, local profiles and built-in tips work without an OpenAI key, a server or a payment system.
 
 | Where you are                                     | Continue here                                                        |
 | ------------------------------------------------- | -------------------------------------------------------------------- |
-| Want to test the app before signing up with Apple | [Local setup and Ask Pebble](#test-ask-pebble-locally)               |
+| Want to test the app before signing up with Apple | [Full web app with OpenAI](#run-the-full-app-locally)                |
 | No Apple app record or signing setup yet          | [1. Set up Apple and GitHub](#1-set-up-apple-and-github)             |
 | Ready to make a build                             | [2. Choose what goes into the app](#2-choose-what-goes-into-the-app) |
 | Want AI coaching on the phone                     | [Optional · Connect OpenAI](#connect-openai)                         |
 | Have a signed build or want to invite testers     | [3. Test on an iPhone](#3-test-on-an-iphone)                         |
 | Tested the version you want to publish            | [4. Submit and release](#4-submit-and-release)                       |
 
-## Test Ask Pebble locally
+## Run the full app locally
 
-The website on your PC uses the same coaching and moderation code as the private iPhone service. The website on port 3000 lets you try the actual buttons without an invitation. The optional service on port 3010 tests family invitations and has no web page. Neither requires Apple signing, Render or PostgreSQL.
+**One server runs the whole web app.** Complete A through D. Your browser connects to PianoPebble on port 3000. The local server handles photo recognition and calls OpenAI over the internet when you choose **Get AI tips**. Your key stays on the server. You can skip Apple setup, hosting, a database and family invitations.
 
-### A. Build the website once
+### A. Install the app and the sheet music reader
 
-1. Open Windows PowerShell in the account that owns your checkout. The examples use the original Windows folder. Substitute your own path if different. Install [Node.js](https://nodejs.org/en/download) 22.12 or later with npm if needed. Reopen PowerShell after installing. Check the tools and your branch.
+1. Open Windows PowerShell in the account that owns your checkout. The examples use the original Windows folder. Substitute your own path if different. Install [Node.js](https://nodejs.org/en/download) 22.12 or later with npm if needed. Reopen PowerShell after installing. Install Git for Windows and Python 3 if needed. Check the tools and your branch.
 
 ```powershell
 Set-Location 'C:\Users\vbucaj\piano-pebble'
@@ -29,24 +29,17 @@ npm.cmd --version
 tar.exe --version
 ```
 
-2. In a writable checkout, install the pinned dependencies and build the page. Run each line separately and stop on errors. If Windows reports **Access denied** or **EPERM**, the account running the build needs write access to the project. Resolve that before continuing. Avoid running package installation or the server as administrator.
+2. In a writable checkout, install the pinned dependencies and download the music recognition models (allow about 250 MB) and build the app. Run each line separately and stop on errors. If Windows reports **Access denied** or **EPERM**, the account running the build needs write access to the project. Resolve that before continuing. Avoid running package installation or the server as administrator.
 
 ```powershell
 $env:ONNXRUNTIME_NODE_INSTALL = 'skip'
 npm.cmd ci
+npm.cmd run models
 npm.cmd run build
 Test-Path .\dist\index.html
 ```
 
-**Expect `True`.** Skip installation on later runs unless dependencies change. Rebuild after changing the page or client code. The sample lesson needs no recognition models. For photo testing, also run `npm.cmd run models` before starting the server and try [Dancing Kites](../e2e/dancing-kites.png).
-
-**Just want to play?** Run the following, open [PianoPebble](http://127.0.0.1:3000/) and choose a sample. Built-in tips work without a key. Skip **Get AI tips** if a key is already configured. Press **Ctrl+C** before continuing.
-
-```powershell
-$env:HOST = '127.0.0.1'
-$env:PORT = '3000'
-node serve.js
-```
+**Expect `True`.** Keep the same PowerShell window open. Repeat installation only when dependencies change. Rebuild after changing the page or client code.
 
 ### B. Add the OpenAI key privately
 
@@ -79,7 +72,7 @@ OPENAI_API_KEY=replace_with_your_project_key
 OPENAI_MODEL=gpt-6-luna
 ```
 
-### C. Run the app and verify AI tips
+### C. Start PianoPebble
 
 1. In the **same** window, start the server. These settings keep the server on this PC. OpenAI usage can still cost money. The command works with either file from B. The server also reads the project `.env` for missing settings. Existing shell values take precedence, so start with a clean shell if switching keys.
 
@@ -91,18 +84,28 @@ node --env-file="$config" serve.js
 
 **When you reopen PowerShell**, return to the project folder, repeat just the `$config = ...` line from B for your file (for the profile option, also repeat the `$folder = ...` line), then run the three startup lines above.
 
-2. Leave that window running. Open [the local tutor check](http://127.0.0.1:3000/api/tutor). `{"available":true}` means the server found a key. This makes no AI request and cannot prove the key works.
-3. Open [PianoPebble on this PC](http://127.0.0.1:3000/). Choose **Try a sample lesson** (or **Try a sample** for a saved learner) → **Ask Pebble**. Built-in tips appear first. Choose **Get AI tips** once to make a billable request. Use a sample with an adult for testing.
+2. Leave PowerShell running. Open [PianoPebble](http://127.0.0.1:3000/) in Chrome or Edge. Use this address each time so your saved lessons appear.
+3. In separate tabs, open [reader status](http://127.0.0.1:3000/api/scan) and [tutor status](http://127.0.0.1:3000/api/tutor). Both should show `{"available":true}`. This checks for reader files and a configured key. Only a real request confirms OpenAI access.
+
+### D. Try a complete lesson
+
+1. **Scan a page.** Choose **Scan a lesson**, check **Scan on server to skip the download** and select **Choose a photo**. Open `e2e\dancing-kites.png` from your project. The server is your PC. Leave the box unchecked to try browser recognition instead. For a quick playback test, **Try a sample lesson** skips scanning.
+2. **Play and save.** Try **Practice together** and **Play through**. Choose **Save lesson** and use a test nickname if prompted. Return to **My lessons** and reopen the lesson in the same browser.
+3. **Connect to OpenAI.** On a lesson step, open **Ask Pebble**. Built-in tips appear first. Choose **Get AI tips** once to make a billable request using your configured key. Test with an adult and the example music.
 4. **Success means you see “AI tips by OpenAI”.** Try **Parent tip** and **Show me slowly**. The tutor uses musical facts, never a recording of your playing. Reopening the same step may reuse the response in memory. Reload before testing a new key.
-5. Stop with **Ctrl+C**. After a key change, restart the server and refresh the page. No rebuild is needed for a key change. To go back to built-in tips, remove the key from the active configuration and check that the tutor endpoint returns `false` after restart.
+5. **Save a practice plan.** Choose **Save practice plan** in Ask Pebble. Open **Home** and check **Practice plan** for your exercise.
+6. Stop with **Ctrl+C**. After a key change, restart the server and refresh the page. No rebuild is needed for a key change. To go back to built-in tips, remove the key from the active configuration and check that the tutor endpoint returns `false` after restart.
 
 | Symptom                                   | What to check                                                                                                                                                                                                                                                                                                    |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The server is silent or says `EADDRINUSE` | Silence is normal. Try the local check. If the port is occupied, stop the old server or choose another port and change both URLs.                                                                                                                                                                                |
+| Reader status is false                    | Stop the server, rerun `npm.cmd run models` and `npm.cmd run build`, check that `PIANO_SERVER_SCAN` is not set to `off`, then restart.                                                                                                                                                                           |
 | No **Get AI tips**                        | Use the local HTTP URL. An exported HTML file or the hosted demo cannot read your PC’s settings. Check the filename, restart and check `/api/tutor` again.                                                                                                                                                       |
 | Available is true but AI fails            | Check project credits, key permissions, [model access](https://developers.openai.com/api/docs/models/gpt-6-luna) and [Moderation](https://developers.openai.com/api/docs/guides/moderation). A 429 from this server means wait before retrying. A 502 can mean provider failure, timeout or a rejected response. |
 
-### D. Optionally test the private family code
+### Optional iPhone service test
+
+The full web app is ready after D. Only continue here to test the iPhone invitation requirement. Port 3010 serves an API with no web page.
 
 Stop the website first. In the same window, use the same key file and a temporary invitation. Use a test configuration with no `DATABASE_URL` set in the shell or the chosen file. The service runs database migrations on startup if it finds that variable.
 

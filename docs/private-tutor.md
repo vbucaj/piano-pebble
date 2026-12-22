@@ -2,7 +2,7 @@
 
 [Start here · iPhone release checklist](README.md) / Invitation-only AI coaching
 
-To try a sample on your PC first, follow [Test Ask Pebble locally](README.md#test-ask-pebble-locally). The hosting steps below are for the iPhone beta.
+To use the full web app with OpenAI on your PC, follow [Run the full app locally](README.md#run-the-full-app-locally). The hosting steps below are for the iPhone beta.
 
 Ask Pebble offers explanations, a parent tip and a practice plan for the current passage. **Show me slowly** plays the score using the suggested hands, speed and repeats. The tutor cannot hear or grade a performance. Anyone can use the built-in guide without a code, a learner profile or an internet connection.
 
