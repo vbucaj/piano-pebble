@@ -1,6 +1,6 @@
 # PianoPebble private iPhone beta with GitHub Actions
 
-[Start here · iPhone release checklist](README.md) / Apple signing and beta testing
+[Start here](README.md) / [iPhone release checklist](release.md) / Signing and beta testing
 
 ## Start here on Windows or Mac
 
@@ -129,9 +129,9 @@ openssl base64 -A -in upload.p8 | clip.exe
 
 **Mac Terminal** — Use the same three commands with `pbcopy` in place of `clip.exe`. Clear the clipboard afterward. Base64 is readable by anyone with the value.
 
-### Choose the tutor mode
+### Choose the iPhone connection
 
-Leave environment variables empty for on-device practice, scanning and built-in help. To enable private AI tips, deploy the [private tutor](private-tutor.md). Under **Environment variables**, add `PIANO_IOS_TUTOR_ORIGIN` with the HTTPS service origin only. The workflow verifies service availability before building. This check makes no paid AI call. Test the model separately. Keep credentials on the server. For [PostgreSQL backups](portable-api.md), use only `PIANO_BACKEND_ORIGIN` instead and check its health manually.
+Use [the build settings table](release.md#2-choose-what-goes-into-the-app) to choose the first AI beta, a build with backups or offline practice. For the first AI beta, [set up Render](private-tutor.md) before starting the workflow. Keep credentials on the server.
 
 > **Checkpoint** — Confirm all six secret names. Only the upload step receives the Apple upload key. No certificate files belong in the repository. Changing the tutor address requires another build.
 
@@ -184,7 +184,7 @@ Leave environment variables empty for on-device practice, scanning and built-in 
 
 [Apple’s internal testing instructions](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/) · [Installing TestFlight builds](https://testflight.apple.com/)
 
-If your own device test is enough, [return to the release checklist](README.md#4-submit-and-release). External testing is optional.
+If your own device test is enough, [return to the release checklist](release.md#4-submit-and-release). External testing is optional.
 
 ## 6. Invite parents and teachers privately
 
@@ -213,7 +213,7 @@ For AI testing, add the steps **Ask Pebble → Coach me → enter the dedicated 
 
 After approval, open **PianoPebble Families → + next to Testers → Email**. Enter one adult’s name and email, then confirm **Add** or **Invite**. If manual notification is enabled, go to **TestFlight → Builds → iOS** and click **Notify Testers** for this build. Share any tutor code separately with the adult.
 
-> **Second milestone reached** — Confirm the tester installed and played a lesson. Check their installation in TestFlight. Leave the public link off for a private beta. When the release build is ready, [continue to App Store submission](README.md#4-submit-and-release).
+> **Second milestone reached** — Confirm the tester installed and played a lesson. Check their installation in TestFlight. Leave the public link off for a private beta. When the release build is ready, [continue to App Store submission](release.md#4-submit-and-release).
 
 [Apple’s test information fields](https://developer.apple.com/help/app-store-connect/test-a-beta-version/provide-test-information/) · [Email invitations and review](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers/)
 

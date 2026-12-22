@@ -1,46 +1,89 @@
-# Private iPhone tutor
+# Set up Ask Pebble on Render
 
-[Start here · iPhone release checklist](README.md) / Invitation-only AI coaching
+[Start here](README.md) / Private iPhone beta
 
-To use the full web app with OpenAI on your PC, follow [Run the full app locally](README.md#run-the-full-app-locally). The hosting steps below are for the iPhone beta.
+**The goal is to use Ask Pebble with your PC switched off.** Render hosts one copy of PianoPebble’s [mobile backend](../server/tutor-service.js). This service handles family invitations and calls OpenAI. You can add [cloud backups](portable-api.md#add-backups-to-an-existing-tutor) to it later.
 
-Ask Pebble offers explanations, a parent tip and a practice plan for the current passage. **Show me slowly** plays the score using the suggested hands, speed and repeats. The tutor cannot hear or grade a performance. Anyone can use the built-in guide without a code, a learner profile or an internet connection.
+```mermaid
+sequenceDiagram
+    participant Phone as iPhone
+    participant API as PianoPebble on Render
+    participant AI as OpenAI
+    Phone->>API: Question, musical details and family code
+    API->>API: Check invitation and allowance
+    API->>AI: Question and musical context
+    AI-->>API: Answer and optional picture idea
+    API-->>Phone: Screened reply
+    opt Adult confirms a picture
+        Phone->>API: Selected idea ID and confirmation
+        API->>AI: Approved description
+        AI-->>API: Illustration
+        API-->>Phone: Display picture
+    end
+```
 
-For a tutor with optional PostgreSQL learner backups, see the [portable backend guide](portable-api.md). The steps below configure the tutor alone. Both modes use one service. See [what goes on the iPhone](README.md#what-goes-on-the-iphone).
+The iPhone reads the sheet music locally. The mobile service never needs the original page or a recording. Ask Pebble can suggest how to practice a passage. It cannot hear or grade a performance. The built-in practice guide stays available without a connection. For Windows browser testing, use the [local walkthrough](local.md).
+
+## Where the settings go
+
+| Setting                  | Where it belongs                  | What it does                                                              |
+| ------------------------ | --------------------------------- | ------------------------------------------------------------------------- |
+| `OPENAI_API_KEY`         | Render secret                     | Lets the backend call OpenAI. Your PC’s `.env` stays on your PC.          |
+| `PIANO_TUTOR_CODES`      | Render secret                     | Controls family access. A parent enters only their invitation in the app. |
+| `PIANO_IOS_TUTOR_ORIGIN` | GitHub’s `testflight` environment | Gives the app the public HTTPS address of the service.                    |
 
 ## Host a small private beta
 
-1. Create a dedicated [OpenAI API project](https://platform.openai.com/) with API billing and access to the Responses and Moderations APIs. Set spend alerts and review usage. Create a server key. Keep it out of chat, GitHub, app builds and the family code field.
-2. In the [Render dashboard](https://dashboard.render.com/), choose **New → Blueprint**. Connect the PianoPebble GitHub repository and select the branch containing [render.yaml](../render.yaml). Review the free web service and any account charges. Supply `OPENAI_API_KEY` in Render’s secret prompt and deploy. The service runs Node inside Docker and does not need Xcode, the web build, a database or recognition models.
-3. Copy the HTTPS service address. In the service environment settings, retrieve the generated `PIANO_TUTOR_CODES` value. This is the first family invitation. Share it privately with a parent. Anyone holding it can spend that invitation’s allowance. Never give testers the OpenAI key.
-4. For more families, generate a separate random code for each family using `openssl rand -hex 16` in macOS Terminal or `node -p "require('node:crypto').randomBytes(16).toString('hex')"` in Windows PowerShell with Node installed. Set `PIANO_TUTOR_CODES` to the comma-separated list in Render. To revoke a code, remove it and restart the service. Code changes require no app update.
+1. **Prepare OpenAI.** Create a dedicated [API project and server key](https://platform.openai.com/). Check API billing, set usage alerts and confirm access to the configured [text model](https://developers.openai.com/api/docs/models/gpt-6-luna), [moderation](https://developers.openai.com/api/docs/guides/moderation) and, if needed, [image generation](https://developers.openai.com/api/docs/guides/image-generation). Keep the key out of chat, Git and the app.
+2. **Deploy once.** If you already host the backend for backups, add the key to that service, keep its named family invitations and go to step 3. Otherwise, in the [Render dashboard](https://dashboard.render.com/), select **New → Blueprint**, connect this repository and choose `main`. Review [render.yaml](../render.yaml), the service plan and any costs. Enter `OPENAI_API_KEY` in Render’s secret prompt and deploy. The [Dockerfile](../Dockerfile) starts the mobile backend. Skip PostgreSQL for this first beta.
+3. **Enable the features you want.** Under the service’s **Environment** settings, set `PIANO_TUTOR_QUESTIONS=on` for adult-supervised chat. Also set `PIANO_TUTOR_PICTURES=on` for optional illustrations. Both default to off. Pictures require questions. Save changes and restart or redeploy the service.
+4. **Collect two values.** Copy the service’s public HTTPS address and retrieve the generated `PIANO_TUTOR_CODES` value privately. For a new tutor-only service, that value is your first invitation. Anyone holding it can spend its allowance. For a service with named invitations, give the parent only the secret after the colon.
 
-The Blueprint disables automatic deploys. Redeploy manually to publish backend fixes. A free instance can sleep. The first request after inactivity may take a minute. While waiting, you can still practice with the built-in guide. If needed, tap **Reconnect**.
+The Blueprint disables automatic deploys. Manually deploy new backend commits. A sleeping instance may take time to answer. The app can use built-in tips until you tap **Reconnect**.
 
-## Verify the server and build the app
+## Check the service
 
-You can configure Render in a Windows or Mac browser. For [GitHub Actions](testflight.md), set the testflight environment variable `PIANO_IOS_TUTOR_ORIGIN` to the service origin. The workflow checks it and packages the app. For a separate manual check, use Git Bash on Windows or Terminal on Mac in a checkout with Node.js 22.12 or newer. Replace the sample address with your service’s HTTPS origin. Use the domain alone, without an API path. Leave `PIANO_IOS_API_ORIGIN` unset to keep photo scanning local.
+Open `https://your-service.onrender.com/healthz` using your actual address. Expect `{"ok":true}`. At `/api/tutor`, check for `available` and `requiresCode` set to `true`. Look for `questions` and `pictures` if you enabled them.
 
-```sh
-export PIANO_IOS_TUTOR_ORIGIN=https://your-service.onrender.com
-npm run tutor:verify
+**Check access without paying for an AI response.** In a new Windows PowerShell window with Node.js 22.12 or newer, replace the example address. Use only the HTTPS origin, without a path. These commands run the [verification script](../scripts/verify-tutor.js) directly so a local `.env` cannot redirect the check.
+
+```powershell
+Set-Location 'C:\Users\vbucaj\piano-pebble'
+Remove-Item Env:PIANO_BACKEND_ORIGIN -ErrorAction SilentlyContinue
+$env:PIANO_IOS_TUTOR_ORIGIN = 'https://YOUR-SERVICE.onrender.com'
+node scripts/verify-tutor.js
 ```
 
-This checks health, iPhone access, invitation requirements and rejection of unauthorized requests. It does not validate the OpenAI key. For a live check, set `PIANO_TEST_CODE` to one family invitation in a private, git-ignored `.env` file, then run
+Look for **Tutor reachable**. This checks iPhone connectivity and rejection of a missing invitation. It does not test the key with OpenAI. If you already use the full backend, set `$env:PIANO_BACKEND_ORIGIN` to the service address instead to check the versioned route.
 
-```sh
-npm run tutor:verify -- --live
+### Optional live check
+
+In the same window, enter a **family invitation** at the hidden prompt. The test sends three synthetic notes and can incur an API charge. Look for a valid practice plan.
+
+```powershell
+try {
+    $env:PIANO_TEST_CODE = [System.Net.NetworkCredential]::new('', (Read-Host 'Family invitation' -AsSecureString)).Password
+    node scripts/verify-tutor.js --live
+} finally {
+    Remove-Item Env:PIANO_TEST_CODE -ErrorAction SilentlyContinue
+}
 ```
 
-The live check uses a synthetic three-note measure, consumes one family request and can incur API charges. It checks that a valid plan comes back through the provider and moderation steps. Remove the test code from the file afterward. Never use the OpenAI key as the test code.
+For Git Bash or macOS Terminal, export `PIANO_IOS_TUTOR_ORIGIN` and run `node scripts/verify-tutor.js`. For the optional live test, supply the family invitation privately as `PIANO_TEST_CODE`, add `--live` and clear the variable afterward.
 
-For optional local Mac development, complete the [iPhone prerequisites](iphone.md) and run `npm run ios:open` in the same shell with the exported address. Only the HTTPS origin goes into the app. Changing that address requires a rebuild. For an offline Actions build, delete the tutor origin variable and start a fresh workflow. For local Mac builds, unset all three iPhone origin variables and run `npm run ios:sync`.
+## Connect the iPhone build
 
-For chat, set `PIANO_TUTOR_QUESTIONS=on` in the hosted service environment. For adult-confirmed pictures, also set `PIANO_TUTOR_PICTURES=on`. Restart the service. Both settings default to off on mobile. The app checks availability each time it connects.
+[Set up signing and choose the AI beta build](release.md#1-set-up-apple-and-github). Enter the service address in GitHub. The PowerShell setting above affects your PC only. If signing is ready, [go straight to the build settings](release.md#2-choose-what-goes-into-the-app).
 
-On the phone, open a sample and tap **Ask Pebble → Coach me** (under **Practice tips** when chat is enabled). A grown-up pastes the family code and taps **Coach me** again. Check for **Here’s my tip for this part**, try **Parent tip** and play **Show me slowly**. End the guest session before handing the phone to another family. Switching learners or ending the session clears the invitation from app memory.
+On the phone, open a sample and choose **Ask Pebble → Practice tips → Coach me**. Enter the family invitation when prompted. Try **Show me slowly**, then ask a follow-up in **Ask a question** if enabled. End the guest session before handing the phone to another family. Switching learners or ending the session clears the invitation from app memory.
 
-Once the service checks pass, [return to the iPhone build and test steps](README.md#3-test-on-an-iphone).
+## Before involving children
+
+AI receives musical context on request. Chat also sends the typed question and up to one prior exchange. No photo, recording or profile name is automatically attached. Keep personal details out of chat. Explain what leaves the device. [Apple requires disclosure and explicit permission](https://developer.apple.com/app-store/review/guidelines/#privacy) before sharing personal data with third-party AI. Review [OpenAI’s under-18 guidance](https://developers.openai.com/api/docs/guides/safety-checks/under-18-api-guidance) and [data controls](https://developers.openai.com/api/docs/guides/your-data). Do not send personal data of children under 13 or the applicable digital consent age without implementing Zero Data Retention first. `store: false` alone does not provide it. An invitation controls access and cannot establish parental consent. Keep the private tutor out of public builds until consent, disclosures, safeguards, reporting, revocation and durable usage limits are ready.
+
+## Manage invitations
+
+For more families, generate a separate random code for each family using `openssl rand -hex 16` in macOS Terminal or `node -p "require('node:crypto').randomBytes(16).toString('hex')"` in Windows PowerShell with Node installed. Set `PIANO_TUTOR_CODES` to the comma-separated list in Render. To revoke a code, remove it and restart the service. Code changes require no app update. Once you add PostgreSQL, follow the [named family code instructions](portable-api.md#connect-a-hosted-database) to keep each library connected to its family.
 
 ## Boundaries and operation
 

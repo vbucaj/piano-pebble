@@ -1,6 +1,6 @@
 # PianoPebble for iPhone
 
-[Start here · iPhone release checklist](README.md) / Local development and device checks
+[Start here](README.md) / Local development and device checks
 
 For signing, uploading and inviting testers, follow the [private TestFlight guide](testflight.md).
 
@@ -8,28 +8,11 @@ This development target supports iOS 17.4 and later. Capacitor loads a bundled c
 
 ## Windows PC
 
-For distribution, follow the [release checklist](README.md). The workflow is already installed. Set up signing before running it. The **iPhone** pull request check only compiles an unsigned simulator build. The separate **iPhone TestFlight** workflow accepts manual runs on main. No Mac rental, USB device or local build is required for TestFlight.
+For distribution, follow the [release checklist](release.md). The workflow is already installed. Set up signing before running it. The **iPhone** pull request check only compiles an unsigned simulator build. The separate **iPhone TestFlight** workflow accepts manual runs on main. No Mac rental, USB device or local build is required for TestFlight.
 
 ### Optional local web preview in PowerShell
 
-For photo scanning, saved lessons and real OpenAI tips together, follow [Run the full app locally](README.md#run-the-full-app-locally).
-
-For a quick preview with built-in tips, install [Git for Windows](https://git-scm.com/download/win), [Node.js 22.12 or later](https://nodejs.org/en/download) with npm, and Python 3. Open a new PowerShell window. Check that Windows includes `tar.exe`. For an existing checkout, open PowerShell in its root and skip the clone and directory change.
-
-```powershell
-tar.exe --version
-git clone https://github.com/vbucaj/piano-pebble.git
-Set-Location piano-pebble
-$env:ONNXRUNTIME_NODE_INSTALL = "skip"
-npm.cmd ci
-npm.cmd run models
-npm.cmd run check
-npm.cmd start
-```
-
-Open http://127.0.0.1:3000 on the PC. Choose **Scan a lesson** and select `e2e/dancing-kites.png`. Stop the server with Ctrl+C. This checks the web experience. For real iPhone testing, continue through TestFlight.
-
-Only the code on `main` goes into a TestFlight build. Local edits stay on your PC until you submit them to the repository. Keep signing files outside the repository.
+[Run the full app locally on Windows](local.md) for scanning, playback and saved lessons. Follow the OpenAI step for connected coaching or skip it for built-in tips. The preview stays on your PC. Use [TestFlight](release.md) to install a build on your phone.
 
 ## Optional local Mac development
 
@@ -53,7 +36,7 @@ After changes to the shared app, run `npm run ios:sync` before building again. I
 
 The default build has no API address. Practice as a guest or create a local nickname to save lessons and plans on this device. For optional backup and restore, follow the [portable API guide](portable-api.md). Ending a guest session or terminating the app clears the in-memory lesson. Backgrounding the app pauses playback and keeps the session available. Camera captures are processed in memory and are not added to Photos by the app. Selecting a photo leaves its original in the library. Saved lessons contain music data, excluding the page image.
 
-For TestFlight, use the [iPhone feature table](README.md#what-goes-on-the-iphone). Both mobile configurations scan on the device. Use only `PIANO_IOS_TUTOR_ORIGIN` for coaching or only `PIANO_BACKEND_ORIGIN` for coaching plus learner backups. The following general server option is for development.
+For TestFlight, use the [build settings table](release.md#2-choose-what-goes-into-the-app). All TestFlight configurations scan on the device. Use only `PIANO_IOS_TUTOR_ORIGIN` for coaching or only `PIANO_BACKEND_ORIGIN` for coaching plus learner backups. The following general server option is for development.
 
 For a connected development build with both APIs, host the existing Node server with HTTPS and set `PIANO_IOS_API=on` on the server. Configure `OPENAI_API_KEY` only on that server if AI tips are needed. Use your own HTTPS origin in place of the example below.
 

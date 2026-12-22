@@ -2,9 +2,9 @@
 
 **Piano practice, together.** Help your child practice even if you can’t read music. Take a photo of an exercise from their piano book. PianoPebble shows them which keys to press and gives you a question to ask and one thing to listen for.
 
-> **[Start here · Run PianoPebble and release it on iPhone](docs/README.md)**
+> **[Start here · How PianoPebble works on iPhone](docs/README.md)**
 >
-> [Run the full app locally](docs/README.md#run-the-full-app-locally), set up TestFlight, connect the optional OpenAI tutor and publish on the App Store.
+> See what runs on the phone, how to connect Ask Pebble on Render and how to add cloud backups later. [Test locally](docs/local.md) · [Release on iPhone](docs/release.md)
 
 ## Try it with one phone
 
@@ -24,7 +24,7 @@
 
 ![Dancing Kites playing in PianoPebble. A moving column follows the beat while teal and purple notes light up above the matching keys and numbered fingers.](docs/images/dancing-kites.gif)
 
-[Watch with sound (12s)](docs/images/dancing-kites.mp4?raw=1) · [Sample score](e2e/dancing-kites.png) · [Run locally](#run-the-full-reader) · [iPhone release checklist](docs/README.md)
+[Watch with sound (12s)](docs/images/dancing-kites.mp4?raw=1) · [Sample score](e2e/dancing-kites.png) · [Run locally](#run-the-full-reader) · [iPhone release checklist](docs/release.md)
 
 **Watch the first two beats of _Dancing Kites_.** The left little finger holds C3 for two beats while the right hand moves from E4 to F4. Look for one hollow half note below two filled quarter notes. Can you hear the low note ringing under both high notes?
 
@@ -124,7 +124,7 @@ LC3+E4 ~LC3+F4 G4:2 | C4+E4+G4:2 -:2
 
 ## Run the full reader
 
-On Windows, use the [full app setup](docs/README.md#run-the-full-app-locally). On macOS or Linux, use Node.js 22.12 or later, npm, Python 3 and tar. The initial model setup needs internet access and about 250 MB of storage for the recognition assets.
+On Windows, use the [full app setup](docs/local.md). On macOS or Linux, use Node.js 22.12 or later, npm, Python 3 and tar. The initial model setup needs internet access and about 250 MB of storage for the recognition assets.
 
 ```sh
 ONNXRUNTIME_NODE_INSTALL=skip npm ci
@@ -137,7 +137,7 @@ Open http://127.0.0.1:3000 in a modern browser. For mobile devices, use HTTPS wi
 
 ## iPhone app
 
-Use the [release checklist](docs/README.md) for signing, TestFlight, optional AI and App Store submission. For development only, see [local iPhone setup](docs/iphone.md).
+Use the [release checklist](docs/release.md) for signing, TestFlight, optional AI and App Store submission. For development only, see [local iPhone setup](docs/iphone.md).
 
 ## Portable backend
 
@@ -151,7 +151,7 @@ Use the [private tutor setup](docs/private-tutor.md) for an invitation-only iPho
 
 ### Enable OpenAI coaching for local web development
 
-For a Windows walkthrough, see [Run the full app locally](docs/README.md#run-the-full-app-locally). It covers scanning, playback, saved practice and connecting Ask Pebble to OpenAI.
+For a Windows walkthrough, see [Run the full app locally](docs/local.md). It covers scanning, playback, saved practice and connecting Ask Pebble to OpenAI.
 
 1. Set `OPENAI_API_KEY` in the **server** environment or in a private, git-ignored `.env` next to `serve.js`. Use a dedicated OpenAI API project with billing enabled. Never put the key in client code, in `dist`, or in a chat message.
 2. Optionally set `OPENAI_MODEL` to a Responses model with strict Structured Outputs. The default is `gpt-6-luna`. Restart the Node server with `npm start` after configuration changes. Static exports use the built-in guide only.
