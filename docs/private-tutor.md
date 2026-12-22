@@ -1,5 +1,9 @@
 # Private iPhone tutor
 
+[Start here · iPhone release checklist](README.md) / Invitation-only AI coaching
+
+To try a sample on your PC first, follow [Test Ask Pebble locally](README.md#test-ask-pebble-locally). The hosting steps below are for the iPhone beta.
+
 Ask Pebble offers explanations, a parent tip and a practice plan for the current passage. **Show me slowly** plays the score using the suggested hands, speed and repeats. The tutor cannot hear or grade a performance. Anyone can use the built-in guide without a code, a learner profile or an internet connection.
 
 For a tutor with optional PostgreSQL learner backups, see the [portable backend guide](portable-api.md). The steps below configure the tutor alone.
@@ -33,6 +37,8 @@ The live check uses a synthetic three-note measure, consumes one family request 
 For optional local Mac development, complete the [iPhone prerequisites](iphone.md) and run `npm run ios:open` in the same shell with the exported address. Only the HTTPS origin goes into the app. Changing that address requires a rebuild. For an offline Actions build, delete the tutor origin variable and start a fresh workflow. For local Mac builds, unset all three iPhone origin variables and run `npm run ios:sync`.
 
 On the phone, open a sample and tap **Ask Pebble → Get AI tips**. A grown-up pastes the family code and taps **Get AI tips** again. Check for **AI tips by OpenAI**, try **Parent tip** and play **Show me slowly**. End the guest session before handing the phone to another family. Switching learners or ending the session clears the invitation from app memory.
+
+Once the service checks pass, [return to the iPhone build and test steps](README.md#3-test-on-an-iphone).
 
 ## Boundaries and operation
 

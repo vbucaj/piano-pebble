@@ -1,12 +1,14 @@
 # PianoPebble for iPhone
 
+[Start here · iPhone release checklist](README.md) / Local development and device checks
+
 For signing, uploading and inviting testers, follow the [private TestFlight guide](testflight.md).
 
 This development target supports iOS 17.4 and later. Capacitor loads a bundled copy of the lesson player in WKWebView. The iOS camera plugin handles the camera and Photos picker. The scanner, sheet, piano, audio samples, profiles and built-in practice guide share code with the website.
 
 ## Windows PC
 
-Start with the [GitHub Actions TestFlight guide](testflight.md). The workflow is already installed. Set up signing before running it. The **iPhone** pull request check only compiles an unsigned simulator build. The separate **iPhone TestFlight** workflow accepts manual runs on main. No Mac rental, USB device or local build is required for TestFlight.
+For distribution, follow the [release checklist](README.md). The workflow is already installed. Set up signing before running it. The **iPhone** pull request check only compiles an unsigned simulator build. The separate **iPhone TestFlight** workflow accepts manual runs on main. No Mac rental, USB device or local build is required for TestFlight.
 
 ### Optional local web preview in PowerShell
 
