@@ -47,7 +47,7 @@ function cueForPlayer() {
   if (guided()) {
     if (ended) return "Ask your child which part they’d like to play again.";
     if (turn) return "Play this part on your piano at your pace.";
-    return "Pebble pauses after each part.";
+    return profiles.tutorName() + " pauses after each part.";
   }
   if (ended)
     return "You finished the lesson! Play it again or try it on your piano.";

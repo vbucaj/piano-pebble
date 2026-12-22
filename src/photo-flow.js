@@ -16,7 +16,7 @@ const appleMobile =
     (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)));
 const serverNotice =
-  "Sends this page to the PianoPebble server for this scan only. No photo is saved or sent to OpenAI.";
+  "Sends this page to the PianoPebble server for this scan only. No photo is saved or sent to the tutor.";
 
 export function setupPhotos({ busy, openEdit, setPhoto, openScan }) {
   let current,

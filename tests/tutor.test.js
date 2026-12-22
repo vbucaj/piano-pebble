@@ -161,3 +161,98 @@ test("route handles missing keys, rejects bad requests and limits calls", async 
   assert.equal((await send(route, ctx)).status, 429);
   assert.equal(calls, 12);
 });
+
+test("questions require explicit capability, confirmation and bounded text", async () => {
+  const data = {
+    ...ctx,
+    question: "How do I count this?",
+    adultConfirmed: true,
+  };
+  let calls = 0;
+  const provider = async (music, { chat }) => {
+    calls++;
+    assert.deepEqual(music, ctx);
+    assert.deepEqual(chat, {
+      question: data.question,
+      previous: { question: "Why?", answer: "Count two." },
+    });
+    return { answer: "Tap twice." };
+  };
+  const route = tutorRoute({ key: "test", provider, questions: true });
+  assert.equal(
+    (await send(tutorRoute({ key: "test", provider }), data)).status,
+    403,
+  );
+  assert.equal((await send(route)).data.questions, true);
+  for (const dirty of [
+    { question: "" },
+    { question: "a".repeat(241) },
+    { question: "My name is David" },
+    { question: "me@example.com" },
+    { question: "sk-fake" },
+    { previous: { question: "Why?", answer: "https://bad.com" } },
+    { adultConfirmed: false },
+  ]) {
+    assert.equal((await send(route, { ...data, ...dirty })).status, 400);
+  }
+  assert.equal(calls, 0);
+  const result = await send(route, {
+    ...data,
+    name: "private",
+    previous: { question: "Why?", answer: "Count two.", photo: "private" },
+  });
+  assert.equal(calls, 1);
+  assert.deepEqual(result.data, { answer: "Tap twice." });
+});
+test("screen question and reply, rejecting unsafe inputs before generation", async () => {
+  const chat = { question: "Why use my thumb?" };
+  for (const flag of [0, 2, -1]) {
+    const paths = [];
+    const request = async (url, options) => {
+      const body = JSON.parse(options.body);
+      const path = url.split("/").pop();
+      paths.push(path);
+      if (path === "moderations")
+        return Response.json({
+          results: [{ flagged: flag === paths.length - 1 }],
+        });
+      assert.equal(body.store, false);
+      assert.equal(JSON.parse(body.input).question, chat.question);
+      return Response.json(response({ answer: "Try C with your thumb." }));
+    };
+    const reply = askOpenAI(ctx, { chat, request });
+    if (flag === -1)
+      assert.deepEqual(await reply, { answer: "Try C with your thumb." });
+    else await assert.rejects(reply, { reason: "safety" });
+    assert.deepEqual(
+      paths,
+      flag === 0
+        ? ["moderations"]
+        : ["moderations", "responses", "moderations"],
+    );
+  }
+});
+test("map provider failures to safe categories without forwarding error messages", async () => {
+  for (const [status, code, reason] of [
+    [429, "credit_balance_exhausted", "quota"],
+    [429, "rate_limit_exceeded", "busy"],
+    [401, "invalid_api_key", "credentials"],
+    [403, "denied", "access"],
+    [500, "unknown", "unavailable"],
+  ]) {
+    const route = tutorRoute({
+      key: "stub",
+      provider: (context, options) =>
+        askOpenAI(context, {
+          ...options,
+          request: async () =>
+            Response.json(
+              { error: { code, message: "sensitive" } },
+              { status },
+            ),
+        }),
+    });
+    const result = await send(route, ctx);
+    assert.deepEqual(result.data, { reason });
+  }
+});

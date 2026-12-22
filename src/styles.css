@@ -778,6 +778,24 @@ input[type="range"] {
   font-size: 17px;
   letter-spacing: normal;
 }
+#askLabel,
+#tutorTitle {
+  overflow-wrap: anywhere;
+}
+#tutor .brand {
+  min-width: 0;
+}
+#bird {
+  flex-shrink: 0;
+}
+#tutor:not(.asking) #tutorRole {
+  display: none;
+}
+#tutorRole {
+  color: #7052c9;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
 #tutor h2 {
   font-size: 25px;
 }
@@ -795,6 +813,206 @@ input[type="range"] {
 }
 #bird svg {
   width: 48px;
+}
+#tutor.asking {
+  width: min(536px, 95%);
+}
+#tutor.asking #bird {
+  background: #fff1c4;
+  box-shadow: 0 0 0 4px #fff9e9;
+}
+#tutorViews {
+  display: flex;
+  padding: 4px;
+  background: #f2effa;
+  border-radius: 15px;
+  margin-top: 18px;
+}
+#tutorViews button {
+  flex: 1;
+  border: 0;
+  border-radius: 12px;
+  padding: 10px 2px;
+  background: none;
+  gap: 6px;
+  color: #615876;
+  font-size: 15px;
+}
+#tutorViews [aria-pressed="true"] {
+  color: #5430c3;
+  background: white;
+  box-shadow: 0 2px 6px #41315e19;
+}
+#helloPebble {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 130px;
+  margin: 0 0 14px;
+  padding: 10px 15px 10px 0;
+  background: linear-gradient(105deg, #f4efff, #fff6e1);
+  border-radius: 18px;
+}
+#helloPebble img {
+  width: 42%;
+  flex-shrink: 0;
+}
+#helloPebble strong {
+  display: block;
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+  margin-bottom: 3px;
+}
+#greeting {
+  display: block;
+  color: #554774;
+  font-size: 15px;
+  line-height: 1.38;
+}
+#promptIdeas {
+  display: flex;
+  margin-bottom: 19px;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+#promptIdeas button {
+  font-size: 14px;
+  padding: 8px 10px;
+  color: #5936bd;
+  gap: 5px;
+  border-color: #ded4fb;
+  background: #faf8ff;
+  border-radius: 20px;
+}
+#promptIdeas svg {
+  width: 17px;
+  height: 17px;
+}
+#promptIdeas button:hover {
+  background: #eee8ff;
+}
+#conversation .reply {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding-left: 0;
+}
+#conversation svg {
+  width: 36px;
+  height: 36px;
+  background: #fff1c4;
+  padding: 2px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #tutor.asking #bird svg {
+    animation: greet 0.65s ease-out;
+  }
+  #tutor.thinking #bird svg {
+    animation: greet 1.2s infinite;
+  }
+  @keyframes greet {
+    0%,
+    100% {
+      transform: rotate(0);
+    }
+    30% {
+      transform: rotate(-10deg) translateY(-3px);
+    }
+    65% {
+      transform: rotate(7deg);
+    }
+  }
+}
+@media (max-width: 460px) {
+  #tutorViews svg {
+    display: none;
+  }
+  #tutorViews button {
+    font-size: 14px;
+  }
+  #helloPebble img {
+    width: 36%;
+  }
+  #helloPebble strong {
+    font-size: 18px;
+  }
+  #promptIdeas button {
+    font-size: 13px;
+    padding: 7px 9px;
+  }
+  #promptIdeas svg {
+    display: none;
+  }
+}
+#askForm {
+  margin-top: 16px;
+  padding: 0;
+}
+#askForm > label[for] {
+  font-weight: 850;
+  color: #452b98;
+}
+.questionLine {
+  display: flex;
+  gap: 8px;
+  margin: 9px 0 6px;
+}
+#pianoQuestion {
+  border: 1px solid #cec2ed;
+  background: white;
+  border-radius: 12px;
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+}
+#askForm small,
+#askConsent {
+  display: block;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #514667;
+}
+#askConsent {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 8px;
+  cursor: pointer;
+}
+#adultConfirmed {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  accent-color: var(--purple);
+  margin: 0;
+}
+#askStatus:not(:empty) {
+  margin-top: 8px;
+  font-weight: 800;
+  color: #6247a0;
+}
+#conversation {
+  margin-bottom: 18px;
+  max-height: min(320px, 36svh);
+  overflow-y: auto;
+  margin-top: 8px;
+}
+#conversation .exchange {
+  margin: 0 0 6px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: white;
+  font-size: 15px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+}
+#conversation .question {
+  margin-left: 12%;
+  background: #6641d3;
+  color: white;
 }
 #topics {
   display: flex;
@@ -1048,6 +1266,7 @@ header nav {
 #account label {
   font-weight: 800;
 }
+#tutorName,
 #entry {
   display: block;
   margin: 8px 0 16px;
@@ -1056,6 +1275,7 @@ header nav {
   border: 1.5px solid #cac4d9;
   border-radius: 12px;
 }
+#tutorName:focus,
 #entry:focus {
   outline: 2px solid var(--purple);
 }

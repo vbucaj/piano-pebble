@@ -102,3 +102,23 @@ test("backup restore checks the latest local copy and retains unrelated profiles
   assert.equal(first.people().length, 2);
   assert.throws(() => first.rememberVersion(original.id, null, "v2"));
 });
+
+test("tutor names follow the learner locally, outside the backup record", () => {
+  const disk = memory();
+  const library = journal(disk);
+  library.nameProfile("A", undefined, " Pip ");
+  const a = library.active().id;
+  assert.equal(journal(disk).tutorName(), "Pip");
+  assert.ok(!JSON.stringify(library.active()).includes("Pip"));
+  library.nameProfile("B");
+  assert.equal(library.tutorName(), "");
+  library.select(a);
+  assert.equal(library.tutorName(), "Pip");
+  library.nameProfile("A", a, "");
+  assert.equal(library.tutorName(), "");
+  library.nameProfile("A", a, "Dot");
+  library.select(null);
+  assert.equal(library.tutorName(), "");
+  library.removeProfile(a);
+  assert.equal(journal(disk).tutorName(a), "");
+});

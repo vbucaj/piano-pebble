@@ -266,7 +266,7 @@
               ><b id="tipTitle">Parent tip</b><span id="hint"></span>
             </div>
             <button id="ask" aria-haspopup="dialog">
-              <span data-i="spark"></span>Ask Pebble
+              <span data-i="spark"></span><span id="askLabel">Ask Pebble</span>
             </button>
             <button id="parentHelp" class="link" aria-haspopup="dialog">
               What should I listen for?
@@ -324,6 +324,18 @@
           required
           pattern=".*\S.*"
         />
+        <div id="tutorNameRow" hidden>
+          <label for="tutorName"
+            >Tutor nickname <small>· Optional</small></label
+          >
+          <input
+            id="tutorName"
+            autocomplete="off"
+            type="text"
+            maxlength="18"
+            placeholder="Pebble"
+          />
+        </div>
         <button class="primary" id="confirmEntry">Create profile</button>
       </form>
       <button id="newProfile" class="primary">Create profile</button>
@@ -366,67 +378,132 @@
         <div class="brand">
           <span id="bird" aria-hidden="true"></span>
           <div>
+            <span class="eyebrow" id="tutorRole">Your AI piano tutor</span>
             <h2 id="tutorTitle">Ask Pebble</h2>
             <small id="where"></small>
           </div>
         </div>
         <button class="icon" data-dismiss aria-label="Close tutor">✕</button>
       </div>
-      <div id="topics" role="group" aria-label="What would you like help with?">
-        <button data-topic="intro">Lesson</button>
-        <button data-topic="step">This part</button>
-        <button data-topic="parent">Parent tip</button>
+      <div id="tutorViews" hidden role="group" aria-label="Tutor mode">
+        <button id="chatView" aria-controls="askForm">
+          <span data-i="spark"></span>Ask a question
+        </button>
+        <button id="tipsView" aria-controls="tipView">
+          <span data-i="music"></span>Practice tips
+        </button>
       </div>
-      <div id="advice" aria-live="polite">
-        <div class="row">
-          <h3 id="topicTitle"></h3>
-          <button
-            id="listen"
-            class="icon"
-            aria-label="Read Pebble’s tip aloud"
-            title="Read aloud"
-            data-i="volume"
-          ></button>
+      <form id="askForm" hidden autocomplete="off">
+        <div id="helloPebble">
+          <img src="src/pebble.svg" alt="" />
+          <div>
+            <strong id="tutorHello">Hi, I’m Pebble!</strong
+            ><span id="greeting"></span>
+          </div>
         </div>
-        <p id="answer"></p>
-        <p id="pattern"></p>
-        <small id="voiceStatus" role="status" hidden
-          >Read-aloud is unavailable on this device. You can still play the
-          example.</small
-        >
-        <section id="task">
-          <span class="eyebrow">Try this</span>
-          <p id="exercise"></p>
-          <b id="plan"></b>
-        </section>
-      </div>
-      <button class="primary" id="tryTask">
-        <span data-i="play"></span>Show me slowly
-      </button>
-      <button id="savePlan" class="link">
-        <span data-i="bookmark"></span
-        ><span id="planLabel">Save practice plan</span>
-      </button>
-      <div class="tutorSource">
-        <small id="tutorStatus" role="status"></small>
-        <label id="familyAccess" hidden>
-          <b>Family access code</b>
+        <div
+          id="conversation"
+          role="log"
+          aria-label="Questions and answers"
+          aria-live="polite"
+          hidden
+        ></div>
+        <div id="promptIdeas">
+          <button type="button" id="fingerPrompt">
+            <span data-i="hand"></span><span id="fingerLabel"></span>
+          </button>
+          <button type="button" id="countPrompt">
+            <span data-i="music"></span>Count it out
+          </button>
+          <button type="button" id="slowPrompt">
+            <span data-i="speed"></span>Practice slowly
+          </button>
+        </div>
+        <label for="pianoQuestion">Your question</label>
+        <div class="questionLine">
           <input
-            id="tutorCode"
-            type="password"
-            autocomplete="off"
-            autocapitalize="none"
-            spellcheck="false"
-            maxlength="128"
-            enterkeyhint="go"
-            aria-describedby="tutorStatus"
+            id="pianoQuestion"
+            type="text"
+            maxlength="240"
+            required
+            placeholder="Why use this finger?"
+            aria-describedby="askNotice"
           />
-          <small
-            >Ask a grown-up for your invitation code. The app remembers it only
-            for this session.</small
+          <button id="sendQuestion" class="primary" type="submit">Ask</button>
+        </div>
+        <small id="askNotice"
+          >For grown-ups. Leave out names and personal details.</small
+        >
+        <label id="askConsent" hidden
+          ><input type="checkbox" id="adultConfirmed" required />
+          <span
+            >I’m an adult. Send my question, the last exchange and this music to
+            the online AI tutor. Usage charges may apply.</span
+          ></label
+        >
+        <small id="askStatus" role="status"></small>
+      </form>
+      <div id="tipView">
+        <div
+          id="topics"
+          role="group"
+          aria-label="What would you like help with?"
+        >
+          <button data-topic="intro">Lesson</button>
+          <button data-topic="step">This part</button>
+          <button data-topic="parent">Parent tip</button>
+        </div>
+        <div id="advice" aria-live="polite">
+          <div class="row">
+            <h3 id="topicTitle"></h3>
+            <button
+              id="listen"
+              class="icon"
+              aria-label="Read this tip aloud"
+              title="Read aloud"
+              data-i="volume"
+            ></button>
+          </div>
+          <p id="answer"></p>
+          <p id="pattern"></p>
+          <small id="voiceStatus" role="status" hidden
+            >Read-aloud is unavailable on this device. You can still play the
+            example.</small
           >
-        </label>
-        <button class="link" id="generate" hidden>Get AI tips</button>
+          <section id="task">
+            <span class="eyebrow">Try this</span>
+            <p id="exercise"></p>
+            <b id="plan"></b>
+          </section>
+        </div>
+        <button class="primary" id="tryTask">
+          <span data-i="play"></span>Show me slowly
+        </button>
+        <button id="savePlan" class="link">
+          <span data-i="bookmark"></span
+          ><span id="planLabel">Save practice plan</span>
+        </button>
+        <div class="tutorSource">
+          <small id="tutorStatus" role="status"></small>
+          <label id="familyAccess" hidden>
+            <b>Family access code</b>
+            <input
+              id="tutorCode"
+              type="password"
+              autocomplete="off"
+              autocapitalize="none"
+              spellcheck="false"
+              maxlength="128"
+              enterkeyhint="go"
+              aria-describedby="tutorStatus"
+            />
+            <small
+              >Ask a grown-up for your invitation code. The app remembers it
+              only for this session.</small
+            >
+          </label>
+          <button class="link" id="generate" hidden>Coach me</button>
+        </div>
       </div>
     </dialog>
     <dialog id="source" aria-labelledby="sourceTitle">
@@ -504,7 +581,7 @@
           </button>
           <small id="fastNotice"
             >Sends a grayscale copy to PianoPebble for this scan only. No photo
-            is saved or sent to OpenAI.</small
+            is saved or sent to the tutor.</small
           >
         </div>
         <button id="phoneScan">Scan on this device</button>
@@ -569,24 +646,25 @@
         <li>
           <strong>Watch together</strong>Set your phone on the music stand. Tap
           Play part to hear one measure and follow the colored keys. Try the
-          question beside Pebble.
+          question beside your tutor.
         </li>
         <li>
-          <strong>Give your child a turn</strong>Pebble pauses while they try it
-          on the piano. Let them choose to hear it again or move on. Choose
+          <strong>Give your child a turn</strong>The music pauses while they try
+          it on the piano. Let them choose to hear it again or move on. Choose
           <b>Play through</b> to hear the whole piece.
         </li>
       </ol>
       <button class="primary" id="helpDemo">Try a sample lesson</button>
       <button class="link" id="manual">Enter notes by hand</button>
       <details>
-        <summary>About Ask Pebble</summary>
+        <summary>About your AI tutor</summary>
         <p>
-          The built-in guide works on your device. If your server has OpenAI
-          enabled, you can choose <b>Get AI tips</b> to send the notes in this
-          passage and a musical summary to OpenAI. OpenAI never receives your
-          photo. If you choose a server scan, PianoPebble processes a grayscale
-          copy for that scan only.
+          The built-in guide works on your device. Choose <b>Coach me</b> to
+          share this passage and a musical summary with the online AI tutor. A
+          grown-up can also send a piano question and the last exchange when
+          chat is enabled. Closing the tutor clears the conversation from the
+          app. Your photo stays out of the chat. If you choose a server scan,
+          PianoPebble processes a grayscale copy for that scan only.
         </p>
         <p>
           AI suggestions can be wrong. Check them with a parent or teacher.

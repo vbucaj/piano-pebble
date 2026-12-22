@@ -1,5 +1,6 @@
 import { checkOrigin } from "./ios.js";
-import { askOpenAI, defaultModel } from "./openai.js";
+import { safePianoText } from "../src/tutor/context.js";
+import { TutorError, askOpenAI, defaultModel } from "./openai.js";
 
 const within = (n, min, max) => Number.isFinite(n) && n >= min && n <= max;
 const integer = (n, min, max) => Number.isInteger(n) && within(n, min, max);
@@ -66,8 +67,10 @@ export function tutorRoute({
   model = process.env.OPENAI_MODEL || defaultModel,
   provider = askOpenAI,
   access,
+  questions = false,
   allowIOS,
 } = {}) {
+  const canAsk = Boolean(key && questions && !access && !allowIOS);
   // Bound spending per server even behind a reverse proxy, without retaining IPs.
   let pending = 0,
     requests = [];
@@ -84,6 +87,7 @@ export function tutorRoute({
     if (req.method === "GET")
       return reply(200, {
         available: !!key,
+        ...(canAsk ? { questions: true } : {}),
         ...(access ? { requiresCode: true } : {}),
       });
     if (req.method !== "POST") return reply(405);
@@ -91,7 +95,7 @@ export function tutorRoute({
     const family = access?.authenticate(req.headers.authorization);
     if (access && !family) return reply(401);
     if (req.headers["content-type"] !== "application/json") return reply(415);
-    let context;
+    let context, chat;
     try {
       let bytes = 0;
       const chunks = [];
@@ -100,7 +104,31 @@ export function tutorRoute({
         if (bytes > 24576) return reply(413);
         chunks.push(chunk);
       }
-      context = musicalData(JSON.parse(Buffer.concat(chunks).toString()));
+      const data = JSON.parse(Buffer.concat(chunks).toString());
+      context = musicalData(data);
+      if (Object.hasOwn(data, "question")) {
+        if (!canAsk) return reply(403);
+        const { question, previous } = data;
+        if (
+          data.adultConfirmed !== true ||
+          !safePianoText(question) ||
+          (previous !== undefined &&
+            (!safePianoText(previous?.question) ||
+              !safePianoText(previous?.answer, 600)))
+        )
+          return reply(400, { reason: "privacy" });
+        chat = {
+          question: question.trim(),
+          ...(previous
+            ? {
+                previous: {
+                  question: previous.question,
+                  answer: previous.answer,
+                },
+              }
+            : {}),
+        };
+      }
     } catch {
       return reply(400);
     }
@@ -119,10 +147,13 @@ export function tutorRoute({
     try {
       if (access && !(await access.reserve(family, now)))
         return reply(429, { reason: "family_limit" });
-      const advice = await provider(context, { key, model, signal });
+      const advice = await provider(context, { key, model, signal, chat });
       reply(200, advice);
-    } catch {
-      if (!res.destroyed) reply(502);
+    } catch (error) {
+      if (res.destroyed) return;
+      if (error instanceof TutorError)
+        return reply(error.status, { reason: error.reason });
+      reply(502, { reason: signal.aborted ? "timeout" : "unavailable" });
     } finally {
       pending--;
     }

@@ -72,3 +72,13 @@ export function validAdvice(value, context) {
       context.steps.some((e) => e.notes.some((n) => n.hand === value.hand)))
   );
 }
+
+// Shared by the local composer and the server. This is a guard against
+// accidental disclosure, not a reliable detector of personal information.
+export function safePianoText(text, limit = 240) {
+  if (typeof text !== "string" || !text.trim() || text.length > limit)
+    return false;
+  return !/[\u0000-\u001f\u007f<>@]|https?:|www\.|(?:\w+\.)+(?:com|net|org|io|me|edu)\b|sk[-_]|(?:\d[\s.()+-]*){7}|\b(?:my (?:name|address|school|number|email|phone)|i live|i go to school|call me|years? old|password|api key)\b/i.test(
+    text,
+  );
+}

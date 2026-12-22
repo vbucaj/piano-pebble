@@ -34,12 +34,14 @@ export async function tutorChecks(page) {
   assert.match(await page.textContent("#answer"), /finger staying down/);
   await page.click("#generate");
   await page.waitForFunction(
-    () => document.querySelector("#generate").textContent === "Try AI again",
+    () => document.querySelector("#generate").textContent === "Try again",
   );
   assert.match(await page.textContent("#tutorStatus"), /unavailable/);
   await page.click("#generate");
   await page.waitForFunction(() =>
-    document.querySelector("#tutorStatus").textContent.startsWith("AI tips by"),
+    document
+      .querySelector("#tutorStatus")
+      .textContent.startsWith("Here’s my tip"),
   );
   assert.equal(requests.length, 2);
   assert.equal(

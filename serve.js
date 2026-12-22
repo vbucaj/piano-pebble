@@ -11,7 +11,12 @@ if (process.loadEnvFile) {
     if (e.code !== "ENOENT") throw e;
   }
 }
-const tutor = tutorRoute();
+// Free-form questions are for the adult-operated local preview only.
+const tutor = tutorRoute({
+  questions:
+    (process.env.HOST || "127.0.0.1") === "127.0.0.1" &&
+    process.env.PIANO_TUTOR_QUESTIONS !== "off",
+});
 const scan = scanRoute();
 const root = resolve("dist");
 const types = {

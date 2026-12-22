@@ -178,7 +178,7 @@ Leave environment variables empty for on-device practice, scanning and built-in 
 1. Install [Apple’s free TestFlight app](https://apps.apple.com/app/testflight/id899247664) on your iPhone. Use the invited account. Open the invitation email on the phone and tap **View in TestFlight → Accept → Install**. TestFlight can replace a development copy with the same ID. Use disposable test data.
 2. Open PianoPebble **from TestFlight** and confirm the build number. Check that the lesson runs without the development server.
 3. Save the [Dancing Kites test image](../e2e/dancing-kites.png) to Photos from the repository if you have access. In the app, choose **Scan a lesson → Choose a photo → Scan on this device**. Check both hands and the moving beat. Test camera capture with your own music too.
-4. Save a lesson under a test nickname and reopen the app. Confirm the saved progress returns. End a guest session and check that the guest work disappears. If AI is enabled, verify **AI tips by OpenAI** with the separate tutor code.
+4. Save a lesson under a test nickname and reopen the app. Confirm the saved progress returns. End a guest session and check that the guest work disappears. If AI is enabled, verify **Here’s my tip for this part** with the separate tutor code.
 
 > **First milestone reached** — If the TestFlight build opens and plays on your phone, your private internal beta works. Stop here for personal testing. Continue for friends, parents or teachers outside your Apple team.
 
@@ -207,7 +207,7 @@ If your own device test is enough, [return to the release checklist](README.md#4
 
 > Guest practice requires no account. Tap Try a sample lesson, then Play part. The sheet appears above the piano. At Your turn, tap Hear again or Next part. Select Play through for uninterrupted playback. Use the full-screen icon and rotate to landscape. Tap Ask Pebble for guidance. To scan, tap Scan a lesson and choose a picture of printed piano music.
 
-For AI testing, add the steps **Ask Pebble → Get AI tips → enter the dedicated reviewer code → Get AI tips**. Provide that working code only to the reviewer. For local practice, explain that this build uses the built-in guide.
+For AI testing, add the steps **Ask Pebble → Coach me → enter the dedicated reviewer code → Coach me**. Provide that working code only to the reviewer. For local practice, explain that this build uses the built-in guide.
 
 ### Send the first private invitation
 

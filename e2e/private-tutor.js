@@ -135,14 +135,14 @@ try {
   assert.equal(providerCalls, 1);
   await page.fill("#tutorCode", code);
   await tap("#generate");
-  await status("AI tips by OpenAI");
+  await status("Here’s my tip for this part");
   assert.equal(await page.textContent("#answer"), tip.intro);
   assert.equal(await page.inputValue("#tutorCode"), "");
   await tap("#tryTask");
   assert.equal(await page.textContent("#hint"), tip.exercise);
   await page.waitForFunction(() => !document.querySelector("audio").paused);
   await tap("#leaveDrill");
-  for (const text of ["AI tips by OpenAI", "used today"]) {
+  for (const text of ["Here’s my tip for this part", "used today"]) {
     await tap("#next");
     await tap("#ask");
     await tap("#generate");
