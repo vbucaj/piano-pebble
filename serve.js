@@ -3,6 +3,7 @@ import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { resolve, sep, extname } from "node:path";
 import { scanRoute } from "./server/scan.js";
+import { pictureRoute } from "./server/picture-route.js";
 import { tutorRoute } from "./server/tutor.js";
 if (process.loadEnvFile) {
   try {
@@ -12,11 +13,15 @@ if (process.loadEnvFile) {
   }
 }
 // Free-form questions are for the adult-operated local preview only.
-const tutor = tutorRoute({
-  questions:
-    (process.env.HOST || "127.0.0.1") === "127.0.0.1" &&
-    process.env.PIANO_TUTOR_QUESTIONS !== "off",
-});
+const questions =
+  (process.env.HOST || "127.0.0.1") === "127.0.0.1" &&
+  process.env.PIANO_TUTOR_QUESTIONS !== "off";
+const pictures = questions && process.env.PIANO_TUTOR_PICTURES !== "off";
+const picture =
+  pictures &&
+  process.env.OPENAI_API_KEY &&
+  pictureRoute({ key: process.env.OPENAI_API_KEY });
+const tutor = tutorRoute({ questions, pictures });
 const scan = scanRoute();
 const root = resolve("dist");
 const types = {
@@ -31,6 +36,8 @@ createServer(async (req, res) => {
   try {
     const path = new URL(req.url, "http://localhost").pathname;
     if (path === "/api/scan") return await scan(req, res);
+    if (path === "/api/tutor/picture" && picture)
+      return await picture(req, res);
     if (path === "/api/tutor") return await tutor(req, res);
     const file = resolve(root, "." + (path === "/" ? "/index.html" : path));
     if (!file.startsWith(root + sep) || !["GET", "HEAD"].includes(req.method))

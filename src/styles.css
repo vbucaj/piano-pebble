@@ -1957,3 +1957,275 @@ header nav {
   font-weight: 750;
   color: #5130ab;
 }
+
+/* Tutor illustrations */
+#chatAccess {
+  display: block;
+  margin-top: 12px;
+  font-weight: 800;
+}
+#chatCode {
+  display: block;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid #cec2ed;
+  border-radius: 12px;
+  margin-top: 4px;
+}
+#conversation .reply {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: 8px;
+}
+#conversation .reply > svg {
+  grid-row: 1;
+  grid-column: 1;
+}
+.visualTools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+#conversation .visualTools {
+  grid-column: 1/-1;
+}
+.visualTools .visualAction {
+  border-radius: 18px;
+  font-size: 14px;
+  line-height: 1.2;
+  padding: 9px 12px;
+  color: #5531be;
+  background: #f2edff;
+  border-color: #dfd4fc;
+  gap: 5px;
+}
+.visualTools .visualAction:last-child:not(:first-child) {
+  background: #fff6d9;
+  color: #804908;
+  border-color: #ffe1a0;
+}
+#conversation .visualAction svg,
+.visualTools .visualAction svg {
+  width: 17px;
+  height: 17px;
+  background: none;
+  padding: 0;
+}
+.visualTools .visualAction:hover {
+  filter: brightness(0.96);
+}
+.musicGuide {
+  padding: 20px;
+  width: min(512px, 95%);
+  border: 0;
+  box-shadow: 0 14px 54px #2917473b;
+}
+.musicGuide h2 {
+  font-size: 23px;
+  margin: 0;
+}
+.musicGuide .stepControls {
+  padding: 9px 0 13px;
+}
+.stepControls button {
+  padding: 9px;
+  color: #5430c3;
+  border: 1px solid #dfd4fc;
+  background: #faf8ff;
+}
+.stepControls b {
+  font-size: 17px;
+}
+.keyViewport {
+  overflow-x: auto;
+  background: #342851;
+  border: 4px solid #342851;
+  border-radius: 13px;
+}
+.illustratedKeys {
+  position: relative;
+  height: 132px;
+}
+.illustratedKeys > span {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-direction: column;
+  top: 0;
+  border: 1px solid #342851;
+  gap: 4px;
+}
+.lightKey {
+  height: 100%;
+  border-radius: 0 0 7px 7px;
+  background: #fff;
+  box-shadow: inset 0 -5px #e3dfeb;
+  padding-bottom: 9px;
+}
+.darkKey {
+  height: 53%;
+  color: white;
+  z-index: 1;
+  border-radius: 0 0 5px 5px;
+  background: #342851;
+  box-shadow: inset 0 -5px #201635;
+  padding-bottom: 7px;
+}
+.illustratedKeys small {
+  font-size: 12px;
+  font-weight: 800;
+}
+.leftKey,
+.fingerList .leftTag b {
+  color: white;
+  background: #007765;
+  box-shadow: inset 0 -4px #005349;
+}
+.rightKey,
+.fingerList .rightTag b {
+  color: white;
+  background: #6743dc;
+  box-shadow: inset 0 -4px #4630a6;
+}
+.illustratedKeys b,
+.fingerList b {
+  font-size: 15px;
+  font-weight: 900;
+}
+.illustratedKeys b {
+  display: grid;
+  place-items: center;
+  border: 1px solid white;
+  width: 21px;
+  height: 21px;
+  line-height: 1;
+  border-radius: 50%;
+}
+.illustratedKeys .heldKey b {
+  border-style: dashed;
+}
+.fingerList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px 0;
+}
+.fingerTag {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: #493386;
+  background: #f3efff;
+  border-radius: 14px;
+  padding: 6px 10px 6px 6px;
+  font-size: 14px;
+  font-weight: 800;
+}
+.fingerList b {
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.fingerTag b {
+  height: 24px;
+  width: 24px;
+}
+.leftTag {
+  color: #165d55;
+  background: #e5f7f4;
+}
+.beatCaption {
+  margin: 8px 0;
+  color: #635978;
+  font-weight: 750;
+  font-size: 14px;
+}
+.beatTrack {
+  display: flex;
+  gap: 4px;
+  position: relative;
+  overflow: auto;
+  padding-bottom: 6px;
+}
+.beatBlock {
+  flex-basis: 0;
+  min-width: 62px;
+  flex-direction: column;
+  gap: 3px;
+  border: 1px solid #dbd0f8;
+  border-radius: 12px;
+  padding: 8px 4px;
+  color: #5a37bc;
+  background: #f6f3fe;
+}
+.beatBlock[aria-pressed="true"] {
+  background: #663bd4;
+  color: white;
+  border-color: #5931c1;
+}
+.silentBeat {
+  border-style: dashed;
+}
+.musicGuide .beatBlock small,
+.musicGuide .illustratedKeys small {
+  color: inherit;
+}
+.beatBlock small {
+  font-size: 12px;
+}
+.sceneCaption {
+  margin: 8px 0 14px;
+  font-weight: 750;
+}
+.sceneImage {
+  width: 100%;
+  max-height: 55svh;
+  display: block;
+  border-radius: 18px;
+}
+.picturePrompt {
+  padding: 18px;
+  background: #fff7df;
+  border-radius: 16px;
+}
+.picturePrompt small,
+.pictureStatus {
+  display: block;
+  color: #5e5371;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.pictureCheck {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 14px 0;
+  font-weight: 700;
+}
+.pictureCheck input {
+  width: 20px;
+  height: 20px;
+  margin: 2px 0;
+  accent-color: #6641d3;
+  flex-shrink: 0;
+}
+.picturePrompt button {
+  width: 100%;
+}
+.pictureStatus:not(:empty) {
+  padding-top: 12px;
+  text-align: center;
+}
+@media (max-width: 420px) {
+  .musicGuide {
+    padding: 15px;
+  }
+  .visualTools .visualAction {
+    padding: 9px 8px;
+    font-size: 13px;
+  }
+  .musicGuide h2 {
+    font-size: 20px;
+  }
+}

@@ -2,6 +2,7 @@ import { apiUrl, nativeIOS } from "#platform";
 import { $, icon } from "../ui.js";
 import { contextFor, validAdvice } from "./context.js";
 import { questionPanel, tutorMessage } from "./questions.js";
+import { visualTools } from "./visuals.js";
 import { localAdvice } from "./local.js";
 
 const titles = {
@@ -16,7 +17,8 @@ const dialog = $("tutor");
 export function setupTutor({ getLesson, practice, save }) {
   let lesson, context, topic, advice, controller;
   const questions = questionPanel(endpoint, stop);
-  let allowQuestions = false;
+  let allowQuestions = false,
+    allowPictures = false;
   const buttons = [...$("topics").querySelectorAll("button")];
   $("bird").append(document.querySelector(".tip svg").cloneNode(true));
   const speech = window.speechSynthesis;
@@ -113,6 +115,18 @@ export function setupTutor({ getLesson, practice, save }) {
   let needsCode = false,
     sessionCode = "",
     reconnect = false;
+  const familySession = {
+    get required() {
+      return needsCode;
+    },
+    get code() {
+      return sessionCode;
+    },
+    set code(value) {
+      sessionCode = value;
+      clearInput();
+    },
+  };
   function clearInput() {
     code.value = "";
     access.hidden = true;
@@ -129,6 +143,7 @@ export function setupTutor({ getLesson, practice, save }) {
     if (e.key === "Enter") generate.click();
   };
   dialog.onclose = () => {
+    $("tipVisuals").replaceChildren();
     questions.reset();
     clearInput();
     controller?.abort();
@@ -158,6 +173,7 @@ export function setupTutor({ getLesson, practice, save }) {
     controller?.abort();
     controller = new AbortController();
     const { signal } = controller;
+    $("tipVisuals").replaceChildren(visualTools(context, signal));
     $("where").textContent =
       "Measure " + context.bar + " · Beat " + context.steps[context.focus].beat;
     clearInput();
@@ -174,7 +190,13 @@ export function setupTutor({ getLesson, practice, save }) {
     dialog.showModal();
     dialog.scrollTop = 0;
     if (cached && allowQuestions)
-      questions.open(context, signal, topic === "parent");
+      questions.open(
+        context,
+        signal,
+        topic === "parent",
+        allowPictures,
+        familySession,
+      );
     if (cached || !endpoint) return;
     await connect(signal);
   };
@@ -199,8 +221,16 @@ export function setupTutor({ getLesson, practice, save }) {
         return;
       }
       needsCode = info.requiresCode === true;
-      allowQuestions = !nativeIOS && !needsCode && info.questions === true;
-      if (allowQuestions) questions.open(context, signal, topic === "parent");
+      allowQuestions = info.questions === true && (!nativeIOS || needsCode);
+      allowPictures = info.pictures === true;
+      if (allowQuestions)
+        questions.open(
+          context,
+          signal,
+          topic === "parent",
+          allowPictures,
+          familySession,
+        );
       status.textContent =
         "Built-in guide · Choose Coach me to share musical details with your online AI tutor. Your photo stays here.";
       generate.textContent = "Coach me";
@@ -225,7 +255,7 @@ export function setupTutor({ getLesson, practice, save }) {
     const invitation = needsCode ? sessionCode || code.value.trim() : "";
     if (needsCode && !invitation)
       return promptCode(
-        "Ask a grown-up to unlock my tips. Only musical details go to the online AI tutor.",
+        "Ask a grown-up to unlock my tips. This practice plan shares musical details with the online AI tutor.",
       );
     if (/^sk-/i.test(invitation)) {
       clearInput();
@@ -277,6 +307,8 @@ export function setupTutor({ getLesson, practice, save }) {
       if (signal.aborted) return;
       if (!validAdvice(value, context)) throw Error();
       sessionCode = invitation;
+      $("chatCode").value = "";
+      $("chatAccess").hidden = true;
       if (!cache.has(song)) cache.set(song, new Map());
       cache.get(song).set(pos, value);
       showAI(value);
@@ -288,6 +320,7 @@ export function setupTutor({ getLesson, practice, save }) {
     }
   };
   return function clearTutor() {
+    $("tipVisuals").replaceChildren();
     questions.reset();
     controller?.abort();
     stop();

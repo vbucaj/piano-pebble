@@ -141,7 +141,7 @@ The [Docker and PostgreSQL guide](docs/portable-api.md) covers the versioned API
 
 ### Private iPhone tutor
 
-Use the [private tutor setup](docs/private-tutor.md) for an invitation-only iPhone beta. The tutor endpoint requires a family code, accepts only music data, and works independently of photo scanning. A Render Blueprint and a connection check are included.
+Use the [private tutor setup](docs/private-tutor.md) for an invitation-only iPhone beta. The tutor endpoint requires a family code, supports opt-in questions and pictures, and works independently of photo scanning. A Render Blueprint and a connection check are included.
 
 ### Enable OpenAI coaching for local web development
 
@@ -153,7 +153,9 @@ For a Windows walkthrough, see [Run the full app locally](docs/README.md#run-the
 
 The browser checks availability with `GET /api/tutor` (configuration only, no key validation or lesson data). With the local server and a key, **Ask** sends a question and **Coach me** requests a practice plan. The server forwards a summary of music patterns and up to 24 steps from the current measure, including note values, suggested fingers, hands, durations and holds. The app excludes photos, filenames, audio and profile data. The plan request contains musical facts only. Speech uses the browser’s own voice service, which may run remotely depending on the device.
 
-**Local questions.** In a lesson choose **Ask Pebble → Ask a question**. A grown-up can type a short piano question, choose a suggestion or ask a follow-up. The local server sends the question, music and at most the preceding question and answer to OpenAI. It moderates input before generation and checks replies before display. The panel shows up to three exchanges and clears them on close. Never include identifying details. The filters and adult confirmation are limited safeguards. See [OpenAI’s data controls](https://developers.openai.com/api/docs/guides/your-data) for provider retention. Set `PIANO_TUTOR_QUESTIONS=off` and restart to keep just the tips. Free text is disabled outside the local 127.0.0.1 web server, including the hosted iPhone service.
+**Tutor questions.** In a lesson choose **Ask Pebble → Ask a question**. A grown-up can type a short piano question, choose a suggestion or ask a follow-up. The server sends the question, music and at most the preceding question and answer to OpenAI. It moderates input before generation and checks replies before display. The panel shows up to three exchanges and clears them on close. Never include identifying details. The filters and adult confirmation are limited safeguards. See [OpenAI’s data controls](https://developers.openai.com/api/docs/guides/your-data) for provider retention. Set `PIANO_TUTOR_QUESTIONS=off` and restart to keep just the tips. The hosted iPhone service requires explicit opt-in. See [what goes on the iPhone](docs/README.md#what-goes-on-the-iphone).
+
+**Illustrations.** Open **See the music** for an offline keyboard and beat diagram. For creative explanations, an adult can choose **Picture it** after a chat reply and confirm an extra image charge. This sends a prepared illustration idea selected for the answer. Set `PIANO_TUTOR_PICTURES=off` to disable pictures locally.
 
 Choose **Profiles** on the home screen to create or edit a learner and set a tutor nickname. Leave it blank for Pebble. The nickname stays in this browser, separate from cloud backups and tutor requests. After building, run `node e2e/questions.js` with Playwright Chromium or set `CHROMIUM_PATH` to Chrome. This check uses simulated replies.
 

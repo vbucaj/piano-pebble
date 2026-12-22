@@ -434,6 +434,17 @@
         <small id="askNotice"
           >For grown-ups. Leave out names and personal details.</small
         >
+        <label id="chatAccess" hidden
+          >Family access code
+          <input
+            type="password"
+            autocomplete="off"
+            id="chatCode"
+            autocapitalize="none"
+            spellcheck="false"
+            maxlength="128"
+          />
+        </label>
         <label id="askConsent" hidden
           ><input type="checkbox" id="adultConfirmed" required />
           <span
@@ -466,6 +477,7 @@
           </div>
           <p id="answer"></p>
           <p id="pattern"></p>
+          <div id="tipVisuals"></div>
           <small id="voiceStatus" role="status" hidden
             >Read-aloud is unavailable on this device. You can still play the
             example.</small

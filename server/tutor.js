@@ -68,9 +68,10 @@ export function tutorRoute({
   provider = askOpenAI,
   access,
   questions = false,
+  pictures = false,
   allowIOS,
 } = {}) {
-  const canAsk = Boolean(key && questions && !access && !allowIOS);
+  const canAsk = Boolean(key && questions && (!allowIOS || access));
   // Bound spending per server even behind a reverse proxy, without retaining IPs.
   let pending = 0,
     requests = [];
@@ -88,6 +89,7 @@ export function tutorRoute({
       return reply(200, {
         available: !!key,
         ...(canAsk ? { questions: true } : {}),
+        ...(canAsk && pictures ? { pictures: true } : {}),
         ...(access ? { requiresCode: true } : {}),
       });
     if (req.method !== "POST") return reply(405);
