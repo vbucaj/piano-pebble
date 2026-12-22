@@ -4,7 +4,7 @@
 
 > **[Start here · How PianoPebble works on iPhone](docs/README.md)**
 >
-> See what runs on the phone, how to connect Ask Pebble on Render and how to add cloud backups later. [Test locally](docs/local.md) · [Release on iPhone](docs/release.md)
+> See what runs on the phone, how to connect Ask Pebble on Render and how to add cloud backups later. [Test locally](docs/local.md) · [TestFlight step by step](docs/testflight.md) · [Release on iPhone](docs/release.md)
 
 ## Try it with one phone
 

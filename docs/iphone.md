@@ -28,7 +28,7 @@ The first build needs network access for npm, model downloads and Swift packages
 
 In Xcode select the **App** scheme and an iPhone simulator. Press **Run**. Drag `e2e/dancing-kites.png` onto the simulator to add it to Photos. In PianoPebble tap **Scan a lesson → Choose a photo**, select the image and tap **Scan on this device**. Use a physical iPhone to test the camera.
 
-To sign the app locally, select the **App** target and open **Signing & Capabilities**. Select your Apple development team and enable automatic signing. The proposed identifier is `com.vbucaj.pianopebble`. If your team needs a different identifier, change both Xcode build configurations and `appId` in `capacitor.config.json`. Connect your iPhone, trust the Mac and enable Developer Mode when prompted. Choose the phone as the destination and run.
+To sign the app locally, select the **App** target and open **Signing & Capabilities**. Select your Apple development team and enable automatic signing. The proposed identifier is `com.pianopebble.app`. If your team needs a different identifier, change both Xcode build configurations and `appId` in `capacitor.config.json`. Connect your iPhone, trust the Mac and enable Developer Mode when prompted. Choose the phone as the destination and run.
 
 After changes to the shared app, run `npm run ios:sync` before building again. It regenerates `ios-web/` and copies the assets into `ios/App/App/public/`. Edit the source in `src/` or the Xcode project instead of editing generated files. The web build still uses `npm run build`.
 

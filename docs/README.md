@@ -1,5 +1,7 @@
 # Start here · PianoPebble
 
+**[Install PianoPebble through TestFlight, step by step](testflight.md)** · Already see **Prepare for Submission**? [Continue at Step 3](testflight.md#step-3--check-the-bundle-id).
+
 **Start with Ask Pebble on iPhone and save lessons on the device.** Deploy one PianoPebble service on Render to connect to OpenAI. Later, add a PostgreSQL database to that same service for cloud backups.
 
 ## What goes on the iPhone?
@@ -21,7 +23,7 @@ flowchart LR
 ## From your PC to the App Store
 
 1. **[Set up Ask Pebble on Render](private-tutor.md)**. Your PC’s `.env` stays local. Save the API key privately on Render.
-2. **[Install the app through TestFlight](release.md)**. GitHub builds the app with the service address. Apple delivers it to your iPhone.
+2. **[Install the app through TestFlight](testflight.md)**. GitHub builds the app with the service address. Apple delivers it to your iPhone.
 3. **[Prepare for the App Store](release.md#4-submit-and-release)**. Review AI safeguards, publish support and privacy pages, and submit the tested build for review.
 
 **When you want backups**, [add PostgreSQL and build an updated app](portable-api.md#add-backups-to-an-existing-tutor). You can do this during the beta.
