@@ -2472,3 +2472,60 @@ header nav {
     font-size: 20px;
   }
 }
+
+.matchChoices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.matchChoices > * {
+  flex: 1 1 auto;
+}
+#matchEditor .matchChoices {
+  margin-top: 12px;
+}
+#matchEditor label {
+  display: grid;
+  justify-items: center;
+  font-size: 14px;
+  font-weight: 800;
+}
+#matchEditor input {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+  width: 56px;
+  height: 38px;
+}
+#matchPhoto canvas {
+  display: block;
+  max-width: 100%;
+  max-height: 21svh;
+  border-radius: 12px;
+  margin: 16px auto 6px;
+  cursor: crosshair;
+}
+#matchHint {
+  display: block;
+  text-align: center;
+}
+#matchPreview {
+  width: 100%;
+  height: 18svh;
+  max-height: 176px;
+  margin-top: 10px;
+  pointer-events: none;
+}
+#matchStatus:not(:empty) {
+  margin-top: 14px;
+  color: #813f32;
+}
+.matched #pianoCase,
+.matched #previewpianoCase {
+  y: 2px;
+  height: 241px;
+  stroke: #251b3533;
+  stroke-width: 2px;
+}

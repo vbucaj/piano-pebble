@@ -26,14 +26,34 @@ export function piano(song, octaves, range = song) {
     first = Math.floor((lo + hi - count + 1) / 2);
   const width = 46 * count + 50;
   const x = (m) => 48 + (whiteIndex(m) - first) * 46;
-  const defs = `<defs>
- <linearGradient id="black" x2="0" y2="1"><stop stop-color="#181724"/><stop offset="1" stop-color="#413d54"/></linearGradient>
+  hands = planHands(song, x);
+  $("piano").setAttribute("viewBox", "0 0 " + width + " 314");
+  $("piano").innerHTML =
+    `<defs>
  <linearGradient id="skin" x2=".18" y2="1"><stop stop-color="#ffe0b9"/><stop offset=".6" stop-color="#ffc18d"/><stop offset="1" stop-color="#eea276"/></linearGradient>
- <linearGradient id="ivory" x2="0" y2="1"><stop stop-color="#dedde8"/><stop offset=".12" stop-color="#fff"/><stop offset="1" stop-color="#fffdfe"/></linearGradient>
+ </defs>` +
+    keyboardMarkup(x, width, octaves) +
+    hands.map(handMarkup).join("");
+  fitPiano(x, width, first, count);
+  for (const hand of hands) {
+    hand.node = $(hand.left ? "lh" : "rh");
+    hand.outline = hand.node.querySelector("path");
+    hand.tips = [...hand.node.querySelectorAll(".tipNumber")];
+  }
+}
+
+export function previewKeyboard() {
+  return keyboardMarkup((m) => 48 + whiteIndex(m) * 46, 372, false, "preview");
+}
+
+function keyboardMarkup(x, width, octaves, prefix = "") {
+  const defs = `<defs>
+ <linearGradient id="${prefix}black" x2="0" y2="1"><stop stop-color="var(--dark-top,#181724)"/><stop offset="1" stop-color="var(--dark,#413d54)"/></linearGradient>
+ <linearGradient id="${prefix}ivory" x2="0" y2="1"><stop stop-color="var(--light-top,#dedde8)"/><stop offset=".12" stop-color="var(--light,#fff)"/><stop offset="1" stop-color="var(--light,#fffdfe)"/></linearGradient>
  </defs>`;
   let whites = "",
     blacks = "";
-  for (let m = 21; m <= 108; m++) {
+  for (let m = prefix ? 60 : 21; m <= (prefix ? 71 : 108); m++) {
     const cx = x(m);
 
     const black = !Number.isInteger(whiteIndex(m));
@@ -41,18 +61,20 @@ export function piano(song, octaves, range = song) {
     if (black) {
       blacks +=
         key +
-        `<rect x="${cx - 12}" y="26" width="24" height="98" rx="5" fill="#12111e"/><rect class="face" x="${cx - 10}" y="25" width="20" height="91" rx="4" fill="url(#black)"/><text x="${cx}" y="53" text-anchor="middle">${noteName(m).slice(0, -1)}</text></g>`;
+        `<rect x="${cx - 12}" y="26" width="24" height="98" rx="5" fill="var(--dark-edge,#12111e)"/><rect class="face" x="${cx - 10}" y="25" width="20" height="91" rx="4" fill="url(#${prefix}black)"/><text x="${cx}" y="53" text-anchor="middle">${noteName(m).slice(0, -1)}</text></g>`;
     } else {
       whites +=
         key +
-        `<rect x="${cx - 22}" y="27" width="44" height="199" rx="6" fill="#bbb7c9"/><rect class="face" x="${cx - 22}" y="25" width="44" height="193" rx="5" fill="url(#ivory)"/><text x="${cx}" y="76" font-size="15" font-weight="bold" text-anchor="middle" fill="#514765">${octaves ? noteName(m) : noteName(m)[0]}</text>${m === 60 ? '<circle cx="' + cx + '" cy="93" r="3.5" fill="#7049dc"/>' : ""}</g>`;
+        `<rect x="${cx - 22}" y="27" width="44" height="199" rx="6" fill="var(--light-edge,#bbb7c9)"/><rect class="face" x="${cx - 22}" y="25" width="44" height="193" rx="5" fill="url(#${prefix}ivory)"/><text x="${cx}" y="76" font-size="15" font-weight="bold" text-anchor="middle" fill="#514765">${octaves ? noteName(m) : noteName(m)[0]}</text>${m === 60 ? '<circle cx="' + cx + '" cy="93" r="3.5" fill="#7049dc"/>' : ""}</g>`;
     }
   }
-  hands = planHands(song, x);
-  $("piano").setAttribute("viewBox", "0 0 " + width + " 314");
-  $("piano").innerHTML =
+  return (
     defs +
-    `<rect id="pianoCase" x="16" y="12" width="${width - 32}" height="223" rx="15" fill="#292639"/>${whites}${blacks}${hands.map(handMarkup).join("")}`;
+    `<rect id="${prefix}pianoCase" x="16" y="12" width="${width - 32}" height="223" rx="15" fill="var(--case,#292639)"/>${whites}${blacks}`
+  );
+}
+
+function fitPiano(x, width, first, count) {
   pressed.clear();
   faces = new Map(
     [...$("piano").querySelectorAll(".key")].map((el) => {
@@ -108,11 +130,6 @@ export function piano(song, octaves, range = song) {
   );
   layout.observe(svg);
   fitKeyboard();
-  for (const hand of hands) {
-    hand.node = $(hand.left ? "lh" : "rh");
-    hand.outline = hand.node.querySelector("path");
-    hand.tips = [...hand.node.querySelectorAll(".tipNumber")];
-  }
 }
 function handMarkup({ left }) {
   const color = left ? teal : purple;

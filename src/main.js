@@ -1,6 +1,7 @@
 import { nativeIOS } from "#platform";
 import { setupSheet } from "./sheet/panel.js";
 import { setupPianoView } from "./piano-view.js";
+import { setupPianoMatch } from "./piano-match.js";
 import { setupProfiles } from "./profiles.js";
 import { setupTutor } from "./tutor/panel.js";
 import { practiceEvents } from "./tutor/context.js";
@@ -37,6 +38,7 @@ let together = true,
 const guided = () => together && !drill;
 const sheet = setupSheet(jump);
 const pianoView = setupPianoView(() => playing);
+setupPianoMatch(pause);
 function cueForPlayer() {
   if (muted) return "Piano muted. Tap the speaker to turn sound on.";
   if (drill) {

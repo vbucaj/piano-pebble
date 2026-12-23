@@ -24,6 +24,7 @@
     "e2e:billing": "node e2e/billing.js",
     "e2e:guest": "node e2e/guest.js",
     "e2e:fullscreen": "node e2e/fullscreen.js",
+    "e2e:piano-match": "node e2e/piano-match.js",
     "e2e:sheet": "node e2e/sheet.js",
     "e2e:together": "node e2e/together.js",
     "ios:sync": "node build.js --ios && cap sync ios",
