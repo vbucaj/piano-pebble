@@ -4,7 +4,7 @@ import { knuckle } from "./motion.js";
 // From MCP to fingertip pad. The thumb has one interphalangeal joint,
 // and moves from the side of the hand, below the four knuckles.
 export const bones = [
-  [55, 47],
+  [49, 44],
   [66, 40, 27],
   [73, 45, 29],
   [68, 42, 27],
@@ -51,6 +51,23 @@ function flex(links, span, height) {
   return joints;
 }
 
+// Rotate the thumb's bending plane outwards around the line between
+// its base and the pad. Neither endpoint moves when the thumb turns.
+function thumbHinge(x, y, dx, dy, span, joints) {
+  const [{ z: rise }, { u, z }] = joints;
+  const distance = Math.hypot(span, rise);
+  const offset = (u * rise + (z - rise) * span) / distance;
+  const turn = 0.37;
+  const side = offset * Math.sin(turn);
+  const drop = (offset * (1 - Math.cos(turn))) / distance;
+  const along = span - u + rise * drop;
+  return {
+    x: x - (along * dx + side * dy) / span,
+    y: y + (along * dy - side * dx) / span,
+    z: z - span * drop,
+  };
+}
+
 export function articulate(pose) {
   const sign = pose.left ? -1 : 1;
   return pose.fingers.map((finger, i) => {
@@ -61,7 +78,7 @@ export function articulate(pose) {
     // The thumb's metacarpal rotates forward for black keys.
     const root =
       i === 0
-        ? Math.min(42, y + Math.sqrt(95 ** 2 - dx ** 2))
+        ? Math.min(42, y + Math.sqrt(89 ** 2 - dx ** 2))
         : [0, 0, -5, 0, 10][i] + (i - 2) * pose.roll;
     const span = Math.hypot(dx, root - y);
     const height =
@@ -77,6 +94,7 @@ export function articulate(pose) {
       root,
       span,
       joints,
+      hinge: i === 0 ? thumbHinge(x, y, dx, root - y, span, joints) : undefined,
       angle: (Math.atan2(dx, root - y) * 180) / Math.PI,
     };
   });

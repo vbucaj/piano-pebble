@@ -16,6 +16,13 @@ export const handDefs = `<defs>
  <radialGradient id="fingerShadow">
  <stop stop-color="#371625" stop-opacity=".52"/><stop offset="1" stop-color="#371625" stop-opacity="0"/>
  </radialGradient>
+ <linearGradient id="thumbSkin" gradientUnits="userSpaceOnUse" x1="-20" x2="20">
+ <stop stop-color="#b96649"/><stop offset=".12" stop-color="#de8663"/><stop offset=".34" stop-color="#f5ac82"/><stop offset=".57" stop-color="#ffca9e"/><stop offset=".82" stop-color="#eeac84"/><stop offset="1" stop-color="#d88c6b"/>
+ </linearGradient>
+ <linearGradient id="thumbFade" gradientUnits="userSpaceOnUse" x2="0" y1="16" y2="72">
+ <stop stop-color="white"/><stop offset="1" stop-color="black"/>
+ </linearGradient>
+ <mask id="thumbBlend"><rect x="-22" y="-20" width="55" height="100" fill="url(#thumbFade)"/></mask>
  <linearGradient id="nailBed" x2=".14" y2="1">
  <stop stop-color="#fff1dc"/><stop offset=".18" stop-color="#fce0cb"/><stop offset=".3" stop-color="#eda488"/><stop offset=".8" stop-color="#f4b69f"/><stop offset="1" stop-color="#ffcfb1"/>
  </linearGradient>
@@ -42,6 +49,7 @@ function digitMarkup() {
 
 export function handMarkup({ left }) {
   const tint = color(left);
+  const clip = left ? "leftPalm" : "rightPalm";
   return `<g id="${left ? "lh" : "rh"}" pointer-events="none">
   <g class="shadows">${widths.map((r) => `<ellipse rx="${r * 1.55}" ry="${r * 1.8}" fill="url(#fingerShadow)"/>`).join("")}</g>
   <g class="skin">
@@ -52,16 +60,65 @@ export function handMarkup({ left }) {
       <rect x="-61" y="4" width="122" height="110" rx="10" fill="${left ? "#43b9a7" : "#9982f4"}"/>
       <path d="M-55 12H55" stroke="white" stroke-width="3" opacity=".42"/>
     </g>
-    ${widths.map(digitMarkup).join("")}
+    <g clip-path="url(#${clip})">
+      <clipPath id="${clip}"><path/></clipPath>
+      <g class="thumbBase">
+        <ellipse rx="46" ry="22" fill="url(#jointLight)" opacity=".7"/>
+        <path d="M-34 -15 Q-15 -22 17 -12 Q3 -16 -34 -15" fill="#b96f50" opacity=".29"/>
+      </g>
+      <g class="thumb">
+        <rect x="-24" y="-20" width="52" height="100" fill="url(#thumbSkin)" mask="url(#thumbBlend)"/>
+        <g class="nail">
+          <path d="M-15 1 Q-15 -9 -8 -12 Q-3 -14 -3 -8 L-4 5 Q-5 14 -13 13 Q-17 10 -15 1Z" fill="url(#nailBed)" stroke="#b76d52" stroke-width=".85"/>
+          <path d="M-13 -4 Q-12 -8 -8 -9" fill="none" stroke="#fff5df" stroke-width="1.7" stroke-linecap="round"/>
+        </g>
+        <path d="M-15 -1 Q-10 2 -4 1 M-14 2 Q-11 4 -7 4" fill="none" stroke="#92412d" stroke-width="1" opacity=".38" stroke-linecap="round"/>
+      </g>
+    </g>
+    ${widths.slice(1).map(digitMarkup).join("")}
   </g>
   ${widths.map((_, i) => `<g class="tipNumber"><circle r="13" stroke-width="1.6" stroke="white"/><text y="6" text-anchor="middle" font-size="17" font-weight="900">${i + 1}</text></g>`).join("")}
   </g>`;
 }
 
+// The thumb meets the key on its side. Trace its outer edge directly into
+// the wrist and the inner pad into the web at the base of the index finger.
+function thumbContour(thumb, index, wrist) {
+  const { x, y, base, root, hinge } = thumb;
+  // When the pad curls under, its projection shortens. Use both
+  // segments for the tangent so the contour still rounds the joint.
+  const dx = hinge.x - x + 0.24 * (base - hinge.x),
+    dy = hinge.y - y + 0.24 * (root - hinge.y);
+  const length = Math.hypot(dx, dy);
+  const s = dx / length,
+    c = dy / length;
+  // Local coordinates across the pad and down the distal phalanx.
+  const point = (u, v) => `${x + c * u + s * v} ${y - s * u + c * v}`;
+  const joint = Math.max(18, Math.hypot(hinge.x - x, hinge.y - y));
+  const web = index.base - 14;
+  const webY = Math.max(4, Math.min(root + 2, hinge.y + 12));
+  const path = `C${wrist - 52} 74 ${base - 10} ${root + 28} ${base - 23} ${root + 12}
+    C${base - 35} ${root - 2} ${point(-19, joint + 13)} ${point(-19, joint)}
+    C${point(-19, joint * 0.7)} ${point(-17, 10)} ${point(-17, 2)}
+    C${point(-17, -9)} ${point(-10, -16)} ${point(0, -16)}
+    C${point(12, -16)} ${point(19, -6)} ${point(18, 6)}
+    C${point(17, 15)} ${point(14, joint * 0.78)} ${point(17, joint)}
+    C${point(22, joint + 8)} ${web - 2} ${webY + 12} ${web} ${index.root - 5}`;
+  return {
+    path,
+    joint,
+    transform: `translate(${x} ${y}) rotate(${(-Math.atan2(s, c) * 180) / Math.PI})`,
+  };
+}
+
 export function bindHand(hand) {
   const node = document.getElementById(hand.left ? "lh" : "rh");
   const skin = node.querySelector(".skin");
-  const [palm, tendons, cuff, ...digits] = skin.children;
+  const [palm, tendons, cuff, thumbLayer, ...digits] = skin.children;
+  const clip = thumbLayer.querySelector("clipPath path");
+  const thumbNode = thumbLayer.querySelector(".thumb");
+  const thumbnail = thumbNode.querySelector(".nail");
+  const thumbBase = thumbLayer.querySelector(".thumbBase");
   const shadows = node.querySelector(".shadows").children;
   const tips = [...node.querySelectorAll(".tipNumber")];
   return (pose) => {
@@ -75,15 +132,34 @@ export function bindHand(hand) {
     skin.style.filter = `drop-shadow(${sign * 3}px ${6 + pose.height * 0.19}px 4px #39181552)`;
     const [thumb, index, middle, ring, pinky] = rig;
     const side = pinky.base + 16;
+    const contour = thumbContour(thumb, index, wrist);
+    const axis =
+      (Math.atan2(thumb.root - thumb.hinge.y, thumb.base - thumb.hinge.x) *
+        180) /
+      Math.PI;
+    thumbBase.setAttribute(
+      "transform",
+      `translate(${thumb.base} ${thumb.root}) rotate(${axis})`,
+    );
+    thumbNode.setAttribute("transform", contour.transform);
+    // The nail turns out of view as the pad curls underneath the hand.
+    thumbnail.setAttribute(
+      "transform",
+      `scale(1 ${Math.min(1, contour.joint / 34)})`,
+    );
+    thumbNode.lastElementChild.setAttribute(
+      "transform",
+      `translate(0 ${contour.joint})`,
+    );
     palm.setAttribute(
       "d",
       `M${wrist - 52} 166 L${wrist - 52} 104
-      C${wrist - 53} 79 ${thumb.base - 18} ${thumb.root + 37} ${thumb.base - 18} ${thumb.root}
-      Q${thumb.base - 17} ${thumb.root - 15} ${index.base - 17} ${index.root - 5}
+      ${contour.path}
       Q${index.base} -28 ${middle.base} -20
       Q${ring.base} -22 ${side - 5} ${pinky.root - 8}
       C${side + 9} ${pinky.root + 7} ${wrist + 52} 79 ${wrist + 52} 105 L${wrist + 52} 166Z`,
     );
+    clip.setAttribute("d", palm.getAttribute("d"));
     tendons.setAttribute(
       "d",
       rig
@@ -106,13 +182,20 @@ export function bindHand(hand) {
         `translate(${part.x} ${part.y + f.elevation * 0.46 + 3})`,
       );
       shadow.setAttribute("opacity", 0.5 + 0.5 * f.down);
-      paintDigit(digits[i], part, i, f);
+      if (i) paintDigit(digits[i - 1], part, i, f);
       const tip = tips[i],
         active = pose.fingers[i].key;
-      const at = i === 0 ? 0.57 : 0.5;
+      // Keep the number on the proximal segment, clear of the index finger.
+      const label =
+        i === 0
+          ? {
+              x: 0.65 * thumb.hinge.x + 0.35 * thumb.base - 3,
+              y: 0.65 * thumb.hinge.y + 0.35 * thumb.root,
+            }
+          : { x: (part.base + part.x) / 2, y: (part.root + part.y) / 2 };
       tip.setAttribute(
         "transform",
-        `translate(${part.base + (part.x - part.base) * at} ${part.root + (part.y - part.root) * at}) scale(${sign} 1)`,
+        `translate(${label.x} ${label.y}) scale(${sign} 1)`,
       );
       tip.firstChild.setAttribute(
         "fill",
@@ -133,11 +216,10 @@ function paintDigit(node, { base, root, angle, joints, span }, i, finger) {
     Math.max(span, project(joints.at(-2))) -
     Math.min(8, finger.elevation * 0.24);
   const hinge = Math.min(project(joints[1]), end - 14);
-  const tip = r * (i === 0 ? 0.86 : 0.79) + finger.down * 0.7;
+  const tip = r * 0.79 + finger.down * 0.7;
   node.setAttribute("transform", `translate(${base} ${root}) rotate(${angle})`);
-  // The thumb turns in toward the keys. At the other joints the
-  // sides taper between slightly wider knuckles.
-  const bow = i === 0 ? -6 + finger.down * 2 : (i - 2) * 1.5;
+  // The sides taper between slightly wider knuckles.
+  const bow = (i - 2) * 1.5;
   const path = `M${-r} 28
    C${-r * 1.4} 0 ${bow - r * 0.83} ${-hinge * 0.6} ${bow - r} ${-hinge + 6}
    C${bow - r * 1.08} ${-hinge - 3} ${-tip} ${-end + 11} ${-tip} ${-end}
@@ -156,6 +238,6 @@ function paintDigit(node, { base, root, angle, joints, span }, i, finger) {
   );
   nail.setAttribute(
     "transform",
-    `translate(${i ? 0 : 5} ${-end + 2}) rotate(${i ? 0 : 15}) scale(${i ? r / 17 : 0.72} ${(exposed * r) / 17})`,
+    `translate(0 ${-end + 2}) scale(${r / 17} ${(exposed * r) / 17})`,
   );
 }

@@ -73,3 +73,31 @@ test("scale turns prepare the thumb while the middle finger is still planted on 
     assert.equal(landing.elevation, 0);
   }
 });
+
+test("turning the thumb preserves the pad position and both segment lengths", () => {
+  for (const phrase of [
+    "E4(3) F4(1) ~F4(1)+F5(5) C#4(1)",
+    "LE3(3) LD3(1) ~LD3(1)+LD2(5) LF#3(1)",
+  ]) {
+    const [hand] = planHands(parseExercise(phrase), x);
+    for (const [index, frame] of hand.frames.entries()) {
+      for (let tick = 0; tick <= 60; tick++) {
+        const pose = interpolate(hand, index, tick / 100, 0.6, index + 1);
+        const [thumb] = articulate(pose);
+        const { base, root, hinge, joints } = thumb;
+        const first = Math.hypot(
+          hinge.x - base,
+          hinge.y - root,
+          hinge.z - joints[0].z,
+        );
+        const last = Math.hypot(hinge.x - thumb.x, hinge.y - thumb.y, hinge.z);
+        assert.ok(Math.abs(first - bones[0][0]) < 0.001);
+        assert.ok(Math.abs(last - bones[0][1]) < 0.001);
+        if (frame.fingers[0].key && pose.fingers[0].down === 1) {
+          const contact = pose.center + (hand.left ? -thumb.x : thumb.x);
+          assert.ok(Math.abs(contact - x(frame.fingers[0].key.m)) < 1e-6);
+        }
+      }
+    }
+  }
+});
