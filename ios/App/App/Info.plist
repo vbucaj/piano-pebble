@@ -5,11 +5,11 @@
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Photograph sheet music to play a lesson or your piano to match its colors.</string>
+	<string>Photograph sheet music to play a lesson or your piano to match its keyboard layout.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save a lesson photo to your library only if you choose to keep a copy.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Choose a photo of sheet music for a lesson or a piano to match its colors.</string>
+	<string>Choose a photo of sheet music for a lesson or a piano to match its keyboard layout.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>

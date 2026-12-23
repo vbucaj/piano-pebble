@@ -31,30 +31,39 @@ try {
   const fill = (selector) =>
     page.locator(selector).evaluate((el) => getComputedStyle(el).fill);
   const storage = () =>
-    page.evaluate(() => localStorage.getItem("pianoPebble.pianoColors"));
+    page.evaluate(() => localStorage.getItem("pianoPebble.pianoLayout"));
   await open();
   assert.equal(await fill("#pianoCase"), "rgb(41, 38, 57)");
   assert.equal(
     await page.getAttribute("#matchCamera", "capture"),
     "environment",
   );
-  // A two-octave test keyboard with a two-tone wooden case.
-  const png = await page.evaluate(() => {
-    const canvas = document.createElement("canvas");
-    canvas.width = 700;
-    canvas.height = 300;
-    const ctx = canvas.getContext("2d");
-    ctx.fillStyle = "#a46937";
-    ctx.fillRect(0, 0, 700, 300);
-    ctx.fillStyle = "#593120";
-    ctx.fillRect(0, 0, 120, 70);
-    ctx.fillStyle = "#fbeed1";
-    for (let i = 0; i < 14; i++) ctx.fillRect(i * 50, 70, 48, 220);
-    ctx.fillStyle = "#251f19";
-    for (let i = 1; i < 14; i++)
-      if (i % 7 && i % 7 !== 3) ctx.fillRect(i * 50 - 14, 70, 26, 130);
-    return canvas.toDataURL().split(",")[1];
-  });
+  // A two-octave test keyboard with a display and button.
+  const photo = (variant) =>
+    page.evaluate((variant) => {
+      const canvas = document.createElement("canvas");
+      canvas.width = 700;
+      canvas.height = 300;
+      const ctx = canvas.getContext("2d");
+      ctx.fillStyle = variant === 1 ? "#384670" : "#843919";
+      ctx.fillRect(0, 0, 700, 300);
+      ctx.fillStyle = "white";
+      ctx.fillRect(280, 14, 140, 35);
+      ctx.fillRect(50, 20, 18, 18);
+      ctx.fillStyle = "#fbeed1";
+      for (let i = 0; i < 14; i++) ctx.fillRect(i * 50, 70, 48, 220);
+      ctx.fillStyle = "#251f19";
+      for (let i = 1; i < 14; i++)
+        if (i % 7 && i % 7 !== 3)
+          ctx.fillRect(
+            i * 50 - 14,
+            70,
+            variant === 2 ? 32 : 26,
+            variant === 2 ? 100 : 130,
+          );
+      return canvas.toDataURL().split(",")[1];
+    }, variant);
+  const png = await photo(0);
   const file = {
     name: "piano.png",
     mimeType: "image/png",
@@ -68,44 +77,65 @@ try {
   assert.equal(await storage(), null);
   await page.setInputFiles("#matchCamera", file);
   await page.waitForSelector("#matchPhoto canvas");
-  assert.equal(await fill("#previewpianoCase"), "rgb(164, 105, 55)");
-  assert.equal(await fill("#pianoCase"), "rgb(41, 38, 57)");
-  await page.locator("#matchPhoto canvas").click({ position: { x: 10, y: 8 } });
-  assert.equal(await fill("#previewpianoCase"), "rgb(89, 49, 32)");
+  const key = '#piano .key[data-midi="61"] .face';
+  const height = () => page.getAttribute(key, "height");
+  assert.equal(await height(), "91");
+  assert.equal(await fill("#previewpianoCase"), "rgb(41, 38, 57)");
+  assert.equal(await page.locator("#previewpianoPanel rect").count(), 0);
+  assert.equal(await page.locator("#matchPreview .samplePress").count(), 5);
   await click("#saveMatch");
   await page.waitForSelector("#matchPhoto canvas", { state: "detached" });
-  assert.deepEqual(JSON.parse(await storage()), [
-    "#593120",
-    "#fbeed1",
-    "#251f19",
-  ]);
-  assert.equal(await fill("#pianoCase"), "rgb(89, 49, 32)");
-  assert.equal(
-    await page
-      .locator("#ivory stop")
-      .nth(1)
-      .evaluate((el) => getComputedStyle(el).stopColor),
-    "rgb(251, 238, 209)",
-  );
+  const saved = JSON.parse(await storage());
+  assert.equal(saved.count, 14);
+  assert.equal(saved.first, 0);
+  assert.equal(saved.width, 24);
+  assert.equal(saved.black, 119);
+  assert.equal(saved.zoom, false);
+  assert.equal(await page.locator("#piano .key:visible").count(), 24);
+  assert.equal(await height(), "111");
   await page.reload();
   await open();
-  assert.equal(await fill("#pianoCase"), "rgb(89, 49, 32)");
+  assert.equal(await height(), "111");
   assert.equal(await page.locator("#matchPhoto canvas").count(), 0);
-  await page.setInputFiles("#matchFile", file);
-  await page.waitForSelector("#matchPhoto canvas");
+  const upload = async (variant) => {
+    await page.setInputFiles("#matchFile", {
+      ...file,
+      buffer: Buffer.from(await photo(variant), "base64"),
+    });
+    await page.waitForSelector("#matchPhoto canvas");
+  };
+  await upload(1);
+  await click("#saveMatch");
+  assert.deepEqual(JSON.parse(await storage()), saved);
+  await click("#pianoShortcut");
+  await upload(2);
+  assert.equal(
+    await page.getAttribute(
+      '#matchPreview .key[data-midi="61"] .face',
+      "width",
+    ),
+    "25",
+  );
   await click("#pianoMatch [data-dismiss]");
-  assert.equal(await fill("#pianoCase"), "rgb(89, 49, 32)");
+  assert.equal(await fill("#pianoCase"), "rgb(41, 38, 57)");
+  assert.equal(await height(), "111");
   await click("#next");
   assert.ok(await page.locator("#piano .key[data-hand]").count());
   await click("#expand");
   assert.ok(await page.isHidden("#pianoShortcut"));
-  assert.equal(await fill("#pianoCase"), "rgb(89, 49, 32)");
+  assert.equal(await fill("#pianoCase"), "rgb(41, 38, 57)");
   await click("#expand");
   await click("#settings summary");
+  await click("#pianoLook");
+  await page.check("#matchZoom");
+  await click("#saveMatch");
+  assert.equal(JSON.parse(await storage()).zoom, true);
+  assert.ok((await page.locator("#piano .key:visible").count()) > 24);
   await click("#pianoLook");
   await click("#resetMatch");
   assert.equal(await storage(), null);
   assert.equal(await fill("#pianoCase"), "rgb(41, 38, 57)");
+  assert.equal(await height(), "91");
   assert.deepEqual(errors, []);
   assert.deepEqual(posts, []);
   console.log("Piano match passed");

@@ -312,7 +312,7 @@
             <summary>
               <span
                 >Practice settings<small
-                  >Repeat, lesson, measure and piano colors</small
+                  >Repeat, lesson, measure and piano layout</small
                 ></span
               >
             </summary>
@@ -343,8 +343,9 @@
         </button>
       </div>
       <p>
-        Photograph a few groups of keys straight on, with the piano case across
-        the top. Only the colors are saved on this device, for all profiles.
+        Include both ends of the keyboard and the full length of the keys. We’ll
+        animate just the keys. Only the layout is saved on this device for all
+        profiles.
       </p>
       <div class="matchChoices">
         <label class="photoPick"
@@ -370,23 +371,19 @@
       <div id="matchStatus" role="status"></div>
       <div id="matchEditor" hidden>
         <div id="matchPhoto"></div>
-        <small id="matchHint"
-          >Tap the case in your photo to sample its color.</small
-        >
         <svg
           id="matchPreview"
           role="img"
-          aria-label="Piano color preview"
-          viewBox="0 0 372 244"
+          aria-label="Animated keyboard layout preview"
         ></svg>
-        <div class="matchChoices">
-          <label><input type="color" id="caseColor" />Case</label>
-          <label><input type="color" id="whiteColor" />White keys</label>
-          <label><input type="color" id="blackColor" />Black keys</label>
-        </div>
+        <div id="matchCount" role="status"></div>
+        <label class="matchZoom"
+          ><input type="checkbox" id="matchZoom" />Zoom in on lesson
+          notes</label
+        >
         <div class="matchChoices">
           <button id="resetMatch" class="link">Use default</button>
-          <button id="saveMatch" class="primary">Use these colors</button>
+          <button id="saveMatch" class="primary">Use this layout</button>
         </div>
       </div>
     </dialog>

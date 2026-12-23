@@ -2497,47 +2497,60 @@ header nav {
 #matchEditor .matchChoices {
   margin-top: 12px;
 }
-#matchEditor label {
-  display: grid;
-  justify-items: center;
-  font-size: 14px;
-  font-weight: 800;
-}
-#matchEditor input {
-  background: white;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  cursor: pointer;
-  width: 56px;
-  height: 38px;
-}
 #matchPhoto canvas {
   display: block;
   max-width: 100%;
   max-height: 21svh;
   border-radius: 12px;
   margin: 16px auto 6px;
-  cursor: crosshair;
-}
-#matchHint {
-  display: block;
-  text-align: center;
 }
 #matchPreview {
   width: 100%;
-  height: 18svh;
-  max-height: 176px;
+  height: auto;
+  max-height: 16svh;
   margin-top: 10px;
   pointer-events: none;
+}
+#matchCount {
+  text-align: center;
+  font-weight: 800;
+  font-size: 14px;
+}
+.matchZoom {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 0;
+  font-size: 15px;
+  cursor: pointer;
+}
+#matchZoom {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--purple);
 }
 #matchStatus:not(:empty) {
   margin-top: 14px;
   color: #813f32;
 }
-.matched #pianoCase,
-.matched #previewpianoCase {
-  y: 2px;
-  height: 241px;
-  stroke: #251b3533;
-  stroke-width: 2px;
+@media (prefers-reduced-motion: no-preference) {
+  #matchPreview .samplePress .face {
+    animation: previewPress 3s ease-in-out infinite;
+    animation-delay: var(--delay);
+    transform-box: fill-box;
+    transform-origin: top;
+  }
+  @keyframes previewPress {
+    6%,
+    12% {
+      fill: #b4a1ff;
+      transform: scaleY(1.03);
+    }
+    0%,
+    20%,
+    100% {
+      transform: scaleY(1);
+    }
+  }
 }
