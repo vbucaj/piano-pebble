@@ -118,11 +118,13 @@ export function setupPianoMatch(pause) {
     preview.innerHTML = previewKeyboard();
     update();
   }
-  $("pianoLook").onclick = () => {
+  function openMatch() {
     pause();
     edit(saved);
     dialog.showModal();
-  };
+  }
+  $("pianoLook").onclick = openMatch;
+  $("pianoShortcut").onclick = openMatch;
   dialog.onclose = () => {
     revision++;
     $("saveMatch").disabled = false;

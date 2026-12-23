@@ -126,6 +126,16 @@
                   aria-atomic="true"
                 ></div>
                 <button
+                  id="pianoShortcut"
+                  aria-haspopup="dialog"
+                  aria-controls="pianoMatch"
+                  aria-label="Match my piano from a photo"
+                  title="Match my piano from a photo"
+                >
+                  <span data-i="camera" aria-hidden="true"></span>
+                  <span><span class="matchVerb">Match </span>my piano</span>
+                </button>
+                <button
                   id="sheetToggle"
                   aria-controls="worksheet"
                   aria-expanded="false"
@@ -283,7 +293,13 @@
         </div>
         <div class="extras">
           <details id="showScore">
-            <summary>Follow the music</summary>
+            <summary>
+              <span
+                >Follow the music<small
+                  >Tap any note in the score to hear it</small
+                ></span
+              >
+            </summary>
             <div class="row">
               <div class="caption">
                 <span data-i="music"></span><span id="section"></span>
@@ -293,7 +309,13 @@
             <div class="score" id="score"></div>
           </details>
           <details id="settings">
-            <summary>Practice settings</summary>
+            <summary>
+              <span
+                >Practice settings<small
+                  >Repeat, lesson, measure and piano colors</small
+                ></span
+              >
+            </summary>
             <div class="options">
               <button class="icon" id="loop" aria-pressed="false">
                 <span data-i="loop" aria-hidden="true"></span>Repeat lesson

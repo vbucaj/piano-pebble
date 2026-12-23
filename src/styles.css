@@ -686,6 +686,18 @@ input[type="range"] {
   list-style: none;
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.extras summary small {
+  display: block;
+  font-size: 14px;
+  font-weight: 550;
+  color: #625b71;
+  margin-top: 2px;
+}
+.extras details[open] summary small {
+  display: none;
 }
 .extras > details > summary::-webkit-details-marker {
   display: none;

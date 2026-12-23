@@ -22,8 +22,11 @@ try {
   const click = (selector) => page.click(selector);
   const open = async () => {
     await click("#demo");
-    await click("#settings summary");
-    await click("#pianoLook");
+    assert.equal(
+      await page.locator("#settings").evaluate((el) => el.open),
+      false,
+    );
+    await click("#pianoShortcut");
   };
   const fill = (selector) =>
     page.locator(selector).evaluate((el) => getComputedStyle(el).fill);
@@ -95,8 +98,10 @@ try {
   await click("#next");
   assert.ok(await page.locator("#piano .key[data-hand]").count());
   await click("#expand");
+  assert.ok(await page.isHidden("#pianoShortcut"));
   assert.equal(await fill("#pianoCase"), "rgb(89, 49, 32)");
   await click("#expand");
+  await click("#settings summary");
   await click("#pianoLook");
   await click("#resetMatch");
   assert.equal(await storage(), null);
