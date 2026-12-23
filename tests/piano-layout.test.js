@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { measurePiano, validLayout } from "../src/piano-layout.js";
+import { whiteIndex } from "../src/notation.js";
 import { planHands } from "../src/motion.js";
 
 test("trace a full keyboard starting on A with dark end blocks", () => {
@@ -64,13 +65,15 @@ test("finger contacts follow key depth without moving the notes", () => {
     },
   ];
   const pose = (shape) =>
-    planHands(song, (m) => m * 10, shape)[0].frames[0].fingers;
+    planHands(song, (m) => whiteIndex(m) * 46, shape)[0].frames[0].fingers;
   const original = pose();
   const matched = pose({ depth: 170, black: 120 });
   assert.deepEqual(
     matched.map((f) => f.x),
     original.map((f) => f.x),
   );
+  assert.equal(matched[1].key.m, 61);
+  assert.equal(matched[3].key.m, 64);
   assert.equal(matched[1].y, 124);
   assert.ok(matched[3].y < original[3].y);
 });

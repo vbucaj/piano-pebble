@@ -1,10 +1,11 @@
 import { $ } from "./ui.js";
 import { whiteIndex, noteName } from "./notation.js";
-import { planHands, interpolate, transition } from "./motion.js";
+import { knuckle, planHands, interpolate, transition } from "./motion.js";
 
 let layout,
   hands,
   faces,
+  lastCues,
   pressed = new Set();
 const purple = "#6542d8",
   teal = "#007d74";
@@ -34,13 +35,15 @@ export function piano(song, octaves, range = song, shape) {
   const width = 46 * count + 50;
   const x = (m) => 48 + (whiteIndex(m) - first) * 46;
   hands = planHands(song, x, shape);
+  lastCues = "";
   $("piano").setAttribute("viewBox", "0 0 " + width + " 314");
   $("piano").innerHTML =
     `<defs>
  <linearGradient id="skin" x2=".18" y2="1"><stop stop-color="#ffe0b9"/><stop offset=".6" stop-color="#ffc18d"/><stop offset="1" stop-color="#eea276"/></linearGradient>
  </defs>` +
     keyboardMarkup(x, width, octaves, shape) +
-    hands.map(handMarkup).join("");
+    hands.map(handMarkup).join("") +
+    '<g id="keyCues" pointer-events="none"></g>';
   fitPiano(x, width, first, count, shape);
   for (const hand of hands) {
     hand.node = $(hand.left ? "lh" : "rh");
@@ -196,21 +199,26 @@ function paintHand({ node, outline, tips }, pose) {
       f.key ? (left ? teal : purple) : "#fff5df",
     );
     tip.lastChild.setAttribute("fill", f.key ? "white" : "#844725");
-    return { x, v, r: [18, 17, 17, 16, 15][i] + f.down * 0.8 };
+    // Round the tip perpendicular to its axis, including on wide chords.
+    const base = knuckle(i, x);
+    const angle = Math.atan2(x - base, -v);
+    const r = [18, 17, 17, 16, 15][i] + f.down * 0.8;
+    const dx = r * Math.cos(angle),
+      dy = r * Math.sin(angle);
+    return { base, x, v, dx, dy, r };
   });
-  // One joined contour from the thumb across each fingertip and back to
-  // the wrist. The knuckles rotate slightly as weight transfers to a finger.
-  const thumb = points[0];
-  let path = `M-40 110 L-40 75 Q-41 52 -69 30 L${thumb.x - 12} ${thumb.v + 14}
- C${thumb.x - 37} ${thumb.v - 10} ${thumb.x - 3} ${thumb.v - 33} ${thumb.x + 14} ${thumb.v - 9}
- Q${thumb.x + 21} ${thumb.v} -59 ${-17 + roll * 2}`;
-  for (let i = 1; i < 5; i++) {
-    const { x, v, r } = points[i];
-    const base = [0, -44, -10, 22, 51][i];
-    const web = [0, -27, -30, -19][i] + roll * (2 - i);
-    path += ` Q${base - 17} ${v * 0.52} ${x - r} ${v} C${x - r} ${v - r * 1.32} ${x + r} ${v - r * 1.32} ${x + r} ${v}`;
-    if (i < 4) path += ` Q${base + 19} ${v * 0.5} ${base + 17} ${web}`;
-    else path += ` Q70 18 56 37 Q42 53 43 77 L43 110Z`;
+  // Start on the thumb side of the wrist. Each web joins two fingers
+  // near their knuckles, leaving space for curled fingers on short reaches.
+  let path = "M-40 110 L-40 75 Q-41 52 -64 34";
+  for (const [i, { base, x, v, dx, dy, r }] of points.entries()) {
+    path += ` Q${base - 16} ${i ? v * 0.48 : 18} ${x - dx} ${v - dy} A${r} ${r} 0 0 1 ${x + dx} ${v + dy}`;
+    const next = points[i + 1];
+    if (next) {
+      const web =
+        Math.max([-14, -23, -24, -16][i], v * 0.48, next.v * 0.48) +
+        roll * (2 - i);
+      path += ` Q${base + 16} ${v * 0.52} ${(base + next.base) / 2} ${web}`;
+    } else path += ` Q${base + 16} 17 56 37 Q42 53 43 77 L43 110Z`;
   }
   outline.setAttribute("d", path);
 }
@@ -219,12 +227,27 @@ export function beginMotion() {
 }
 export function draw(index, elapsed, duration, nextIndex, progress = 1) {
   const active = new Map();
+  let cues = "";
   for (const hand of hands) {
     const pose = interpolate(hand, index, elapsed, duration, nextIndex);
     if (hand.start && progress < 1) transition(hand.start, pose, progress);
     hand.last = pose;
     paintHand(hand, pose);
     for (const f of pose.fingers) if (f.key) active.set(f.key.m, f);
+    // Keep every note visible and animated even if the given fingering
+    // cannot reach it. Put the number directly on the corresponding key.
+    for (const f of pose.extra) {
+      const { m, left, f: number } = f.key;
+      active.set(m, f);
+      const face = faces.get(m).face;
+      const x = +face.getAttribute("x") + +face.getAttribute("width") / 2;
+      const y = Number.isInteger(whiteIndex(m)) ? 109 : 76;
+      cues += `<g transform="translate(${x} ${y})"><circle r="14" fill="${left ? teal : purple}" stroke="white"/><text y="6" font-size="17" font-weight="900" text-anchor="middle" fill="white">${number}</text></g>`;
+    }
+  }
+  if (lastCues !== cues) {
+    $("keyCues").innerHTML = cues;
+    lastCues = cues;
   }
   for (const m of new Set([...pressed, ...active.keys()])) {
     const { el, face, fill, height } = faces.get(m),
