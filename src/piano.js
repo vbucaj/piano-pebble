@@ -1,6 +1,7 @@
 import { $ } from "./ui.js";
 import { whiteIndex, noteName } from "./notation.js";
-import { knuckle, planHands, interpolate, transition } from "./motion.js";
+import { handDefs, handMarkup, bindHand } from "./hand-view.js";
+import { planHands, interpolate, transition } from "./motion.js";
 
 let layout,
   hands,
@@ -38,18 +39,12 @@ export function piano(song, octaves, range = song, shape) {
   lastCues = "";
   $("piano").setAttribute("viewBox", "0 0 " + width + " 314");
   $("piano").innerHTML =
-    `<defs>
- <linearGradient id="skin" x2=".18" y2="1"><stop stop-color="#ffe0b9"/><stop offset=".6" stop-color="#ffc18d"/><stop offset="1" stop-color="#eea276"/></linearGradient>
- </defs>` +
+    handDefs +
     keyboardMarkup(x, width, octaves, shape) +
     hands.map(handMarkup).join("") +
     '<g id="keyCues" pointer-events="none"></g>';
   fitPiano(x, width, first, count, shape);
-  for (const hand of hands) {
-    hand.node = $(hand.left ? "lh" : "rh");
-    hand.outline = hand.node.querySelector("path");
-    hand.tips = [...hand.node.querySelectorAll(".tipNumber")];
-  }
+  for (const hand of hands) hand.paint = bindHand(hand);
 }
 
 function bounds(start, span, shape, height) {
@@ -177,51 +172,6 @@ function fitPiano(x, width, first, count, shape) {
   layout.observe(svg);
   fitKeyboard();
 }
-function handMarkup({ left }) {
-  const color = left ? teal : purple;
-  return `<g id="${left ? "lh" : "rh"}" pointer-events="none" style="filter:drop-shadow(2px 5px 3px #3d21422b)">
- <path fill="url(#skin)" stroke="#bd744b" stroke-linejoin="round" stroke-width="2.2"/>
- <rect x="-49" y="66" width="103" height="95" rx="12" fill="${left ? "#43b9a7" : "#9982f4"}" stroke="${color}" stroke-width="2.5"/>
- <path d="M-43 78H48" stroke="white" stroke-width="4" opacity=".38"/>
- ${[1, 2, 3, 4, 5].map((n) => `<g class="tipNumber"><circle r="13.5"/><text y="6" text-anchor="middle" font-size="17" font-weight="900">${n}</text></g>`).join("")}</g>`;
-}
-function paintHand({ node, outline, tips }, pose) {
-  const { center, y, roll, fingers, left } = pose;
-  const sign = left ? -1 : 1;
-  node.setAttribute("transform", `translate(${center} ${y}) scale(${sign} 1)`);
-  const points = fingers.map((f, i) => {
-    const x = (f.x - center) * sign,
-      v = f.y - y;
-    const tip = tips[i];
-    tip.setAttribute("transform", `translate(${x} ${v + 2}) scale(${sign} 1)`);
-    tip.firstChild.setAttribute(
-      "fill",
-      f.key ? (left ? teal : purple) : "#fff5df",
-    );
-    tip.lastChild.setAttribute("fill", f.key ? "white" : "#844725");
-    // Round the tip perpendicular to its axis, including on wide chords.
-    const base = knuckle(i, x);
-    const angle = Math.atan2(x - base, -v);
-    const r = [18, 17, 17, 16, 15][i] + f.down * 0.8;
-    const dx = r * Math.cos(angle),
-      dy = r * Math.sin(angle);
-    return { base, x, v, dx, dy, r };
-  });
-  // Start on the thumb side of the wrist. Each web joins two fingers
-  // near their knuckles, leaving space for curled fingers on short reaches.
-  let path = "M-40 110 L-40 75 Q-41 52 -64 34";
-  for (const [i, { base, x, v, dx, dy, r }] of points.entries()) {
-    path += ` Q${base - 16} ${i ? v * 0.48 : 18} ${x - dx} ${v - dy} A${r} ${r} 0 0 1 ${x + dx} ${v + dy}`;
-    const next = points[i + 1];
-    if (next) {
-      const web =
-        Math.max([-14, -23, -24, -16][i], v * 0.48, next.v * 0.48) +
-        roll * (2 - i);
-      path += ` Q${base + 16} ${v * 0.52} ${(base + next.base) / 2} ${web}`;
-    } else path += ` Q${base + 16} 17 56 37 Q42 53 43 77 L43 110Z`;
-  }
-  outline.setAttribute("d", path);
-}
 export function beginMotion() {
   for (const hand of hands) hand.start = hand.last;
 }
@@ -232,7 +182,7 @@ export function draw(index, elapsed, duration, nextIndex, progress = 1) {
     const pose = interpolate(hand, index, elapsed, duration, nextIndex);
     if (hand.start && progress < 1) transition(hand.start, pose, progress);
     hand.last = pose;
-    paintHand(hand, pose);
+    hand.paint(pose);
     for (const f of pose.fingers) if (f.key) active.set(f.key.m, f);
     // Keep every note visible and animated even if the given fingering
     // cannot reach it. Put the number directly on the corresponding key.
