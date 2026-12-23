@@ -38,7 +38,10 @@ let together = true,
 const guided = () => together && !drill;
 const sheet = setupSheet(jump);
 const pianoView = setupPianoView(() => playing);
-setupPianoMatch(pause);
+const getPianoLayout = setupPianoMatch(pause, () => {
+  piano(song, book === -1, drill?.song, getPianoLayout());
+  draw(pos, 1, 1, null);
+});
 function cueForPlayer() {
   if (muted) return "Piano muted. Tap the speaker to turn sound on.";
   if (drill) {
@@ -356,7 +359,7 @@ function screen(home) {
 }
 function drawLesson() {
   sheet.load(song);
-  piano(song, book === -1, drill?.song);
+  piano(song, book === -1, drill?.song, getPianoLayout());
   $("seek").max = song.length - 1;
   const render = drill || book === -1 ? practiceStrip : renderScore;
   render(song, pos, book);

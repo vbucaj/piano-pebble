@@ -6,7 +6,7 @@ function smooth(x) {
 }
 const reach = [-91, -44, 0, 42, 82];
 const heights = [184, 150, 138, 148, 167];
-function pose(group, left, x, spacing) {
+function pose(group, left, x, spacing, shape) {
   const dir = left ? -1 : 1;
   const center =
     group.reduce((s, k) => s + x(k.m) - dir * reach[k.f - 1] * spacing, 0) /
@@ -27,18 +27,23 @@ function pose(group, left, x, spacing) {
     else if (low) px = low.x + dir * (offset - reach[low.i]) * spacing;
     else if (high) px = high.x + dir * (offset - reach[high.i]) * spacing;
     const black = key && !Number.isInteger(whiteIndex(key.m));
-    return { x: px, y: black ? 103 : heights[i], key };
+    const y = black
+      ? (shape?.black ?? 99) + 4
+      : 25 + (heights[i] - 25) * ((shape?.depth ?? 201) / 201);
+    return { x: px, y, key };
   });
-  const blackReach = fingers.some((f) => f.y === 103) ? -23 : 0;
+  const blackReach = group.some((k) => !Number.isInteger(whiteIndex(k.m)))
+    ? -23
+    : 0;
   return {
     center: center + dir * (12 + roll * 3),
-    y: 216 + blackReach,
+    y: 15 + (shape?.depth ?? 201) + blackReach,
     roll,
     fingers,
     retreat: 0,
   };
 }
-export function planHands(events, x) {
+export function planHands(events, x, shape) {
   const hands = [];
   for (const left of [true, false]) {
     const groups = events.map((e) => e.keys.filter((k) => k.left === left));
@@ -49,7 +54,7 @@ export function planHands(events, x) {
       const close = other.some((k) =>
         group.some((g) => Math.abs(x(g.m) - x(k.m)) < 220),
       );
-      return pose(group, left, x, close ? 0.78 : 1);
+      return pose(group, left, x, close ? 0.78 : 1, shape);
     });
     let last = frames.find(Boolean);
     for (let i = 0; i < frames.length; i++) {
