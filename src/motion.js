@@ -4,57 +4,179 @@ function smooth(x) {
   const t = Math.max(0, Math.min(1, x));
   return t * t * (3 - 2 * t);
 }
-const reach = [-91, -44, 0, 42, 82];
-const heights = [184, 150, 138, 148, 167];
-function pose(group, left, x, spacing, shape) {
-  const dir = left ? -1 : 1;
-  const center =
-    group.reduce((s, k) => s + x(k.m) - dir * reach[k.f - 1] * spacing, 0) /
-    group.length;
-  const active = group
-    .map((k) => ({ i: k.f - 1, x: x(k.m) }))
-    .sort((a, b) => a.i - b.i);
-  const roll = group.reduce((sum, k) => sum + k.f - 3, 0) / group.length;
-  const fingers = reach.map((offset, i) => {
-    const key = group.find((k) => k.f === i + 1);
-    // Fit free fingers between contacts on either side of a chord.
-    const low = active.filter((a) => a.i < i).at(-1),
-      high = active.find((a) => a.i > i);
-    let px = center + dir * offset * spacing;
-    if (key) px = x(key.m);
-    else if (low && high)
-      px = mix(low.x, high.x, (i - low.i) / (high.i - low.i));
-    else if (low) px = low.x + dir * (offset - reach[low.i]) * spacing;
-    else if (high) px = high.x + dir * (offset - reach[high.i]) * spacing;
-    const black = key && !Number.isInteger(whiteIndex(key.m));
-    const y = black
-      ? (shape?.black ?? 99) + 4
-      : 25 + (heights[i] - 25) * ((shape?.depth ?? 201) / 201);
-    return { x: px, y, key };
+// Local coordinates for a right hand, in SVG units (46 per white key).
+// Each digit has a knuckle, a maximum projected length and a limited
+// sideways sweep. Mirror the entire pose for the left hand.
+const digits = [
+  { base: -62, length: 94, min: -179, max: -72, reach: 32 },
+  { base: -44, length: 100, min: -99, max: -22, reach: 66 },
+  { base: -10, length: 109, min: -49, max: 24, reach: 78 },
+  { base: 22, length: 101, min: -1, max: 66, reach: 68 },
+  { base: 52, length: 88, min: 46, max: 145, reach: 49 },
+];
+// The thumb opens from the palm and the outer knuckles fan slightly.
+// Use the same pivot for the reach limit and the drawn finger.
+export function knuckle(i, x) {
+  const home = -10 + (i - 2) * 46;
+  const spread = [0.36, 0.16, 0.08, 0.16, 0.24][i];
+  return digits[i].base + (x - home) * spread;
+}
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
+const flexion = (i) => (i === 0 ? 12 : 16);
+
+function lateralPose(contacts, spacing) {
+  const home = digits.map((_, i) => -10 + (i - 2) * spacing);
+  // Intersect the palm positions from which every contact is reachable.
+  let lo = -Infinity,
+    hi = Infinity,
+    preferred = 0;
+  for (const { i, x } of contacts) {
+    lo = Math.max(lo, x - digits[i].max);
+    hi = Math.min(hi, x - digits[i].min);
+    preferred += x - home[i] + (i - 2) * 3;
+  }
+  if (lo > hi) return;
+  const center = clamp(preferred / contacts.length, lo, hi);
+  // Let the unplayed fingers follow a wide span without pulling them
+  // all the way out to the chord's extremes.
+  const spread = contacts.reduce(
+    (s, { x, i }) => Math.max(s, Math.abs(x - center) - Math.abs(home[i])),
+    0,
+  );
+  const tips = digits.map((digit, i) => {
+    const contact = contacts.find((c) => c.i === i);
+    const x = contact ? contact.x - center : home[i] + (i - 2) * spread * 0.24;
+    return {
+      x,
+      contact,
+      min: contact ? x : digit.min,
+      max: contact ? x : digit.max,
+    };
   });
-  const blackReach = group.some((k) => !Number.isInteger(whiteIndex(k.m)))
-    ? -23
-    : 0;
-  return {
-    center: center + dir * (12 + roll * 3),
-    y: 15 + (shape?.depth ?? 201) + blackReach,
-    roll,
-    fingers,
-    retreat: 0,
-  };
+  // Propagate space for idle fingers from both sides of a chord. Two
+  // adjacent black/white contacts can be closer because they differ in depth.
+  for (let i = 1; i < tips.length; i++) {
+    const a = tips[i - 1],
+      b = tips[i];
+    b.gap =
+      a.contact && b.contact && a.contact.black !== b.contact.black ? 23 : 34;
+    b.min = Math.max(b.min, a.min + b.gap);
+  }
+  for (let i = 3; i >= 0; i--) {
+    const a = tips[i],
+      b = tips[i + 1];
+    a.max = Math.min(a.max, b.max - b.gap);
+  }
+  if (tips.some((tip) => tip.min > tip.max)) return;
+  return { center, tips };
+}
+
+function fit(contacts, spacing, depth, black) {
+  const layout = lateralPose(contacts, spacing);
+  if (!layout) return;
+  const { center, tips } = layout;
+  let back = -Infinity,
+    front = Infinity,
+    palm = depth + 15;
+  for (const [i, tip] of tips.entries()) {
+    tip.x = clamp(tip.x, tip.min, tip.max);
+    const d = digits[i];
+    // A sideways reach leaves less length for reaching up the keyboard.
+    // Reserve the full press stroke even when planning an idle pose.
+    tip.far =
+      Math.sqrt(d.length ** 2 - (tip.x - knuckle(i, tip.x)) ** 2) - flexion(i);
+    // A held thumb can pivot alongside the palm while the other
+    // fingers play further up the keyboard.
+    tip.near = i === 0 ? (tip.contact?.heldY != null ? -10 : 15) : 23;
+    const c = tip.contact;
+    if (!c) continue;
+    const fixed = c.heldY ?? (c.black ? black + 4 : undefined);
+    const adjacent = contacts.some(
+      (other) => other.black && Math.abs(other.x - c.x) < 34,
+    );
+    tip.low = fixed ?? (adjacent ? black + 37 : black + 5);
+    tip.high = fixed ?? depth + 3;
+    back = Math.max(back, tip.low + tip.near);
+    front = Math.min(front, tip.high + tip.far);
+    if (c.black) palm = Math.min(palm, black + 4 + Math.max(70, d.reach + 12));
+  }
+  if (back > front) return;
+  const y = clamp(palm, back, front);
+  const fingers = tips.map((tip, i) => {
+    const { contact, near, far } = tip;
+    // Idle fingers curl part way back towards the white keys as the
+    // palm moves forward to a sharp or flat.
+    const curl = (depth + 15 - y) * 0.32;
+    const rest = y - clamp(digits[i].reach - curl, near, far);
+    return {
+      x: center + tip.x,
+      y: contact
+        ? clamp(
+            25 + ((191 - digits[i].reach) * depth) / 201,
+            Math.max(tip.low, y - far),
+            Math.min(tip.high, y - near),
+          )
+        : rest,
+      key: contact?.key,
+    };
+  });
+  return { center, y, fingers };
+}
+
+function pose(group, left, x, spacing, shape, previous) {
+  const dir = left ? -1 : 1;
+  const contacts = group.map((key) => {
+    const i = key.f - 1;
+    const last = previous?.fingers[i];
+    return {
+      key,
+      i,
+      x: dir * x(key.m),
+      black: !Number.isInteger(whiteIndex(key.m)),
+      heldY: key.held && last?.key?.m === key.m ? last.y : undefined,
+    };
+  });
+  // A scan or explicit fingering can ask for an impossible span. Keep
+  // planted notes first, then as many other contacts as physically fit.
+  // There are at most five fingers, so only 31 nonempty subsets.
+  let best,
+    score = 0;
+  for (let mask = (1 << contacts.length) - 1; mask; mask--) {
+    const subset = contacts.filter(
+      (_, i) => mask & (1 << (contacts.length - 1 - i)),
+    );
+    const value = subset.reduce((s, c) => s + (c.heldY == null ? 1 : 6), 0);
+    if (value <= score) continue;
+    const frame = fit(subset, spacing, shape?.depth ?? 201, shape?.black ?? 99);
+    if (!frame) continue;
+    score = value;
+    best = frame;
+    if (subset.length === contacts.length) break;
+  }
+  best.center *= dir;
+  for (const f of best.fingers) f.x *= dir;
+  best.roll = group.reduce((sum, k) => sum + k.f - 3, 0) / group.length;
+  best.retreat = 0;
+  best.extra = group.filter((k) => best.fingers[k.f - 1].key !== k);
+  return best;
 }
 export function planHands(events, x, shape) {
   const hands = [];
   for (const left of [true, false]) {
     const groups = events.map((e) => e.keys.filter((k) => k.left === left));
     if (!groups.some((g) => g.length)) continue;
+    let previous;
     const frames = groups.map((group, i) => {
-      if (!group.length) return null;
+      if (!group.length) {
+        previous = null;
+        return null;
+      }
       const other = events[i].keys.filter((k) => k.left !== left);
       const close = other.some((k) =>
         group.some((g) => Math.abs(x(g.m) - x(k.m)) < 220),
       );
-      return pose(group, left, x, close ? 0.78 : 1, shape);
+      previous = pose(group, left, x, close ? 35 : 46, shape, previous);
+      return previous;
     });
     let last = frames.find(Boolean);
     for (let i = 0; i < frames.length; i++) {
@@ -65,6 +187,7 @@ export function planHands(events, x, shape) {
       // Let a resting hand stay near its keys unless it blocks the active hand.
       frames[i] = {
         ...last,
+        extra: [],
         fingers: last.fingers.map((f) => ({ ...f, key: null })),
         retreat: 0,
       };
@@ -89,74 +212,83 @@ export function planHands(events, x, shape) {
   }
   return hands;
 }
-// seconds is relative to the hammer strike. The wrist starts to shift
-// just before the next beat. Contact points on held notes remain fixed.
+// All parts of the hand share one travel curve. Interpolating two
+// bounded knuckle-to-tip vectors keeps the entire stroke within reach.
 export function interpolate(hand, index, seconds, length, nextIndex) {
-  const a = hand.frames[index],
-    b = hand.frames[nextIndex] || a;
+  const a = hand.frames[index];
+  const next = hand.frames[nextIndex];
+  const b = next || a;
   const remaining = length - seconds;
-  const travel = Math.min(0.26, length * 0.45);
-  const t = smooth(1 - remaining / travel);
+  const distance = Math.hypot(b.center - a.center, b.y - a.y);
+  const travel = Math.min(0.14 + distance / 1600, 0.36, length * 0.5);
+  const t = next ? smooth(1 - remaining / travel) : 0;
   const arc = 4 * t * (1 - t);
-  const wrist = smooth(1 - remaining / (travel * 1.13));
-  const distance = Math.abs(a.center - b.center);
-  // Begin reaching down just before impact. Match the end of one frame
-  // to the start of the next, even when a finger repeats the same note.
-  const approach = smooth((seconds + 0.075) / 0.145);
-  const prepare =
-    nextIndex == null ? 0 : smooth((0.075 - remaining) / 0.145) * t;
+  const held = a.fingers.map(
+    (f, i) => next && b.fingers[i].key?.held && b.fingers[i].key.m === f.key?.m,
+  );
+  // Release before leaving the key. Pivot around any held fingertips
+  // instead of lifting them along with the rest of the hand.
+  const release = smooth(
+    (remaining - (next ? travel : 0)) / Math.min(0.1, length * 0.2),
+  );
   const press = smooth(seconds / Math.min(0.075, length * 0.3));
-  const release = smooth(remaining / Math.min(0.18, length * 0.38));
-  const retreat = mix(a.retreat, b.retreat, t);
+  const approach = smooth((seconds + 0.075) / 0.145);
+  const prepare = smooth((0.075 - remaining) / 0.145) * t;
+  const lift = held.some(Boolean) ? 0 : arc * Math.min(distance * 0.07, 14);
+  const shift = mix(a.retreat, b.retreat, t) + lift;
   const fingers = a.fingers.map((f, i) => {
     const to = b.fingers[i];
-    const held = nextIndex != null && to.key?.held && to.key.m === f.key?.m;
-    const contact = f.key ? (held ? 1 : release) : 0;
+    const contact = f.key ? (held[i] ? 1 : release) : 0;
     const down = contact * (f.key?.held ? 1 : press);
-    const flex =
-      contact * (f.key?.held ? 1 : approach) + (to.key && !held ? prepare : 0);
-    const lift =
-      held || nextIndex == null
-        ? 0
-        : arc * ((to.key ? 10 : 2) + Math.min(distance * 0.06, 12));
+    const strike = f.key?.held ? 1 : Math.max(approach, press);
+    const arrival = to.key?.held ? t : prepare;
+    const flex = contact * strike + (to.key && !held[i] ? arrival : 0);
     return {
       x: mix(f.x, to.x, t),
-      y: mix(f.y, to.y, t) + retreat + lift - flex * (i === 0 ? 12 : 16),
+      y:
+        mix(f.y, to.y, t) +
+        shift +
+        (held[i] ? 0 : arc * (to.key ? 7 : 2)) -
+        flex * flexion(i),
       down,
       key: f.key,
     };
   });
-  // The wrist follows the fingertip, then rebounds as the hand relaxes.
-  const impulse =
-    smooth(seconds / 0.16) * smooth((0.52 - seconds) / 0.36) * release;
-  const bounce = a.fingers.some((f) => f.key && !f.key.held) ? impulse : 0;
   const weight = Math.max(...fingers.map((f) => f.down));
-  for (const [i, finger] of fingers.entries()) {
-    if (!finger.key) finger.y -= bounce * (4 - Math.abs(i - 2));
-  }
+  const bounce = a.fingers.some((f) => f.key && !f.key.held)
+    ? smooth(seconds / 0.16) * smooth((0.52 - seconds) / 0.36) * release
+    : 0;
   return {
     left: hand.left,
-    center:
-      mix(a.center, b.center, wrist) + bounce * a.roll * (hand.left ? -2 : 2),
-    y:
-      mix(a.y, b.y, wrist) +
-      retreat -
-      weight * 4 -
-      bounce * 6 +
-      (nextIndex == null ? 0 : arc * (4 + Math.min(9, distance * 0.04))),
-    roll: mix(a.roll, b.roll, wrist),
+    center: mix(a.center, b.center, t),
+    y: mix(a.y, b.y, t) + shift - weight * 4 - bounce * 4,
+    roll: mix(a.roll, b.roll, t),
     fingers,
+    extra: a.extra.map((key) => ({
+      key,
+      down:
+        (key.held ? 1 : press) *
+        (next && b.extra.some((k) => k.held && k.m === key.m) ? 1 : release),
+    })),
   };
 }
 
 // A tap, seek or restart can interrupt any pose, including a moving hand.
 export function transition(from, to, progress) {
-  const t = smooth(progress);
+  // For a new position, release before moving and land after arriving.
+  const moving = from.center !== to.center || from.y !== to.y;
+  const t = moving ? smooth((progress - 0.15) / 0.7) : smooth(progress);
   for (const prop of ["center", "y", "roll"])
     to[prop] = mix(from[prop], to[prop], t);
   to.fingers.forEach((finger, i) => {
-    for (const prop of ["x", "y", "down"])
-      finger[prop] = mix(from.fingers[i][prop], finger[prop], t);
+    const start = from.fingers[i];
+    for (const prop of ["x", "y"])
+      finger[prop] = mix(start[prop], finger[prop], t);
+    finger.down =
+      moving && start.key?.m !== finger.key?.m
+        ? start.down * smooth(1 - progress / 0.15) +
+          finger.down * smooth((progress - 0.85) / 0.15)
+        : mix(start.down, finger.down, t);
   });
   return to;
 }
