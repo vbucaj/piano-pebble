@@ -171,6 +171,8 @@ The included Node server is for private use. It has a shared limit of 12 tutor r
 
 ## Development
 
+**[AI-driven development](docs/ai-driven-development.md)** · Use Codex to plan a change, check a branch, or resume an iPhone release with the `$ios-testflight` skill.
+
 - `npm run check` verifies formatting, runs Node tests and bundles the web app. Use `npm run format` to format source.
 - Run `npx playwright install chromium` once or point CHROMIUM_PATH at a local Chromium executable. With the full reader running on port 3000, `npm run e2e` uploads the original Dancing Kites test image, compares the transcription with expected notes and exercises the mobile player, including its audio signal, mute control and tutor practice. The camera tests also exercise HEIC decoding, a blocked model download, explicit server scan opt-in and recovery on the same photo. Tests simulate OpenAI responses and never require a key.
 - `src/together.js` uses measure boundaries to select each demonstration and listening prompt. Run `npm run e2e:together` with the server running to check turn-taking, rotation, replay and continuous playback.

@@ -28,6 +28,10 @@ flowchart LR
 
 **When you want backups**, [add PostgreSQL and build an updated app](portable-api.md#add-backups-to-an-existing-tutor). You can do this during the beta.
 
+## AI-driven development
+
+[Develop and release with Codex](ai-driven-development.md) covers planning a change, testing it and handing it off for review. For an iPhone release, [check where you left off](ai-driven-development.md#resume-an-iphone-release) before starting another build.
+
 ## Run the full app locally
 
 [Follow the Windows walkthrough](local.md) to test scanning, playback, saved lessons and OpenAI in a browser. You can skip Render and Apple for this.
