@@ -10,12 +10,18 @@
 
 ```mermaid
 flowchart LR
-    main["GitHub main"] -->|"Build and sign"| build["iPhone app"]
-    build -->|"Upload"| beta["TestFlight"]
-    beta -->|"Install and test"| phone["Your iPhone"]
+    verify["GitHub<br/>Verify signing"] --> review{"You<br/>Approve upload?"}
+    review -->|"Yes"| upload["GitHub<br/>Build and upload"]
+    review -->|"No"| pause["Stop after verification"]
+    upload --> beta["Apple<br/>Process build"]
+    beta --> phone["You<br/>Test on iPhone"]
+    classDef human fill:#fff0cc,stroke:#966000,color:#452b00
+    classDef runner fill:#deefff,stroke:#276699,color:#103653
+    class review,phone human
+    class verify,upload runner
 ```
 
-The [iPhone TestFlight workflow](../.github/workflows/testflight.yml) runs on a Mac provided by GitHub. Choose `verify` to stop after signing or `upload` to send a build to Apple. The separate **iPhone** pull request check tests an unsigned simulator build.
+The approval in this diagram is your decision to start a separate `upload` run, either yourself or through Codex. The [iPhone TestFlight workflow](../.github/workflows/testflight.yml) runs on a Mac provided by GitHub. Choose `verify` to stop after signing and export. Choosing `upload` sends the build to Apple automatically if signing succeeds. The separate **iPhone** pull request check tests an unsigned simulator build.
 
 ## 1. Set up Apple and GitHub
 

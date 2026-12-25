@@ -2,75 +2,136 @@
 
 [Start here](README.md) / Development
 
-Use Codex to take a change from a clean branch to a tested build. Paste the example prompts into a Codex chat opened in the project. The release examples use an optional skill called `$ios-testflight`.
+**You choose the goal and the stopping point.** Codex can carry out the steps in between when it has the required access. It should pause if a decision falls outside your instructions, a check fails that it cannot fix within scope, or a service requires you to sign in.
+
+| Who has control?              | What happens                                                                                 | Example                                                                                |
+| ----------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| **Codex works independently** | You have already authorized the task. Codex continues without waiting between routine steps. | Inspect the branch, run tests, follow a build and identify a failure.                  |
+| **You decide, Codex acts**    | You can authorize a specific action up front or wait for Codex to ask at that point.         | Push a branch, send credentials to a named environment or upload one verified build.   |
+| **You act personally**        | Codex explains where to go and waits. Tell it when you finish so it can check the result.    | Complete two-factor authentication, accept Apple’s terms or try the app on your phone. |
+
+[Choose a stopping point](#choose-a-stopping-point) · [Build a feature](#from-an-idea-to-review) · [Set up signing](#first-time-apple-and-github-setup) · [Run TestFlight](#resume-an-iphone-release) · [Diagnose a queue](#when-a-build-is-queued)
+
+## Choose a stopping point
+
+These are examples to paste into Codex. They describe the limits of a request. They do not change your GitHub permissions.
+
+- **Observe only** — “Check the latest build and explain what happened. Do not change files or start a run.”
+- **Ask at a checkpoint** — “Make the change and run tests. Show me the diff before pushing.”
+- **Delegate a bounded task** — “Monitor this run. If GitHub reports no Mac was assigned and no steps ran, retry once with the same inputs. Stop for any other failure.”
+
+```mermaid
+flowchart TD
+    goal["You · Set the goal and limits"] --> next{"What does the<br/>next step need?"}
+    next -->|"Already authorized"| act["Codex<br/>Do the work and test it"]
+    next -->|"Personal access"| manual["You<br/>Sign in or accept terms"]
+    next -->|"Your decision"| ask["You<br/>Approve, revise or stop"]
+    ask -->|"Approve or revise"| act
+    manual -->|"Tell Codex to resume"| act
+    act --> done["Codex · Report results and next steps"]
+    ask -->|"Stop here"| done
+    classDef human fill:#fff0cc,stroke:#966000,color:#452b00
+    classDef agent fill:#deefff,stroke:#276699,color:#103653
+    class goal,ask,manual human
+    class work,act,done agent
+```
+
+**Have Codex call you back into the decision.** Ask it to state the blocker, the proposed action and its effect, then wait for your reply. For example, after a runner failure Codex might ask “No Mac was assigned. No build started. Should I retry once? This run was configured to upload to Apple if it succeeds.”
+
+**Take over at any time.** Say “Pause. I’ll handle the upload. Give me the run link and what has already happened.” Codex should pause before any further actions. A GitHub job already running continues on GitHub. To stop that job, cancel the specific run in Actions or explicitly ask Codex to cancel it. An upload already accepted by Apple cannot be undone by cancelling the job.
+
+**Hand control back.** Say “I finished the manual step. Recheck the live status, skip completed work and continue through verification only.” In a new chat, include the repo, commit, run URL and attempt number. Leave out secrets.
 
 ## From an idea to review
 
-Start with a behavior someone can check. For example, a learner should be able to switch piano styles without moving a note or changing playback.
+Example request for work on the lesson piano
 
-1. **Plan.** Ask Codex to read [the project agreements](../AGENTS.md), inspect the current behavior and describe how it will test the change. Mention what must stay the same.
-2. **Implement.** Start independent work on `feature/<short-description>` from the latest `origin/main`. Keep unrelated work on its own branch. Ask for a focused test that would catch the original problem.
-3. **Check.** Run `npm run check` for formatting, tests and the web build. Choose a [browser test](../README.md#development) for the affected interaction. Record anything that still needs a physical phone.
-4. **Review.** Read the diff and test results. When ready, ask Codex to push the same branch name to `origin` and set its upstream. Merge separately. The release workflow builds from `main`, so check that the reviewed change is there before releasing.
+> Make the piano style switch easier to find. Keep the standard piano as the default. Check that note positions, finger guidance and playback still work. Stop after local tests and show me the diff.
 
-Example review prompt
+```mermaid
+sequenceDiagram
+    actor You
+    participant Agent as Codex
+    participant Git as GitHub
+    You->>Agent: Set the goal and limits
+    Agent->>Git: Fetch the latest main
+    Note over Agent: Branch, edit and test
+    Agent-->>You: Show the diff and test results
+    Note over You,Agent: Review, revise or stop here
+    You->>Agent: Approve publishing the branch
+    Agent->>Git: Push and set the upstream
+    Agent-->>You: Return the branch link and commit
+    Note over You,Git: Merging into main is a separate decision
+```
 
-> Compare this branch with origin/main. Check that the standard piano remains the default and that note positions, finger guidance and playback still work. Run the relevant tests. Report regressions and untested behavior without editing or publishing anything.
+Codex follows [the project agreements](../AGENTS.md), starts `feature/<description>` from `origin/main`, runs `npm run check` and chooses a [browser test](../README.md#development) for the affected behavior. You can take over for a hands-on check before approving the push.
+
+## First-time Apple and GitHub setup
+
+Use the `$ios-testflight` skill in the app’s Codex chat. On another app, first confirm its own team, bundle ID, app record, profile and repository. Reuse team credentials only with permission.
+
+> $ios-testflight Inspect this app read-only. List what already exists, what you can automate, and what I need to do personally. Ask before creating resources or transferring credentials.
+
+| Step                                                                                 | Codex can do this with access and approval                                                                                           | When you take over                                                                                                       |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| [Apple account and app](testflight.md#step-1--register-the-app-id)                   | Compare the app record with Capacitor and Xcode. PianoPebble uses `com.pianopebble.app`.                                             | Choose the team. Handle enrollment, payment, sign-in and legal agreements. Create the app record if Codex lacks access.  |
+| [Certificate and profile](testflight.md#step-4--create-the-distribution-certificate) | Generate the signing request, package the returned certificate, and check the profile against the app, team, expiry and certificate. | If using Apple’s portal, upload only the request, select the distribution certificate and download the matching profile. |
+| [API key](testflight.md#step-6--create-the-upload-key)                               | Check the downloaded key locally and prepare the identifiers.                                                                        | Approve access, select the role and secure the one-time download.                                                        |
+| [GitHub environment](testflight.md#step-7--connect-github-to-apple)                  | Check the `main` rule and, once authorized, store six secrets in `testflight` and confirm their names.                               | Confirm the destination and who can change its workflows. Complete GitHub sign-in if prompted.                           |
+
+Keep credentials and encoded secret values out of Git, chat, screenshots and handoff notes. Confirming that six names exist does not prove the upload key works.
 
 ## Resume an iPhone release
 
-Start here even if you have already completed part of the [manual walkthrough](testflight.md).
+**Start with a status check.** If setup is complete, Codex should skip it.
 
-> $ios-testflight Check PianoPebble release readiness on main, read-only. Report the commit, matching Apple setup, missing GitHub secret names, latest run and next action. Do not create credentials, change settings or start a build.
+> $ios-testflight Check PianoPebble on main, read-only. Report the full commit ID, latest run URL and attempt, last confirmed step, and the next decision I need to make.
 
-The skill lives in the user's Codex skills folder. Cloning PianoPebble alone does not install it. On Windows, open `%USERPROFILE%\.codex\skills\ios-testflight\SKILL.md` in File Explorer. If you configured `CODEX_HOME`, look under its `skills` directory instead. The GitHub helper uses Python 3.10+ and an authenticated GitHub CLI. The Windows signing helper uses PowerShell 7.5+.
+```mermaid
+sequenceDiagram
+    actor You
+    participant Agent as Codex
+    participant CI as GitHub
+    participant Apple
+    You->>Agent: Verify this commit
+    Agent->>CI: Check main and active runs
+    Agent->>CI: Start verify if idle
+    CI-->>Agent: Signing and export results
+    Agent-->>You: Report the run and commit
+    Note over You,Agent: Stop here unless you authorize upload
+    You->>Agent: Upload this verified commit
+    Agent->>CI: Recheck main and run upload
+    CI->>Apple: Send signed build
+    Apple-->>CI: Accept or reject
+    CI-->>Agent: Upload result
+    Agent-->>You: Result and build number
+    Note over You,Apple: You handle compliance and test on a device
+```
 
-**Without the skill**, open [iPhone TestFlight runs](https://github.com/vbucaj/piano-pebble/actions/workflows/testflight.yml) and use the [resume table](testflight.md) to pick up at the first missing step. You can also ask Codex to follow that guide in read-only mode.
+**1. You choose the build.** Review the [server settings](release.md#2-choose-what-goes-into-the-app) and replace `FULL_SHA` below with the commit ID from the status check.
 
-### What can be automated?
+> $ios-testflight Verify PianoPebble on main at FULL_SHA. Monitor any existing run instead of starting a duplicate. Stop after verification.
 
-| Stage                                                                | Codex can help with                                                                                                       | You control                                                                                        |
-| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| [Apple account and app](testflight.md#step-1--register-the-app-id)   | Check the team and compare the App Store Connect record with Capacitor and Xcode. PianoPebble uses `com.pianopebble.app`. | Enrollment, identity checks, payment, agreements, sign-in and the intended team.                   |
-| [Signing](testflight.md#step-4--create-the-distribution-certificate) | Prepare a certificate request, package the matching certificate, and check the profile, team, bundle ID and expiry.       | Access to signing material, permission to create or reuse credentials, and secure backups.         |
-| [GitHub](testflight.md#step-7--connect-github-to-apple)              | Check the `testflight` environment, restrict deployment to `main` and transfer six secrets after approval.                | Confirm the repository and who can change its workflows before sending credentials.                |
-| [Build and upload](testflight.md#step-8--verify-and-upload)          | Run a signing check, monitor the exact run, diagnose failures and upload an approved build.                               | Choose features, review the commit, approve the upload and handle compliance decisions.            |
-| [Testing and release](release.md#4-submit-and-release)               | Summarize build status, draft test instructions and collect issues for the next change.                                   | Test on a device, decide who receives the build and authorize review or public release separately. |
+**2. Codex checks the result.** A successful `verify` run shows **Archive, sign and export** passed and **Upload IPA to App Store Connect** skipped. A green simulator check alone is insufficient. If the commit changes, verify again.
 
-Keep private keys, passwords, certificates, profiles and encoded secret values out of Git, chat, screenshots and handoff notes. A list of secret names confirms presence only. Local key checks cannot confirm that Apple will accept an upload.
+**3. You decide whether to send it to Apple.** Complete the [distribution checks](testflight.md#before-you-distribute). Existing groups with automatic distribution may receive the build. Re-running `verify` repeats verification. Use a fresh `upload` run.
 
-### Verify first, then upload
+> $ios-testflight Upload PianoPebble once from main at FULL_SHA if verification passed on that commit. Stop if main changed or an upload is active or already succeeded. Report the run link, build number and Apple processing status if available. Do not invite testers or submit for review.
 
-Check the [build settings](release.md#2-choose-what-goes-into-the-app) before starting. Leave both server addresses empty for offline practice. Use only `PIANO_IOS_TUTOR_ORIGIN` for the private tutor or only `PIANO_BACKEND_ORIGIN` for the backend with backups.
-
-**Verify** after reviewing the commit. Replace `FULL_SHA` with the full commit ID from the readiness check.
-
-> $ios-testflight Verify PianoPebble on main at FULL_SHA. If a run is already active, monitor it instead. Report the run URL and the archive, signing and export results. Stop before uploading.
-
-For a successful verification, **Archive, sign and export** passes and **Upload IPA to App Store Connect** is skipped. The separate **iPhone** pull request check builds for the simulator. It cannot confirm distribution signing.
-
-**Upload** after the [distribution checks](testflight.md#before-you-distribute). Use a new run with the `upload` input. Re-running a `verify` job repeats verification.
-
-> $ios-testflight Upload PianoPebble once from main at FULL_SHA only if that commit passed verification and no upload is active or already successful. Stop if main changed. Report the build number, run link and Apple processing status if available. Do not invite testers or submit for review.
-
-An upload may reach existing groups with automatic distribution. Check [App Store Connect](https://appstoreconnect.apple.com/apps) under **PianoPebble → TestFlight** for processing and compliance before [installing on your phone](testflight.md#step-9--install-on-your-iphone).
+**4. You test the result.** An accepted upload still needs processing. In [App Store Connect](https://appstoreconnect.apple.com/apps), open **PianoPebble → TestFlight**, resolve compliance questions and [install on your phone](testflight.md#step-9--install-on-your-iphone). [Public release](release.md#4-submit-and-release) requires a separate decision.
 
 ## When a build is queued
 
-The [workflow](../.github/workflows/testflight.yml) runs one TestFlight build at a time. Starting a second run can leave it waiting behind the first.
+The [workflow](../.github/workflows/testflight.yml) runs one TestFlight build at a time. Follow the [existing run](https://github.com/vbucaj/piano-pebble/actions/workflows/testflight.yml) before starting another.
 
-- **Queued** — Check for a pending approval, an earlier active run and an assigned Mac runner. Follow the same run URL while it waits.
-- **Failed with no steps** — Read the run summary and annotations. If GitHub reports that no hosted Mac acquired the job, signing never started. Retry once with the same inputs when authorized. If capacity fails again, stop and check [GitHub Status](https://www.githubstatus.com/).
-- **Failed during upload** — Check whether Apple already received the build before retrying. Save the first relevant error without any secret values.
+| What Codex finds                          | What Codex can do independently                                                       | When it hands back to you                                                  |
+| ----------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| No Mac assigned yet                       | Monitor the run and check for competing work.                                         | If a reviewer is required, tell you where to approve.                      |
+| GitHub reports no runner acquired the job | Confirm no steps ran. Retry once if already authorized.                               | Ask before retrying without permission. Stop if the retry also fails.      |
+| Upload failed or the outcome is unclear   | Check for the build in Apple’s system if accessible. Report the first relevant error. | Ask you to confirm receipt if access is missing. Avoid a duplicate upload. |
 
-## Hand off to the next session
+## Find the skill
 
-Ask Codex to summarize the repository, branch, full commit ID, bundle ID, build number, run link and attempt, last confirmed stage and next decision. Include any untested features. Paste that summary into the next session and ask it to refresh the live status first.
+The skill is installed per user. Cloning this repository alone does not install it. On Windows, paste `%USERPROFILE%\.codex\skills\ios-testflight\SKILL.md` into File Explorer. If you configured `CODEX_HOME`, look under its `skills` folder instead. The GitHub helper uses Python 3.10+ and an authenticated GitHub CLI. The Windows signing helper uses PowerShell 7.5+.
 
-## Set up another app
-
-Open the other app’s repository in Codex on a machine with the skill installed. The skill can use the project’s existing workflow or help prepare one for review. Keep each app’s signing files and GitHub environment separate.
-
-> $ios-testflight Inspect this app and plan its first TestFlight build. Identify the release branch, Xcode scheme, bundle ID, Apple team and existing signing assets. Separate one-time account setup from work specific to this app. Tell me which steps need my input. Stop before creating resources, sharing credentials or launching a build.
-
-Confirm the target app and team before reusing an existing team certificate or API key. Each app needs its own explicit bundle ID, app record and matching provisioning profile.
+Without the skill, use the [manual TestFlight walkthrough](testflight.md) or ask Codex to follow that guide one step at a time.

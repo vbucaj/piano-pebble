@@ -30,7 +30,22 @@ flowchart LR
 
 ## AI-driven development
 
-[Develop and release with Codex](ai-driven-development.md) covers planning a change, testing it and handing it off for review. For an iPhone release, [check where you left off](ai-driven-development.md#resume-an-iphone-release) before starting another build.
+**You set the stopping point.** For example, you can let Codex edit and test a feature, then take over to review the diff before anything goes to GitHub.
+
+```mermaid
+flowchart LR
+    goal["You<br/>Set scope"] --> work["Codex<br/>Edit and test"]
+    work --> review{"You<br/>Approve push?"}
+    review -->|"Revise"| work
+    review -->|"Yes"| push["Codex<br/>Push branch"]
+    review -->|"Stop"| local["Keep changes local"]
+    classDef human fill:#fff0cc,stroke:#966000,color:#452b00
+    classDef agent fill:#deefff,stroke:#276699,color:#103653
+    class goal,review human
+    class work,push agent
+```
+
+[Choose when Codex should ask you](ai-driven-development.md#choose-a-stopping-point) · [Set up Apple and GitHub](ai-driven-development.md#first-time-apple-and-github-setup) · [Resume an iPhone release](ai-driven-development.md#resume-an-iphone-release)
 
 ## Run the full app locally
 
