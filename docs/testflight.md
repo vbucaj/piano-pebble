@@ -1,5 +1,7 @@
 # Install PianoPebble on your iPhone with TestFlight
 
+**Working with Codex?** [Use the iOS TestFlight skill](ai-driven-development.md#resume-an-iphone-release) to check existing setup and find the next step. The manual instructions below work independently.
+
 Follow these steps on a Windows PC or Mac. GitHub runs Xcode on a hosted Mac. You’ll need an iPhone running iOS 17.4 or later. You can test privately without publishing on the App Store.
 
 > **Already see PianoPebble · iOS 1.0 Prepare for Submission?** Your app record exists. [Continue at Step 3](#step-3--check-the-bundle-id). You can leave the store listing unfinished.
@@ -321,6 +323,8 @@ After approval, open **PianoPebble Families → + next to Testers → Email**. E
 > I’ve invited you to try PianoPebble privately. Install Apple’s TestFlight app, then open the invitation email on your iPhone. Tap View in TestFlight, Accept, Install and Open. Start with Try a sample lesson, then tap Play part. When you see Your turn, let your child try it on the piano. Did you know what to listen for? Please try rotating the phone and changing speed. Use a page you own with no personal details if you test the camera. Send feedback through TestFlight and leave out any private photos or codes.
 
 ### Fix common problems
+
+**Queued or failed before the first step?** Check the run’s annotations and [diagnose the Mac runner queue](ai-driven-development.md#when-a-build-is-queued). A runner capacity error occurs before signing starts.
 
 | Symptom                                   | Next action                                                                                                                                                                  |
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

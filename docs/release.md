@@ -2,6 +2,8 @@
 
 [Start here](README.md) / TestFlight and the App Store
 
+**Using Codex?** [Resume an iPhone release](ai-driven-development.md#resume-an-iphone-release) with `$ios-testflight`. Start with a read-only check of the release branch, signing setup and latest run.
+
 **[Follow the full TestFlight walkthrough](testflight.md)** for each click, field and command. If Apps shows **Prepare for Submission**, [start at Step 3](testflight.md#step-3--check-the-bundle-id).
 
 **For the AI beta**, [get your Render address](private-tutor.md) for step 2 and keep the family invitation for testing on your phone. You can prepare Apple signing while you set up the service.
